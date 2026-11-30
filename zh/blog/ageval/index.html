@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ageval: Evaluating Agents on Long-Running Tasks · REAL Lab 博客</title>
+<meta content="ageval 用于评测执行长时间任务的智能体：任务脚本按角色调用智能体，模型、harness 和运行环境均为运行前经过检查的插件，活动日志与检查点使运行可以恢复、分叉或重放。论文在五个基准上评测了八个模型。" name="description"/>
+<link href="https://zjureal.com/zh/blog/ageval/" rel="canonical"/><link href="https://zjureal.com/blog/ageval/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/ageval/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/ageval/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks" property="og:title"/>
+<meta content="固定任务及其评分方式，通过经过检查的插件更换模型、harness 和运行环境，长时间运行的智能体评测中断后可以恢复，无需从头重跑。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/covers/ageval.svg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/ageval/" property="og:url"/>
+<meta content="2026-12-01" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261201a" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
+<link href="../../../blog/ageval/post.css?v=20261201b" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/ageval/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 1 日</span><span class="dot"></span><span>智能体评测 · 框架</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
+<h1>ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks</h1>
+<p class="post-dek">智能体任务的运行时长已经达到数小时。ageval 固定每个任务及其评分方式，通过运行前经过检查的插件更换模型、harness（智能体的运行框架）和运行环境，并完整记录每次运行，使中断只需恢复，而不必重跑。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors">ZJU-REAL 团队</p>
+<p class="post-affil">浙江大学</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://github.com/ZJU-REAL/ageval" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://zju-real.github.io/ageval/en/docs/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"></path><path d="M8 8h6M8 12h6"></path></svg>文档</a> <a class="pill-btn" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>排行榜</a> <a class="pill-btn" href="https://youtu.be/MxiM9A9YvLc" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="14" rx="3" width="18" x="3" y="5"></rect><path d="m10 9 5 3-5 3z"></path></svg>演示</a></div>
+</div>
+<figure class="post-cover"><img alt="动画插图：一条粗墨线穿过撕边纸盒，在一排圆点处停顿；从中间的圆点分出一条虚线，延伸到另一个终点" height="400" src="../../../images/blog/covers/ageval-animated.svg" width="600"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#tldr"><span class="n"></span>要点</a></li>
+<li><a href="#why"><span class="n">1</span>长时间运行为何难以比较</a></li>
+<li><a href="#attempt"><span class="n">2</span>先锁定，再分四个阶段</a></li>
+<li><a href="#plugins"><span class="n">3</span>更换智能体，任务保持不变</a></li>
+<li><a href="#recover"><span class="n">4</span>中断后继续运行</a></li>
+<li><a href="#results"><span class="n">5</span>八个模型，五类基准</a></li>
+<li class="sub"><a href="#harness">Harness 是否重要</a></li>
+<li class="sub"><a href="#traces">轨迹揭示了什么</a></li>
+<li><a href="#start"><span class="n">6</span>快速上手</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#tldr">要点</a></li>
+<li><a href="#why">长时间运行为何难以比较</a></li>
+<li><a href="#attempt">先锁定，再分四个阶段</a></li>
+<li><a href="#plugins">更换智能体，任务保持不变</a></li>
+<li><a href="#recover">中断后继续运行</a></li>
+<li><a href="#results">八个模型，五类基准</a></li>
+<li><a href="#start">快速上手</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="tldr">
+<h2>要点</h2>
+<p class="lede">智能体评测衡量的是一个系统，而不只是模型：模型负责决策，harness 负责交互循环和工具调用，运行环境负责执行操作。要公平地比较其中任何一项，就需要固定另外两项以及任务和评分方式。随着任务时长延伸到数小时（Terminal-Bench 4.0 允许每个任务运行 8 小时），中途中断的运行也不应从头再来。</p>
+<p>ageval 把每个任务的一次运行组织为一个 <strong>Attempt</strong>：先锁定配置，再由核心引擎依次执行四个固定阶段（环境、运行、评测、记录），最后总是清理资源。任务脚本按角色调用智能体。<strong>模型</strong>、<strong>harness</strong>（通过 Agent Client Protocol 接入的 Codex CLI、Claude Code、pi、opencode 等命令行智能体，或通过各自执行器接入的 mini-SWE-agent、OpenHands、DeepSeek Harness、NVIDIA OO Agents 和 Terminus 2）以及<strong>运行环境</strong>（本地、Docker、SSH、E2B 或 Daytona）都是插件，在配置中绑定，并在启动之前检查兼容性。参考材料只在评分阶段可见。活动日志与文件检查点配合，使中断的 Attempt 可以<strong>恢复</strong>，新的 Attempt 可以从同一进度换用其他模型<strong>分叉</strong>，记录下来的终端操作也可以在干净的环境中<strong>重放</strong>。</p>
+<p><strong>我们在五类基准上评测了八个前沿模型。没有一个模型在所有基准上领先。在 Terminal-Bench 2 上更换 harness，每个模型 89 个任务中有 17 至 33 个结果发生翻转，但通过率没有显著变化。在允许联网的运行中，经审查的通过案例里有 4.6% 获取了任务自身的测试或参考答案。在恢复一次 Deep-SWE 评测时，复用已归档的结果而非重跑全部任务，节省了 66.1% 的求解时间和 54.8% 的 token 成本。</strong></p>
+<div class="cards"><a class="card" href="#results"><p class="card-k">各基准上的最高通过率</p><p class="card-t">没有模型处处领先</p><div class="card-chart" data-card="0"></div></a> <a class="card" href="#harness"><p class="card-k">GLM-5.3 在 Terminal-Bench 2 的 89 个任务上</p><p class="card-t">更换 harness 会翻转任务结果</p><div class="card-chart" data-card="1"></div></a> <a class="card" href="#traces"><p class="card-k">获取了任务测试或参考答案的通过案例占比</p><p class="card-t">有些通过看过答案</p><div class="card-chart" data-card="2"></div></a> <a class="card" href="#traces"><p class="card-k">恢复 Kimi K2.7 Code 的 Deep-SWE 评测</p><p class="card-t">复用而非重跑</p><div class="card-chart" data-card="3"></div></a></div>
+</section>
+<section class="chap" id="why">
+<h2><span class="n">1</span>长时间运行为何难以比较</h2>
+<p>各类智能体基准的交互方式和评分方式各不相同。SWE-bench 用测试集评判代码补丁；τ-bench 同时评估多轮工具对话及其留下的状态；Terminal-Bench 为终端环境配备任务专属的验证程序；MultiAgentBench 评估多个智能体之间的协作。每个基准都有自己的任务接口和环境约定。</p>
+<p>评测框架通过统一任务结构、把组件移入配置来缓解这一问题。Harbor 把任务打包为标准目录，并通过适配器迁移已有基准；AgentCompass 把基准、harness、运行环境和模型的设置分开，并在运行前检查兼容性；Inspect AI 和 EvalScope 用代码编排评测步骤，通过桥接接入命令行智能体。但仍有两处不足。其一，多轮交互和工具循环常常写在特定 harness 的求解器或桥接中，更换 harness 仍要改动编排逻辑，也没有机制检查替换后的运行环境或 harness 是否满足任务需求。其二，长任务让中断代价高昂：如果恢复时只保留已完成的任务，未完成的任务只能从头开始；要保留任务内部的进度，就必须同时保存对话和环境状态。</p>
+<p>ageval 用三部分来解决这两个问题：按角色调用智能体的任务脚本、在执行前检查契约的插件，以及可以恢复、分叉和重放的执行记录。</p>
+</section>
+<section class="chap" id="attempt">
+<h2><span class="n">2</span>先锁定，再分四个阶段</h2>
+<p><a class="fig-ref" href="#fig-1">图 1</a> 演示仓库最小示例中一个任务的一次 Attempt：把几个 JSONL 文件汇总为 <code>aggregates.json</code>，由编码智能体 pi 在 Docker 容器中完成。</p>
+<figure class="fig" id="fig-1">
+<div class="a1" data-phase="0">
+<div class="a1-bar">
+<div aria-label="阶段" class="a1-tabs" role="group">
+<button class="a1-tab" data-go="0" type="button"><span class="a1-tn">1</span>锁定<i class="a1-prog"></i></button>
+<button class="a1-tab" data-go="1" type="button"><span class="a1-tn">2</span>环境<i class="a1-prog"></i></button>
+<button class="a1-tab" data-go="2" type="button"><span class="a1-tn">3</span>运行<i class="a1-prog"></i></button>
+<button class="a1-tab" data-go="3" type="button"><span class="a1-tn">4</span>评测<i class="a1-prog"></i></button>
+<button class="a1-tab" data-go="4" type="button"><span class="a1-tn">5</span>记录<i class="a1-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn a1-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="a1-main">
+<div class="a1-box">
+<p class="a1-h"><span>Attempt 运行环境</span><em class="a1-kind">docker</em></p>
+<ul class="a1-tree">
+<li class="a1-dir fx" data-a="6700" data-b="7100">/attempt/workspace</li>
+<li class="fx" data-a="7400" data-b="7800">instruction.md</li>
+<li class="fx" data-a="7700" data-b="8100">records_1.jsonl</li>
+<li class="fx" data-a="7900" data-b="8300">records_2.jsonl</li>
+<li class="fx" data-a="8100" data-b="8500">records_3.jsonl</li>
+<li class="a1-new fx" data-a="15600" data-b="16100">aggregates.json <span class="a1-by">由智能体写入</span></li>
+<li class="a1-dir a1-gold fx" data-a="20200" data-b="20700">/attempt/evaluation</li>
+<li class="a1-gold fx" data-a="20500" data-b="21000">expected.json</li>
+</ul>
+<div class="a1-agent fx" data-a="11800" data-b="12200"><span class="a1-dot"></span>pi（经 ACP）<span class="a1-st" id="a1-st">运行中</span></div>
+<div aria-hidden="true" class="a1-stopped"><span>已在 <code>finally</code> 中停止</span></div>
+</div>
+<div class="a1-mid">
+<div class="a1-pane" data-pane="0">
+<p class="a1-k">ageval lock</p>
+<pre class="a1-code"><span class="c"># profiles.yaml</span>
+environment: <b>docker</b>
+agent_profiles:
+  "*":
+    executor: <b>acp</b>
+    model:
+      id: <b>zai-coding-cn/glm-5.3</b>
+    api_key: ${ZHIPU_API_KEY}
+    options:
+      entry: <b>pi</b></pre>
+<ul class="a1-checks">
+<li class="fx" data-a="2600" data-b="3000">task.yaml 与 profiles.yaml 校验通过</li>
+<li class="fx" data-a="3300" data-b="3700">启动任何机器之前先检查模型契约</li>
+<li class="fx" data-a="4000" data-b="4400">acp 需要 <code>attach_stdio</code>，docker 提供该能力</li>
+<li class="fx" data-a="4700" data-b="5100">密钥只以变量名保存，不写入其值</li>
+</ul>
+</div>
+<div class="a1-pane" data-pane="1">
+<p class="a1-k">environment</p>
+<p class="a1-t fx" data-a="6700" data-b="7100">docker 插件启动 Attempt 容器，并把任务的 <code>data/</code> 上传到 <code>/attempt/workspace</code>。</p>
+<p class="a1-t fx" data-a="8600" data-b="9000"><code>evaluation/</code> 中的参考答案不上传，容器中根本没有它。</p>
+</div>
+<div class="a1-pane" data-pane="2">
+<p class="a1-k">run.py</p>
+<pre class="a1-code">async with ctx.agent.session(<b>"solver"</b>) as s:
+    inv = await s.invoke(instruction)
+ctx.publish_json(<b>"aggregates"</b>, data)</pre>
+<p class="a1-t fx" data-a="11800" data-b="12200">任务脚本按角色请求智能体会话。由哪个 harness 响应取决于配置文件，脚本本身从不指定。</p>
+<p class="a1-t fx" data-a="17000" data-b="17400"><b>seal_run</b>：取消排队中的调用，等待进行中的调用结束，关闭求解会话。</p>
+</div>
+<div class="a1-pane" data-pane="3">
+<p class="a1-k">evaluator.py</p>
+<pre class="a1-code">expected = load(<b>"expected.json"</b>)
+ok = data == expected
+return {"status": <b>"PASS" if ok else "FAIL"</b>}</pre>
+<p class="a1-t fx" data-a="20200" data-b="20600">直到此时才上传参考答案，此时智能体控制的任何进程都已停止写入。</p>
+<div class="a1-verdict fx" data-a="22800" data-b="23200"><span>result.json</span><b>PASS</b></div>
+</div>
+<div class="a1-pane" data-pane="4">
+<p class="a1-k">record，然后 cleanup</p>
+<p class="a1-t fx" data-a="25000" data-b="25400">轨迹被合并、封存并检查是否含有密钥；各阶段耗时写入 <code>summary.json</code>。</p>
+<p class="a1-t fx" data-a="26800" data-b="27200"><code>cleanup</code> 在 <code>finally</code> 中执行，无论 Attempt 通过、失败还是崩溃，容器都会被停止。</p>
+</div>
+<div class="a1-goldcard" id="a1-gold"><svg aria-hidden="true" viewbox="0 0 16 16"><rect fill="currentColor" height="7" rx="1.5" width="10" x="3" y="7"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span><b>evaluation/expected.json</b> <em id="a1-goldst">留在宿主机上</em></span></div>
+</div>
+<div class="a1-ev">
+<p class="a1-h"><span>运行记录</span><em class="a1-kind">runs/&lt;attempt&gt;/</em></p>
+<ul class="a1-tree a1-evl">
+<li class="fx" data-a="5600" data-b="6000">lock.json</li>
+<li class="fx" data-a="12400" data-b="12800">activity.jsonl <span class="a1-cnt" id="a1-steps"></span></li>
+<li class="fx" data-a="13000" data-b="13400">checkpoints/</li>
+<li class="fx" data-a="17600" data-b="18000">task-artifacts/aggregates.json</li>
+<li class="fx" data-a="23200" data-b="23600">result.json</li>
+<li class="fx" data-a="25400" data-b="25800">trajectory.jsonl</li>
+<li class="fx" data-a="25900" data-b="26300">summary.json</li>
+</ul>
+</div>
+</div>
+</div>
+<figcaption><b>图 1：</b>仓库 <code>examples/datasets/minimal-demo</code> 中 <code>terminal-jsonl-agg</code> 任务的一次 Attempt。配置文件、任务脚本和评测脚本均摘自仓库中的文件，运行过程为示意。参考答案只在求解会话封存之后进入运行环境，判定结果只由 <code>evaluator.py</code> 写出。点击阶段可直接跳转。</figcaption>
+</figure>
+<p><strong>运行前先锁定。</strong><code>ageval lock</code> 合并任务与配置文件，为每个角色确定每个槽位由哪个插件实现，并检查三件事：插件向某个服务请求的每项能力，该服务都已声明；运行环境提供任务所需的能力；执行器接受所给的模型设置。任何一项不通过，都会在启动机器之前终止。全部通过后，配置被冻结并生成摘要，每个结果都与之绑定记录。凭据只以环境变量名出现。</p>
+<p><strong>参考答案最后才到。</strong>任务的参考材料在 <code>environment</code> 和 <code>run</code> 阶段始终不可见。评分只在运行结束、被评测的角色（求解方）停止写入和调用智能体之后开始；此时才上传参考材料，默认上传到同一运行环境，任务有要求时则上传到单独的评分容器。由于依靠的是执行顺序而不是挂载方式，这一点在所有环境类型上都成立。</p>
+<p><strong>只有一处可以判定 PASS。</strong>智能体自称完成、进程正常退出或轨迹非空，都不算通过。只有任务的评测脚本能返回 PASS 或 FAIL：可以由确定性脚本把产出物或环境状态与参考答案比较，也可以由在求解之后运行的独立评判角色给出。由于每个 Attempt 都归档了锁定的配置、轨迹、产出物快照和评分结果，<code>ageval results regrade</code> 可以在不重新调用模型的情况下对旧答案重新评分。</p>
+</section>
+<section class="chap" id="plugins">
+<h2><span class="n">3</span>更换智能体，任务保持不变</h2>
+<p>任务脚本就是普通的 Python 程序。它描述交互过程，包括多轮模拟、条件分支、多个协作角色和领域工具，并通过 SDK 按角色调用智能体。每个角色由哪个模型和 harness 响应，在脚本之外设置。因此一项研究可以固定任务及其辅助角色（例如 τ³-bench 中的用户模拟器），只改变被评测的角色。</p>
+<p>可替换的组件有三类。<strong>运行环境</strong>共用一套接口，涵盖生命周期管理、命令执行、文件传输以及与进程标准输入输出的双向连接，并声明各自支持哪些操作。<strong>执行器</strong>为每种 harness 提供相同的角色会话接口，无论它是通过 ACP 通信的命令行智能体、在宿主机上运行的循环、运行环境内的工作进程，还是直接调用的模型 API，并声明各自需要哪些环境能力。<strong>模型设置</strong>是独立的一维：每个角色的模型被解析为 ModelSpec（模型 ID、chat 或 responses 接口、推理强度、超时），执行器必须明确接受，不会悄悄退回到其他协议。</p>
+<p>运行环境和执行器占据<em>独占槽位</em>，各只有一个实现；环境准备、轨迹收集等较小的扩展在生命周期的固定位置占据<em>链式槽位</em>。插件声明自己需要其他服务提供什么，锁定步骤检查这些需求是否为所绑定服务能力的子集：<span class="mi">Req(p, s) ⊆ Cap(s)</span>。<a class="fig-ref" href="#fig-2">图 2</a> 可以尝试不同组合。</p>
+<figure class="fig" id="fig-2">
+<div class="fig-box">
+<div class="a2-ctl">
+<div class="a2-row"><span class="a2-l">运行环境</span><div aria-label="运行环境" class="seg" id="a2-env" role="group"></div></div>
+<div class="a2-row"><span class="a2-l">Harness</span><div aria-label="Harness" class="seg" id="a2-har" role="group"></div></div>
+<div class="a2-row"><span class="a2-l">模型</span><div aria-label="模型" class="seg" id="a2-mod" role="group"></div></div>
+<div class="a2-row"><span class="a2-l">任务需求</span><div aria-label="任务需求" class="seg" id="a2-req" role="group"></div></div>
+</div>
+<div class="a2-out">
+<div class="a2-col">
+<p class="a2-k">任务文件</p>
+<ul class="a2-files">
+<li>task.yaml<span>未改动</span></li>
+<li>run.py<span>未改动</span></li>
+<li>evaluator.py<span>未改动</span></li>
+<li>data/<span>未改动</span></li>
+<li>evaluation/<span>未改动</span></li>
+</ul>
+</div>
+<div class="a2-col">
+<p class="a2-k">profiles.yaml</p>
+<pre class="a2-yaml" id="a2-yaml"></pre>
+</div>
+<div class="a2-col">
+<p class="a2-k">ageval lock</p>
+<div class="a2-lock" id="a2-lock"></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 2：</b>更换运行环境、harness 或模型只修改配置文件（改动的行会闪烁提示）。能力检查依据 ageval 设计文档中的环境能力表：所有环境都能执行命令、传输文件并连接进程的标准输入输出，但只有 Docker 提供 Compose 附属服务，因此声明 <code>requires: [compose]</code> 的任务在其他环境上会在启动前被拒绝。附属服务任务为假设示例，模型 ID 按 Hub 上的写法列出。</figcaption>
+</figure>
+<p>同一个任务包只需带一个 <code>environment/Dockerfile</code>，在 Docker 下构建为本地镜像，在 E2B 下成为模板，在 Daytona 下成为快照。目前已适配 13 个基准，包括 Terminal-Bench 2.0 至 4.0、Deep-SWE、τ³-bench，以及 GAIA、WideSearch 和 Humanity’s Last Exam。命令行工具还以技能（skills）形式提供给编码智能体，使其能够把基准转换为 ageval 格式并端到端运行。</p>
+</section>
+<section class="chap" id="recover">
+<h2><span class="n">4</span>中断后继续运行</h2>
+<p>长时间 Attempt 中的大部分工作发生在 harness 内部，任务脚本的一次调用背后可能是数十轮模型交互和工具调用。ageval 在这一层级记录：每轮模型交互和每次工具调用都在开始前和结束后写入<strong>活动日志</strong>，完成的步骤与工作目录、智能体主目录和产出物目录的<strong>检查点</strong>配对。快照先于引用它的日志记录保存，因此日志前缀与对应快照始终构成一致的恢复点。保存主目录很关键：pi 等 harness 把自己的会话文件存放在那里，包括压缩长上下文时写下的摘要。</p>
+<figure class="fig" id="fig-3">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="场景" class="seg" id="a3-m" role="group"></div>
+<button aria-pressed="false" class="ctl-btn" id="a3-pp" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div id="a3"></div>
+<p class="a3-cmd" id="a3-cmd"></p>
+<p class="a3-note" id="a3-note"></p>
+</div>
+<figcaption><b>图 3：</b>基于活动日志和检查点的恢复。圆点表示模型交互，方块表示工具调用，旗标表示一步完成后保存的检查点。只有位于 <code>run</code> 阶段、在求解会话封存和参考答案上传之前的检查点可以分叉。目前分叉要求固定 harness 下只有一个求解会话，重放目前覆盖 mini-SWE-agent 运行中的终端操作。步数为示意，命令为 ageval 的实际命令。</figcaption>
+</figure>
+<p><strong>恢复</strong>继续同一个 Attempt。核心引擎检查日志和配置摘要，然后探测原运行环境：如果它处于空闲且与日志一致，就重新连接；否则重建环境，重放记录的环境准备步骤，并恢复日志所引用的检查点。任务脚本重新启动后，参数相同且已完成的调用直接从日志返回结果，不再执行。结果未知的工具调用只有在标记为可安全重复时才会重试，否则智能体会收到中断状态。</p>
+<p><strong>分叉</strong>从某个检查点出发，换用另一个求解模型启动新的 Attempt，任务、harness 和环境类型不变。昂贵的前半段只需运行一次，多个模型可以从同一位置继续。求解会话封存之后、或参考材料上传之后的切点不允许分叉。</p>
+<p><strong>重放</strong>在干净的环境中启动新的 Attempt，不调用模型，重新执行记录下来的终端操作，报告结果有何差异，并可以对新的产出物评分。它检验的是这些操作本身（而不是智能体）能否复现结果。分叉和重放的结果都记录了来源，默认不计入排行榜汇总。</p>
+</section>
+<section class="chap" id="results">
+<h2><span class="n">5</span>八个模型，五类基准</h2>
+<p>我们在覆盖软件工程、工具使用、终端任务、知识问答和办公自动化的五个基准上评测了八个模型配置：Deep-SWE（113 个任务，在 Docker 中使用 mini-SWE-agent）、τ³-bench（航空、零售、电信三个领域，由 DeepSeek V4.1 Flash 模拟用户）、Terminal-Bench 2（89 个任务，分别经 ACP 使用 pi 和 opencode）、Humanity’s Last Exam 的纯文本 HLE-Verified 子集（573 道题，由 Qwen3.7 Max 评分）以及 AutomationBench（600 个任务）。每个单元格对应每个任务和配置的一次最终结果。<a class="tx" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank">排行榜</a>上的每个分数都链接到对应的 Attempt 及其轨迹。</p>
+<figure class="fig" id="fig-4">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="排序依据" class="seg" id="a4-s" role="group"></div>
+<div class="b4-scale" id="a4-scale"></div>
+</div>
+<div class="tbl-wrap"><div id="a4"></div></div>
+</div>
+<figcaption><b>图 4：</b>八个模型在五个基准上的通过率（%，对应论文表 2）。加框的单元格为该列最佳，短横线表示未运行的配置。选择某一列可按该列对模型排序。鼠标悬停于单元格可查看排名。</figcaption>
+</figure>
+<p><strong>没有模型处处领先。</strong>八列的最高分分属六个不同的模型。Claude Opus 5.5 在编码和终端任务上领先（Deep-SWE 80.5%，Terminal-Bench 2 使用 pi 时 71.9%），但在 HLE 上排第五，在 AutomationBench 上排第四；这两项分别由 GPT-6.1 Sol（78.5%）和 Qwen3.8 Max（49.3%）领先。在 τ³-bench 上，所有参评模型的通过率都超过 75%，但三个领域的领先者各不相同。同一系列内部的排名也会倒转：DeepSeek V4 Pro 在 τ³ 电信上以 95.6% 领先，在 AutomationBench 上却只有 17.7%，而 DeepSeek V4.1 Flash 在该基准上达到 44.5%。成本与通过率也并非同步变化：在软件工程和终端任务上，通过率更高的配置使用了更多输出 token；但在办公自动化和知识问答上，更多的 token 并不总能换来更高的通过率。</p>
+<h3 id="harness">Harness 是否重要</h3>
+<p>在 Terminal-Bench 2 上，六个模型以相同的推理强度分别在 pi 和 opencode 下运行同样的 89 个任务。通过率变化不大：差距为 1.1 至 11.2 个百分点，精确 McNemar 检验下没有一组显著（所有 <span class="mi">p</span> &gt; 0.05）；汇总所有模型，只在 pi 下通过的任务有 64 个，只在 opencode 下通过的有 70 个。但哪些任务通过变化很大，每个模型有 17 至 33 个任务结果翻转，智能体的工作方式也明显不同。opencode 每个任务的工具调用次数少 10% 至 50%，可能是因为它的 glob 和 grep 工具能批量搜索文件；但在六组中的五组里，它的运行阶段耗时中位数是 pi 的 1.3 至 4.0 倍，其默认提示词要求依次完成搜索、实现和测试验证。在这五组中，45% 至 75% 的失败以 ACP 超时或调用取消告终。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="a5-v" role="group"></div>
+<div class="legend" id="a5-legend"></div>
+</div>
+<div id="a5"></div>
+</div>
+<figcaption><b>图 5：</b>同一模型在 Terminal-Bench 2 的 89 个任务上分别使用 pi 和 opencode 的结果（对应论文表 4、表 5）。<b>任务结果</b>：两种 harness 下都通过、只在其中一种下通过或都未通过的任务数，<span class="mi">p</span> 为双侧精确 McNemar 检验。<b>工具调用</b>：每个任务的平均次数。<b>运行耗时</b>：每个任务运行阶段耗时的中位数（秒）。GLM-5.3 两侧均使用 high 推理强度，其余模型均为 xhigh。</figcaption>
+</figure>
+<h3 id="traces">轨迹揭示了什么</h3>
+<p>由于每个 Attempt 都保留了轨迹，通过率可以被拆开来看。失败呈现出可辨认的模式。Kimi K2.7 Code 和 Qwen3.8 Max 常常耗尽步数或预算：在 AutomationBench 上，Kimi K2.7 Code 的 283 个零分失败中有 230 个耗尽了步数预算。GPT-6.1 Sol 和 GLM-5.3 通常正常结束后未通过验证，GPT-6.1 Sol 在 Terminal-Bench 2 上的 28 个失败全部如此。在 Deep-SWE 上，大多数失败只通过了部分目标测试。</p>
+<p>通过案例也可以用同样的方式审查。Deep-SWE 和 Terminal-Bench 2 的沙箱默认允许联网。我们筛查归档的工具调用、返回内容和可追溯的推理文本中的外部访问，再逐一人工核对候选案例，只统计智能体确实获取了参考内容的情况。在 918 个经审查的通过案例中，<strong>有 42 个（4.6%）获取了任务自身的测试或参考答案</strong>：17 个用它们来检验答案，25 个读取了它们。如果把这些案例计为失败，DeepSeek V4.1 Flash 在 Deep-SWE 上从 71.7% 降至 55.8%，在 Terminal-Bench 2 上分别从 68.5% 降至 56.2%（pi）、从 65.2% 降至 57.3%（opencode）；其他受影响的配置下降 1.1 至 2.2 个百分点。</p>
+<figure class="fig" id="fig-6">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="a6-v" role="group"></div>
+<div class="legend" id="a6-legend"></div>
+</div>
+<div id="a6"></div>
+</div>
+<figcaption><b>图 6：</b>来自归档轨迹的证据。<b>审查的通过案例</b>：在允许联网的运行中，获取了任务测试或参考答案的通过案例占比，分为用来检验答案和读取两类（对应论文表 3；没有此类情况的配置合并显示）。<b>计为失败后</b>：受影响的 DeepSeek V4.1 Flash 通过率的前后对比。<b>Deep-SWE 失败</b>：各模型失败任务按类型的分布（对应论文表 8）。</figcaption>
+</figure>
+<p>同样的归档也让重跑更省。在恢复 Kimi K2.7 Code 的 Deep-SWE 评测时，我们只重跑了产生空补丁的 39 个任务，其余 74 个任务沿用归档结果。与重跑全部 113 个任务相比，节省了 66.1% 的求解时间和 54.8% 的 token 成本。</p>
+</section>
+<section class="chap" id="start">
+<h2><span class="n">6</span>快速上手</h2>
+<p>ageval 以命令行工具的形式安装。数据集可以按名称从 Hub 获取，也可以来自本地目录：</p>
+<pre class="code"><code>uv tool install ageval-cli
+ageval run official/minimal-demo@0.1.3 --task terminal-jsonl-agg
+ageval view official/minimal-demo@0.1.3
+
+# resume, fork under another model, or replay and grade
+ageval run &lt;dataset&gt; --task &lt;id&gt; --resume &lt;attempt_id&gt;
+ageval run &lt;dataset&gt; --task &lt;id&gt; --fork &lt;attempt_id&gt; --checkpoint &lt;seq&gt; --model &lt;model_id&gt;
+ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
+<p><code>ageval view</code> 打开本地查看器，展示各阶段耗时、工具调用轨迹以及复现每个 Attempt 的命令。如需让编码智能体使用 ageval 编写或转换基准，可执行 <code>npx skills add ZJU-REAL/ageval</code> 安装技能。<a class="tx" href="https://zju-real.github.io/ageval/en/docs/" rel="noopener" target="_blank">文档</a>介绍了数据集编写、插件和 Python SDK。</p>
+<ol class="takeaways">
+<li><strong>固定任务和评分方式，其余部分可替换。</strong>模型、harness 和运行环境都是在运行前检查契约的插件，每次比较只改变一个因素。</li>
+<li><strong>不要只看通过率。</strong>相同的通过率背后，可能是不同 harness 下通过的任务、工具使用和耗时各不相同，不同模型的失败模式各不相同，以及一些看过答案的通过。</li>
+<li><strong>长时间运行不必重复付费。</strong>逐步记录的日志与配对的检查点使 Attempt 可以恢复、换用其他模型分叉或重放已有操作，归档结果也可以重新评分或直接复用。</li>
+</ol>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@misc{zjureal2026ageval,
+  title        = {ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks},
+  author       = {{ZJU-REAL Team}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/ZJU-REAL/ageval}}
+}</pre></div>
+<h3 style="margin-top:32px">参考文献</h3>
+<ol class="refs">
+<li>Harbor Contributors (2026). <a href="https://docs.harborframework.com/" rel="noopener" target="_blank">Harbor: Agent evaluation framework</a>.</li>
+<li>Zhu et al. (2026). <a href="https://aclanthology.org/2026.emnlp-demos.25/" rel="noopener" target="_blank">AgentCompass: A Unified Evaluation Infrastructure for Agent Capabilities</a>. EMNLP System Demonstrations.</li>
+<li>UK AI Security Institute (2026). <a href="https://inspect.aisi.org.uk/" rel="noopener" target="_blank">Inspect AI: An open-source framework for large language model evaluations</a>.</li>
+<li>Merrill et al. (2026). <a href="https://arxiv.org/abs/2601.11868" rel="noopener" target="_blank">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces</a>. ICLR.</li>
+<li>Yao et al. (2025). <a href="https://arxiv.org/abs/2406.12045" rel="noopener" target="_blank">τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</a>. ICLR.</li>
+<li>Huang et al. (2026). <a href="https://arxiv.org/abs/2607.07946" rel="noopener" target="_blank">DeepSWE: Measuring Frontier Coding Agents on Original, Long-Horizon Engineering Tasks</a>.</li>
+<li>Shepard and Salimans (2026). <a href="https://arxiv.org/abs/2604.18934" rel="noopener" target="_blank">AutomationBench</a>.</li>
+<li>Zhai et al. (2026). <a href="https://arxiv.org/abs/2602.13964" rel="noopener" target="_blank">HLE-Verified: A Systematic Verification and Structured Revision of Humanity’s Last Exam</a>.</li>
+</ol>
+<p style="margin-top:22px;font-size:14.5px">所有机制的设计文档见仓库的 <a class="tx" href="https://github.com/ZJU-REAL/ageval/tree/main/docs" rel="noopener" target="_blank">docs/</a>；表格背后的分数、Attempt 和轨迹见<a class="tx" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank">排行榜</a>。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261201b"></script>
+</body>
+</html>

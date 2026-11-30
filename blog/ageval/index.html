@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ageval: Evaluating Agents on Long-Running Tasks · REAL Lab Blog</title>
+<meta name="description" content="ageval evaluates agents on long-running tasks: task scripts call agents by role, models, harnesses and environments are plugins checked before a run, and activity logs with checkpoints let runs resume, fork or replay. Eight models on five benchmarks.">
+<link rel="canonical" href="https://zjureal.com/blog/ageval/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/ageval/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/ageval/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/ageval/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks">
+<meta property="og:description" content="Keep the task and its grading fixed, swap models, harnesses and environments through checked plugins, and resume long agent runs instead of restarting them.">
+<meta property="og:image" content="https://zjureal.com/images/blog/covers/ageval.svg">
+<meta property="og:url" content="https://zjureal.com/blog/ageval/">
+<meta property="article:published_time" content="2026-12-01">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261201a">
+<link rel="stylesheet" href="../blog.css?v=20261122h">
+<link rel="stylesheet" href="post.css?v=20261201b">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks","datePublished":"2026-12-01","image":"https://zjureal.com/images/blog/covers/ageval.svg","url":"https://zjureal.com/blog/ageval/","author":[{"@type":"Organization","name":"ZJU-REAL Team"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://github.com/ZJU-REAL/ageval"}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/ageval/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>December 1, 2026</span><span class="dot"></span><span>Agent evaluation · Framework</span><span class="dot"></span><span>12 min read</span></p>
+  <h1>ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks</h1>
+  <p class="post-dek">Agent tasks now run for hours. ageval keeps each task and its grading fixed, swaps models, harnesses and environments through plugins that are checked before a run starts, and records enough of every run that an interruption costs a resume rather than a restart.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors">ZJU-REAL Team</p>
+      <p class="post-affil">Zhejiang University</p>
+    </div>
+    <div class="post-links">
+      <a class="pill-btn solid" href="https://github.com/ZJU-REAL/ageval" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a>
+      <a class="pill-btn" href="https://zju-real.github.io/ageval/en/docs/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h6M8 12h6"/></svg>Docs</a>
+      <a class="pill-btn" href="https://ageval.zjureal.com/leaderboard" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Leaderboard</a>
+      <a class="pill-btn" href="https://youtu.be/MxiM9A9YvLc" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>Demo</a>
+    </div>
+  </div>
+  <figure class="post-cover"><img src="../../images/blog/covers/ageval-animated.svg" alt="Animated drawing: a thick ink line passes through a torn paper box, stopping at a row of dots; from one dot a dashed branch splits off and runs to its own end point" width="600" height="400"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#tldr"><span class="n"></span>TL;DR</a></li>
+    <li><a href="#why"><span class="n">1</span>Why long runs are hard to compare</a></li>
+    <li><a href="#attempt"><span class="n">2</span>Lock, then four phases</a></li>
+    <li><a href="#plugins"><span class="n">3</span>Swap the agent, keep the task</a></li>
+    <li><a href="#recover"><span class="n">4</span>Runs that survive a crash</a></li>
+    <li><a href="#results"><span class="n">5</span>Eight models, five benchmarks</a></li>
+    <li class="sub"><a href="#harness">Does the harness matter?</a></li>
+    <li class="sub"><a href="#traces">What the trajectories show</a></li>
+    <li><a href="#start"><span class="n">6</span>Getting started</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#tldr">TL;DR</a></li>
+    <li><a href="#why">Why long runs are hard to compare</a></li>
+    <li><a href="#attempt">Lock, then four phases</a></li>
+    <li><a href="#plugins">Swap the agent, keep the task</a></li>
+    <li><a href="#recover">Runs that survive a crash</a></li>
+    <li><a href="#results">Eight models, five benchmarks</a></li>
+    <li><a href="#start">Getting started</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="tldr">
+  <h2>TL;DR</h2>
+  <p class="lede">An agent evaluation measures a system, not just a model. The model makes the decisions, the harness runs the interaction loop and the tool calls, and the environment executes the actions. A fair comparison of any one of them holds the other two fixed, along with the task and its grading. And as tasks stretch to hours (Terminal-Bench 4.0 allows eight per task), a run that dies halfway should not have to start over.</p>
+  <p>ageval runs every task as one <strong>Attempt</strong>. The configuration is locked first; then the core engine runs four fixed phases (environment, run, evaluate, record) and always cleans up. Task scripts call agents by role. The <strong>model</strong>, the <strong>harness</strong> (command-line agents such as Codex CLI, Claude Code, pi and opencode over the Agent Client Protocol, or mini-SWE-agent, OpenHands, DeepSeek Harness, NVIDIA OO Agents and Terminus 2 through their own executors) and the <strong>environment</strong> (local, Docker, SSH, E2B or Daytona) are plugins bound in configuration and checked for compatibility before anything starts. Reference materials become visible only during grading. An activity log paired with file checkpoints lets an interrupted Attempt <strong>resume</strong>, a new Attempt <strong>fork</strong> from the same progress under another model, and recorded terminal actions be <strong>replayed</strong> in a clean environment.</p>
+  <p><strong>We evaluated eight frontier models on five kinds of benchmark. No model leads everywhere. Switching the harness on Terminal-Bench 2 flips the outcome of 17 to 33 of the 89 tasks per model, without a significant change in pass rate. In runs with network access, 4.6% of the audited passes had retrieved the task’s own tests or reference solutions. And when recovering one Deep-SWE evaluation, reusing archived results instead of rerunning every task saved 66.1% of solver time and 54.8% of token cost.</strong></p>
+  <div class="cards">
+    <a class="card" href="#results"><p class="card-k">Highest pass rate per benchmark</p><p class="card-t">No model leads everywhere</p><div class="card-chart" data-card="0"></div></a>
+    <a class="card" href="#harness"><p class="card-k">GLM-5.3 on the 89 Terminal-Bench 2 tasks</p><p class="card-t">Switching the harness flips tasks</p><div class="card-chart" data-card="1"></div></a>
+    <a class="card" href="#traces"><p class="card-k">Audited passes that retrieved the task’s tests or solutions</p><p class="card-t">Some passes read the answer key</p><div class="card-chart" data-card="2"></div></a>
+    <a class="card" href="#traces"><p class="card-k">Recovering Kimi K2.7 Code on Deep-SWE</p><p class="card-t">Reuse instead of rerun</p><div class="card-chart" data-card="3"></div></a>
+  </div>
+</section>
+
+<section class="chap" id="why">
+  <h2><span class="n">1</span>Why long runs are hard to compare</h2>
+  <p>Agent benchmarks differ in how the agent interacts and how it is scored. SWE-bench grades code patches with test suites; τ-bench scores multi-turn tool dialogues and the state they leave behind; Terminal-Bench pairs terminal environments with task-specific verifiers; MultiAgentBench grades collaboration between agents. Each assumes its own task interface and environment conventions.</p>
+  <p>Evaluation frameworks reduce this by standardizing tasks and moving components into configuration. Harbor packages tasks as standard directories and migrates benchmarks through adapters; AgentCompass separates benchmark, harness, environment and model settings and checks their compatibility before a run; Inspect AI and EvalScope write evaluation steps in code and reach command-line agents through bridges. Two gaps remain. First, multi-turn interaction and tool loops often live in harness-specific solvers or bridges, so changing the harness still means changing the orchestration, and nothing checks that a swapped environment or harness meets the task’s needs. Second, long tasks make interruptions expensive: if resumption keeps only finished tasks, an unfinished one restarts from scratch, and keeping progress inside a task means saving the conversation and the environment state together.</p>
+  <p>ageval addresses both with three pieces: task scripts that call agents by role, plugins whose contracts are checked before execution, and execution records that can be resumed, forked and replayed.</p>
+</section>
+
+<section class="chap" id="attempt">
+  <h2><span class="n">2</span>Lock, then four phases</h2>
+  <p><a class="fig-ref" href="#fig-1">Figure 1</a> follows one Attempt of a task from the repository’s minimal demo: aggregate a few JSONL files into <code>aggregates.json</code>, solved by the pi coding agent inside a Docker container.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="a1" data-phase="0">
+      <div class="a1-bar">
+        <div class="a1-tabs" role="group" aria-label="Phase">
+          <button type="button" class="a1-tab" data-go="0"><span class="a1-tn">1</span>Lock<i class="a1-prog"></i></button>
+          <button type="button" class="a1-tab" data-go="1"><span class="a1-tn">2</span>Environment<i class="a1-prog"></i></button>
+          <button type="button" class="a1-tab" data-go="2"><span class="a1-tn">3</span>Run<i class="a1-prog"></i></button>
+          <button type="button" class="a1-tab" data-go="3"><span class="a1-tn">4</span>Evaluate<i class="a1-prog"></i></button>
+          <button type="button" class="a1-tab" data-go="4"><span class="a1-tn">5</span>Record<i class="a1-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn a1-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="a1-main">
+        <div class="a1-box">
+          <p class="a1-h"><span>Attempt environment</span><em class="a1-kind">docker</em></p>
+          <ul class="a1-tree">
+            <li class="a1-dir fx" data-a="6700" data-b="7100">/attempt/workspace</li>
+            <li class="fx" data-a="7400" data-b="7800">instruction.md</li>
+            <li class="fx" data-a="7700" data-b="8100">records_1.jsonl</li>
+            <li class="fx" data-a="7900" data-b="8300">records_2.jsonl</li>
+            <li class="fx" data-a="8100" data-b="8500">records_3.jsonl</li>
+            <li class="a1-new fx" data-a="15600" data-b="16100">aggregates.json <span class="a1-by">by the agent</span></li>
+            <li class="a1-dir a1-gold fx" data-a="20200" data-b="20700">/attempt/evaluation</li>
+            <li class="a1-gold fx" data-a="20500" data-b="21000">expected.json</li>
+          </ul>
+          <div class="a1-agent fx" data-a="11800" data-b="12200"><span class="a1-dot"></span>pi over ACP<span class="a1-st" id="a1-st">working</span></div>
+          <div class="a1-stopped" aria-hidden="true"><span>stopped in <code>finally</code></span></div>
+        </div>
+        <div class="a1-mid">
+          <div class="a1-pane" data-pane="0">
+            <p class="a1-k">ageval lock</p>
+<pre class="a1-code"><span class="c"># profiles.yaml</span>
+environment: <b>docker</b>
+agent_profiles:
+  "*":
+    executor: <b>acp</b>
+    model:
+      id: <b>zai-coding-cn/glm-5.3</b>
+    api_key: ${ZHIPU_API_KEY}
+    options:
+      entry: <b>pi</b></pre>
+            <ul class="a1-checks">
+              <li class="fx" data-a="2600" data-b="3000">task.yaml and profiles.yaml validated</li>
+              <li class="fx" data-a="3300" data-b="3700">model contract checked before any machine starts</li>
+              <li class="fx" data-a="4000" data-b="4400">acp needs <code>attach_stdio</code>; docker provides it</li>
+              <li class="fx" data-a="4700" data-b="5100">the key is stored as a variable name, never its value</li>
+            </ul>
+          </div>
+          <div class="a1-pane" data-pane="1">
+            <p class="a1-k">environment</p>
+            <p class="a1-t fx" data-a="6700" data-b="7100">The docker plugin starts the Attempt container and uploads the task’s <code>data/</code> into <code>/attempt/workspace</code>.</p>
+            <p class="a1-t fx" data-a="8600" data-b="9000">The reference answer in <code>evaluation/</code> is not uploaded. It is not in the container at all.</p>
+          </div>
+          <div class="a1-pane" data-pane="2">
+            <p class="a1-k">run.py</p>
+<pre class="a1-code">async with ctx.agent.session(<b>"solver"</b>) as s:
+    inv = await s.invoke(instruction)
+ctx.publish_json(<b>"aggregates"</b>, data)</pre>
+            <p class="a1-t fx" data-a="11800" data-b="12200">The task script asks for an agent session by role. Which harness answers is the profile’s choice; the script never names it.</p>
+            <p class="a1-t fx" data-a="17000" data-b="17400"><b>seal_run</b>: queued calls are cancelled, running ones drained, the solver session closed.</p>
+          </div>
+          <div class="a1-pane" data-pane="3">
+            <p class="a1-k">evaluator.py</p>
+<pre class="a1-code">expected = load(<b>"expected.json"</b>)
+ok = data == expected
+return {"status": <b>"PASS" if ok else "FAIL"</b>}</pre>
+            <p class="a1-t fx" data-a="20200" data-b="20600">Only now is the reference answer uploaded, after nothing the agent controls is still writing.</p>
+            <div class="a1-verdict fx" data-a="22800" data-b="23200"><span>result.json</span><b>PASS</b></div>
+          </div>
+          <div class="a1-pane" data-pane="4">
+            <p class="a1-k">record, then cleanup</p>
+            <p class="a1-t fx" data-a="25000" data-b="25400">The trajectory is merged, sealed and checked for secrets; phase timings go into <code>summary.json</code>.</p>
+            <p class="a1-t fx" data-a="26800" data-b="27200"><code>cleanup</code> runs in <code>finally</code>, so the container is stopped whether the Attempt passed, failed or crashed.</p>
+          </div>
+          <div class="a1-goldcard" id="a1-gold"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span><b>evaluation/expected.json</b> <em id="a1-goldst">kept on the host</em></span></div>
+        </div>
+        <div class="a1-ev">
+          <p class="a1-h"><span>Evidence</span><em class="a1-kind">runs/&lt;attempt&gt;/</em></p>
+          <ul class="a1-tree a1-evl">
+            <li class="fx" data-a="5600" data-b="6000">lock.json</li>
+            <li class="fx" data-a="12400" data-b="12800">activity.jsonl <span class="a1-cnt" id="a1-steps"></span></li>
+            <li class="fx" data-a="13000" data-b="13400">checkpoints/</li>
+            <li class="fx" data-a="17600" data-b="18000">task-artifacts/aggregates.json</li>
+            <li class="fx" data-a="23200" data-b="23600">result.json</li>
+            <li class="fx" data-a="25400" data-b="25800">trajectory.jsonl</li>
+            <li class="fx" data-a="25900" data-b="26300">summary.json</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> One Attempt of the <code>terminal-jsonl-agg</code> task from the repository’s <code>examples/datasets/minimal-demo</code>. The profile, the task script and the evaluator are excerpts of the files in the repository; the run itself is illustrative. The reference answer only enters the environment after the solver is sealed, and only <code>evaluator.py</code> writes the verdict. Click a phase to jump to it.</figcaption>
+  </figure>
+  <p><strong>Lock before anything runs.</strong> <code>ageval lock</code> merges the task and the profile, resolves which plugin fills each slot for each role, and checks three things: that every capability a plugin asks of a service is one that service declares, that the environment provides what the task requires, and that the executor accepts the model settings. Any failure stops the run before a machine starts. If all pass, the configuration is frozen with a digest, and every result is recorded against it. Credentials appear only as the names of environment variables.</p>
+  <p><strong>The answer key arrives last.</strong> A task’s reference materials are never visible during <code>environment</code> or <code>run</code>. Grading starts only after the run ends and the evaluated role, the solver, has stopped writing and calling agents; then the reference materials are uploaded, into the same environment by default or into a separate scoring container when the task asks for one. This holds on every environment kind because it is enforced by ordering, not by mounts.</p>
+  <p><strong>One place decides PASS.</strong> The agent saying it is done, a clean exit or a non-empty trajectory never counts as success. Only the task’s evaluator returns PASS or FAIL, either by a deterministic script that compares artifacts or environment state with the reference, or through an independent judge role that runs after the solver. Because each Attempt archives its locked configuration, trajectory, artifact snapshots and grading output, <code>ageval results regrade</code> can rerun grading on old answers without calling the model again.</p>
+</section>
+
+<section class="chap" id="plugins">
+  <h2><span class="n">3</span>Swap the agent, keep the task</h2>
+  <p>Task scripts are ordinary Python. They describe the interaction, including multi-turn simulations, branches, several cooperating roles and domain tools, and call agents by role through the SDK. Which model and harness answer each role is set outside the script, so a study can hold the task and its auxiliary roles (the user simulator in τ³-bench, for instance) fixed and change only the evaluated role.</p>
+  <p>Three kinds of component are swappable. <strong>Environments</strong> share one interface for lifecycle, command execution, file transfer and a two-way connection to a process’s standard streams, and declare which of these they support. <strong>Executors</strong> give every harness the same role-session interface, whether it is a command-line agent spoken to over ACP, a loop running on the host, a worker inside the environment or a direct model API, and declare which environment capabilities they need. <strong>Model settings</strong> are a separate axis: each role’s model is resolved into a ModelSpec (model ID, chat or responses API, reasoning effort, timeouts) that the executor must explicitly accept, with no silent fallback to another protocol.</p>
+  <p>Environments and executors fill <em>exclusive slots</em>, one implementation each; smaller extensions such as environment setup or trajectory collection fill <em>chain slots</em> at fixed points of the lifecycle. A plugin declares what it needs from other services, and the lock step checks that the requirement is a subset of what the bound service provides: <span class="mi">Req(p, s) ⊆ Cap(s)</span>. <a class="fig-ref" href="#fig-2">Figure 2</a> lets you try combinations.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="fig-box">
+      <div class="a2-ctl">
+        <div class="a2-row"><span class="a2-l">Environment</span><div class="seg" id="a2-env" role="group" aria-label="Environment"></div></div>
+        <div class="a2-row"><span class="a2-l">Harness</span><div class="seg" id="a2-har" role="group" aria-label="Harness"></div></div>
+        <div class="a2-row"><span class="a2-l">Model</span><div class="seg" id="a2-mod" role="group" aria-label="Model"></div></div>
+        <div class="a2-row"><span class="a2-l">Task needs</span><div class="seg" id="a2-req" role="group" aria-label="Task requirement"></div></div>
+      </div>
+      <div class="a2-out">
+        <div class="a2-col">
+          <p class="a2-k">Task files</p>
+          <ul class="a2-files">
+            <li>task.yaml<span>unchanged</span></li>
+            <li>run.py<span>unchanged</span></li>
+            <li>evaluator.py<span>unchanged</span></li>
+            <li>data/<span>unchanged</span></li>
+            <li>evaluation/<span>unchanged</span></li>
+          </ul>
+        </div>
+        <div class="a2-col">
+          <p class="a2-k">profiles.yaml</p>
+          <pre class="a2-yaml" id="a2-yaml"></pre>
+        </div>
+        <div class="a2-col">
+          <p class="a2-k">ageval lock</p>
+          <div class="a2-lock" id="a2-lock"></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 2.</b> Changing the environment, harness or model edits only the profile (changed lines flash). The capability check follows the environment table in the ageval design notes: every environment can run commands, move files and attach to a process’s standard streams, but only Docker provides Compose sidecars, so a task that declares <code>requires: [compose]</code> is rejected on the others before anything starts. The sidecar task is a hypothetical example; model IDs are written as they appear on the Hub.</figcaption>
+  </figure>
+  <p>The same task package also carries one <code>environment/Dockerfile</code>, which becomes a local image under Docker, a template under E2B and a snapshot under Daytona. Thirteen benchmarks have been adapted so far, from Terminal-Bench 2.0 to 4.0, Deep-SWE and τ³-bench to GAIA, WideSearch and Humanity’s Last Exam. The CLI also ships as skills for coding agents, so an agent can convert a benchmark into the ageval format and run it end to end.</p>
+</section>
+
+<section class="chap" id="recover">
+  <h2><span class="n">4</span>Runs that survive a crash</h2>
+  <p>Most of the work in a long Attempt happens inside the harness, where one call from the task script can hide dozens of model turns and tool calls. ageval records at that level. Every model turn and tool call goes into an <strong>activity log</strong> before it starts and again when it settles, and completed steps are paired with a <strong>checkpoint</strong> of the workspace, the agent’s home directory and the artifacts directory. The snapshot is saved before the log record that points to it, so a log prefix together with its snapshot is always a consistent recovery point. Keeping the home directory matters: harnesses such as pi keep their own session files there, including the summaries they write when they compact a long context.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="a3-m" role="group" aria-label="Scenario"></div>
+        <button type="button" class="ctl-btn" id="a3-pp" aria-pressed="false"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div id="a3"></div>
+      <p class="a3-cmd" id="a3-cmd"></p>
+      <p class="a3-note" id="a3-note"></p>
+    </div>
+    <figcaption><b>Figure 3.</b> Recovery from the activity log and checkpoints. Circles are model turns and squares are tool calls; a flag marks the checkpoint taken after a completed step. Only checkpoints inside <code>run</code>, before the solver is sealed and before the reference answer is uploaded, can be forked. Forking currently needs a single solver session under a fixed harness, and replay currently covers the terminal actions of mini-SWE-agent runs. The step counts are schematic; the commands are the ageval CLI.</figcaption>
+  </figure>
+  <p><strong>Resume</strong> continues the same Attempt. Core checks the log and the configuration digest, then probes the original environment. If it is idle and matches the log, Core reattaches; otherwise it rebuilds the environment, replays the recorded setup and restores the referenced checkpoint. When the task script restarts, calls that already completed with the same parameters are answered from the log instead of being run again. A tool call whose outcome is unknown is retried only if it is marked safe to repeat; otherwise the agent is told it was interrupted.</p>
+  <p><strong>Fork</strong> starts a new Attempt from a checkpoint under a different solver model, with the task, harness and environment type unchanged. An expensive first half runs once, and several models can continue from the same point. Forking is refused for any cut after the solver is sealed or after reference materials were uploaded.</p>
+  <p><strong>Replay</strong> starts a new Attempt in a clean environment, re-executes the recorded terminal actions without calling the model, reports where the results differ and can grade the new artifacts. It asks whether the actions, rather than the agent, reproduce the result. Fork and replay results record their source and are kept out of the default leaderboard aggregates.</p>
+</section>
+
+<section class="chap" id="results">
+  <h2><span class="n">5</span>Eight models, five benchmarks</h2>
+  <p>We evaluated eight model configurations on five benchmarks covering software engineering, tool use, terminal tasks, knowledge questions and office automation: Deep-SWE (113 tasks, mini-SWE-agent in Docker), τ³-bench (airline, retail and telecom, with DeepSeek V4.1 Flash simulating the user), Terminal-Bench 2 (89 tasks, run with both pi and opencode over ACP), the text-only HLE-Verified subset of Humanity’s Last Exam (573 questions, graded by Qwen3.7 Max) and AutomationBench (600 tasks). Each cell is one settled outcome per task and configuration. Every score on the <a class="tx" href="https://ageval.zjureal.com/leaderboard" target="_blank" rel="noopener">leaderboard</a> links to its Attempts and their trajectories.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="a4-s" role="group" aria-label="Sort by"></div>
+        <div class="b4-scale" id="a4-scale"></div>
+      </div>
+      <div class="tbl-wrap"><div id="a4"></div></div>
+    </div>
+    <figcaption><b>Figure 4.</b> Pass rates (%) of eight models on five benchmarks (paper Table 2). Outlined cells are the best in their column; a dash marks a configuration that was not run. Choose a column to sort the models by it. Hover a cell for its rank.</figcaption>
+  </figure>
+
+  <p><strong>No model leads everywhere.</strong> Six different models top the eight columns. Claude Opus 5.5 leads coding and terminal tasks (80.5% on Deep-SWE, 71.9% on Terminal-Bench 2 with pi) yet ranks fifth on HLE and fourth on AutomationBench, where GPT-6.1 Sol (78.5%) and Qwen3.8 Max (49.3%) lead. On τ³-bench every tested model passes more than 75% of tasks, but each domain has a different leader. Rankings invert even inside one family: DeepSeek V4 Pro leads τ³ telecom at 95.6% and falls to 17.7% on AutomationBench, while DeepSeek V4.1 Flash reaches 44.5% there. Cost does not track pass rate uniformly either: on software engineering and terminal tasks the configurations with higher pass rates used more output tokens, but on office automation and knowledge questions more tokens did not consistently buy more passes.</p>
+
+  <h3 id="harness">Does the harness matter?</h3>
+  <p>On Terminal-Bench 2, six models ran the same 89 tasks under pi and opencode at the same reasoning effort. The pass rate barely moves: the gaps are 1.1 to 11.2 points, no pair is significant under an exact McNemar test (all <span class="mi">p</span> &gt; 0.05), and pooled over models 64 tasks passed only with pi and 70 only with opencode. But which tasks pass changes a lot, 17 to 33 per model, and so does how the agent works. opencode used 10% to 50% fewer tool calls per task, likely because its glob and grep tools search files in batches, yet in five of six pairs its median run time was 1.3 to 4.0 times longer; its default prompt asks for search, implementation and test verification. In those five pairs, ACP timeouts or cancelled calls ended 45% to 75% of the failures.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="a5-v" role="group" aria-label="View"></div>
+        <div class="legend" id="a5-legend"></div>
+      </div>
+      <div id="a5"></div>
+    </div>
+    <figcaption><b>Figure 5.</b> The same model under pi and opencode on the 89 Terminal-Bench 2 tasks (paper Tables 4 and 5). <b>Task outcomes</b>: tasks passed with both harnesses, only one, or neither; <span class="mi">p</span> is a two-sided exact McNemar test. <b>Tool calls</b>: mean per task. <b>Run time</b>: median duration of the run phase per task, in seconds. GLM-5.3 runs at high effort on both sides, the others at xhigh.</figcaption>
+  </figure>
+
+  <h3 id="traces">What the trajectories show</h3>
+  <p>Because every Attempt keeps its trajectory, a pass rate can be taken apart. Failures fall into recognisable patterns. Kimi K2.7 Code and Qwen3.8 Max often run out of steps or budget: on AutomationBench, 230 of Kimi K2.7 Code’s 283 zero-score failures exhausted the step budget. GPT-6.1 Sol and GLM-5.3 usually stop normally and then fail verification; all 28 of GPT-6.1 Sol’s Terminal-Bench 2 failures look like that. On Deep-SWE, most failures pass some but not all of the target tests.</p>
+  <p>Passes can be audited the same way. Deep-SWE and Terminal-Bench 2 allowed network access in the sandbox by default. We screened the archived tool calls, their returned content and the visible reasoning for outside access, and then checked every candidate by hand, counting only cases where the agent actually obtained the reference content. Of 918 audited passes, <strong>42 (4.6%) had retrieved the task’s own tests or reference solutions</strong>: 17 used them to check their answer and 25 read them. Counting those as failures, DeepSeek V4.1 Flash drops from 71.7% to 55.8% on Deep-SWE and from 68.5% to 56.2% (pi) and 65.2% to 57.3% (opencode) on Terminal-Bench 2; the other affected configurations drop by 1.1 to 2.2 points.</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="a6-v" role="group" aria-label="View"></div>
+        <div class="legend" id="a6-legend"></div>
+      </div>
+      <div id="a6"></div>
+    </div>
+    <figcaption><b>Figure 6.</b> Evidence from archived trajectories. <b>Audited passes</b>: share of passes in network-enabled runs that retrieved the task’s tests or reference solutions, split into using them to check an answer and reading them (paper Table 3; configurations with none are grouped). <b>If counted as failures</b>: the affected DeepSeek V4.1 Flash pass rates before and after. <b>Deep-SWE failures</b>: failed tasks by type for each model (paper Table 8).</figcaption>
+  </figure>
+
+  <p>The same archive makes reruns cheaper. When recovering the Deep-SWE evaluation of Kimi K2.7 Code, we reran only the 39 tasks that had produced empty patches and kept the archived results for the other 74. Compared with rerunning all 113 tasks, that saved 66.1% of solver time and 54.8% of token cost.</p>
+</section>
+
+<section class="chap" id="start">
+  <h2><span class="n">6</span>Getting started</h2>
+  <p>ageval installs as a command-line tool. A dataset can come from the Hub by name or from a local directory:</p>
+<pre class="code"><code>uv tool install ageval-cli
+ageval run official/minimal-demo@0.1.3 --task terminal-jsonl-agg
+ageval view official/minimal-demo@0.1.3
+
+# resume, fork under another model, or replay and grade
+ageval run &lt;dataset&gt; --task &lt;id&gt; --resume &lt;attempt_id&gt;
+ageval run &lt;dataset&gt; --task &lt;id&gt; --fork &lt;attempt_id&gt; --checkpoint &lt;seq&gt; --model &lt;model_id&gt;
+ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
+  <p><code>ageval view</code> opens a local viewer with phase timings, tool-call trajectories and the command that reproduces each Attempt. To let a coding agent write or convert benchmarks with ageval, install the skills with <code>npx skills add ZJU-REAL/ageval</code>. The <a class="tx" href="https://zju-real.github.io/ageval/en/docs/" target="_blank" rel="noopener">documentation</a> covers dataset authoring, plugins and the Python SDK.</p>
+  <ol class="takeaways">
+    <li><strong>Fix the task and the grading, vary the rest.</strong> Models, harnesses and environments are plugins whose contracts are checked before a run, so a comparison changes one thing at a time.</li>
+    <li><strong>Read past the pass rate.</strong> The same pass rate can hide different tasks, tool use and run time across harnesses, different failure modes across models, and passes that found the answer key.</li>
+    <li><strong>Do not pay twice for a long run.</strong> Step-level logs and paired checkpoints let an Attempt resume, fork under another model or replay its actions, and archived results can be regraded or reused.</li>
+  </ol>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@misc{zjureal2026ageval,
+  title        = {ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks},
+  author       = {{ZJU-REAL Team}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/ZJU-REAL/ageval}}
+}</pre></div>
+  <h3 style="margin-top:32px">References</h3>
+  <ol class="refs">
+    <li>Harbor Contributors (2026). <a href="https://docs.harborframework.com/" target="_blank" rel="noopener">Harbor: Agent evaluation framework</a>.</li>
+    <li>Zhu et al. (2026). <a href="https://aclanthology.org/2026.emnlp-demos.25/" target="_blank" rel="noopener">AgentCompass: A Unified Evaluation Infrastructure for Agent Capabilities</a>. EMNLP System Demonstrations.</li>
+    <li>UK AI Security Institute (2026). <a href="https://inspect.aisi.org.uk/" target="_blank" rel="noopener">Inspect AI: An open-source framework for large language model evaluations</a>.</li>
+    <li>Merrill et al. (2026). <a href="https://arxiv.org/abs/2601.11868" target="_blank" rel="noopener">Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces</a>. ICLR.</li>
+    <li>Yao et al. (2025). <a href="https://arxiv.org/abs/2406.12045" target="_blank" rel="noopener">τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</a>. ICLR.</li>
+    <li>Huang et al. (2026). <a href="https://arxiv.org/abs/2607.07946" target="_blank" rel="noopener">DeepSWE: Measuring Frontier Coding Agents on Original, Long-Horizon Engineering Tasks</a>.</li>
+    <li>Shepard and Salimans (2026). <a href="https://arxiv.org/abs/2604.18934" target="_blank" rel="noopener">AutomationBench</a>.</li>
+    <li>Zhai et al. (2026). <a href="https://arxiv.org/abs/2602.13964" target="_blank" rel="noopener">HLE-Verified: A Systematic Verification and Structured Revision of Humanity’s Last Exam</a>.</li>
+  </ol>
+  <p style="margin-top:22px;font-size:14.5px">Design notes for every mechanism are in the repository’s <a class="tx" href="https://github.com/ZJU-REAL/ageval/tree/main/docs" target="_blank" rel="noopener">docs/</a>; the scores, Attempts and trajectories behind the tables are on the <a class="tx" href="https://ageval.zjureal.com/leaderboard" target="_blank" rel="noopener">leaderboard</a>.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261201b"></script>
+</body>
+</html>

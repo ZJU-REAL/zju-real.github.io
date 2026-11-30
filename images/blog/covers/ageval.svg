@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A thick ink line passes through a torn paper box, stopping at a row of dots; from the middle dot a dashed branch splits off and runs to its own end point">
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M176 112 L428 104 L436 300 L170 308 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M176 112 L428 104 L430 150 L174 156 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round">
+    <path d="M70 214 L540 196" stroke-width="12"/>
+    <path d="M300 208 C330 270 400 300 500 304" stroke-width="9" stroke-dasharray="2 18"/>
+  </g>
+  <g fill="#141414">
+    <circle cx="70" cy="214" r="14"/>
+    <circle cx="208" cy="209" r="12"/>
+    <circle cx="300" cy="205" r="15"/>
+    <circle cx="392" cy="202" r="12"/>
+    <circle cx="540" cy="196" r="14"/>
+    <circle cx="500" cy="304" r="13" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+  </g>
+</svg>

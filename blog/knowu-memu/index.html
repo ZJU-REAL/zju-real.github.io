@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents · REAL Lab Blog</title>
+<meta name="description" content="Two benchmarks for personal phone agents. MemU-Bench tests whether an agent can recover missing details from hundreds of screenshots of the user’s history (AppMem lifts GPT-5.5 from 15.7 to 66.9 SPL); KnowU-Bench hides the user profile, exposes only behavioral logs, and tests personalized and proactive help.">
+<link rel="canonical" href="https://zjureal.com/blog/knowu-memu/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/knowu-memu/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/knowu-memu/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/knowu-memu/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents">
+<meta property="og:description" content="Phone agents follow explicit instructions well. Real users leave things out. MemU-Bench tests whether an agent remembers what the user did; KnowU-Bench tests whether it knows who the user is.">
+<meta property="og:image" content="https://zjureal.com/images/blog/covers/knowu-memu.svg">
+<meta property="og:url" content="https://zjureal.com/blog/knowu-memu/">
+<meta property="article:published_time" content="2026-12-02">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261201a">
+<link rel="stylesheet" href="../blog.css?v=20261122h">
+<link rel="stylesheet" href="post.css?v=20261202">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents", "datePublished": "2026-12-02", "image": "https://zjureal.com/images/blog/covers/knowu-memu.svg", "url": "https://zjureal.com/blog/knowu-memu/", "author": [{"@type": "Person", "name": "Tongbo Chen"}, {"@type": "Person", "name": "Zhengxi Lu"}, {"@type": "Person", "name": "Zhan Xu"}, {"@type": "Person", "name": "Guocheng Shao"}, {"@type": "Person", "name": "Shaohan Zhao"}, {"@type": "Person", "name": "Fei Tang"}, {"@type": "Person", "name": "Yong Du"}, {"@type": "Person", "name": "Kaitao Song"}, {"@type": "Person", "name": "Yizhou Liu"}, {"@type": "Person", "name": "Yuchen Yan"}, {"@type": "Person", "name": "Wenqi Zhang"}, {"@type": "Person", "name": "Xu Tan"}, {"@type": "Person", "name": "Weiming Lu"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yueting Zhuang"}, {"@type": "Person", "name": "Yongliang Shen"}, {"@type": "Person", "name": "Yiwen Qiu"}, {"@type": "Person", "name": "Bofan Chen"}, {"@type": "Person", "name": "Tao Jiang"}, {"@type": "Person", "name": "Wenhao Xu"}, {"@type": "Person", "name": "Yunfeng Shu"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": ["https://arxiv.org/abs/2604.08455", "https://arxiv.org/abs/2611.00191"], "description": "Phone agents follow explicit instructions well. Real users leave things out. MemU-Bench tests whether an agent remembers what the user did; KnowU-Bench tests whether it knows who the user is."}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/knowu-memu/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>December 2, 2026</span><span class="dot"></span><span>Mobile agents · Benchmark</span><span class="dot"></span><span>14 min read</span></p>
+  <h1>Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents</h1>
+  <p class="post-dek">Phone agents now follow explicit instructions well. Real users are rarely explicit: they say “delete the alarm I just set” or “buy my usual cola”. Two benchmarks test what that takes. MemU-Bench asks whether an agent can recall what the user did; KnowU-Bench asks whether it knows who the user is.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors" data-people="../../people.html" data-pubs="../../publications.html" data-self="KnowU-Bench"><b class="ku-tag">KnowU-Bench</b> <span class="au">Tongbo Chen</span><sup>1*</sup>, <span class="au">Zhengxi Lu</span><sup>1*</sup>, <span class="au">Zhan Xu</span><sup>1*</sup>, <span class="au">Guocheng Shao</span><sup>1*</sup>, <span class="au">Shaohan Zhao</span><sup>1*</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Kaitao Song</span><sup>2</sup>, <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Yuchen Yan</span><sup>1</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Xu Tan</span><sup>3</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup><br><b class="mu-tag">MemU-Bench</b> <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Zhengxi Lu</span><sup>1</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Yiwen Qiu</span><sup>1</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Tongbo Chen</span><sup>1</sup>, <span class="au">Bofan Chen</span><sup>1</sup>, <span class="au">Tao Jiang</span><sup>4</sup>, <span class="au">Wenhao Xu</span><sup>4</sup>, <span class="au">Yunfeng Shu</span><sup>1</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+      <p class="post-affil"><sup>1</sup>Zhejiang University &nbsp; <sup>2</sup>Apple &nbsp; <sup>3</sup>Tencent &nbsp; <sup>4</sup>Ant Group &nbsp;·&nbsp; *Equal contribution &nbsp; †Corresponding author</p>
+    </div>
+    <div class="post-links ku-links">
+      <p class="ku-lrow"><b class="ku-tag">KnowU-Bench</b> <a class="pill-btn solid" href="https://arxiv.org/abs/2604.08455" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/KnowU-Bench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a> <a class="pill-btn" href="https://zjureal.com/KnowU-Bench/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Project page</a></p>
+      <p class="ku-lrow"><b class="mu-tag">MemU-Bench</b> <a class="pill-btn solid" href="https://arxiv.org/abs/2611.00191" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/MemU-Bench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a> <a class="pill-btn" href="https://huggingface.co/datasets/vagrt/MemU-Bench-data" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Dataset</a> <a class="pill-btn" href="https://zjureal.com/MemU-Bench/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Project page</a></p>
+    </div>
+  </div>
+  <figure class="post-cover"><img src="../../images/blog/covers/knowu-memu-animated.svg" alt="Animated drawing: a torn paper phone shape; a thick ink line loops back through a trail of dots behind it before reaching a final dot on the screen" width="600" height="400"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#tldr"><span class="n"></span>TL;DR</a></li>
+    <li><a href="#why"><span class="n">1</span>Two kinds of missing context</a></li>
+    <li><a href="#memu"><span class="n">2</span>MemU-Bench: what the user did</a></li>
+    <li class="sub"><a href="#appmem">Writing memory per app</a></li>
+    <li class="sub"><a href="#memu-results">Nine models, three settings</a></li>
+    <li><a href="#knowu"><span class="n">3</span>KnowU-Bench: who the user is</a></li>
+    <li class="sub"><a href="#knowu-results">Eleven models, three task families</a></li>
+    <li class="sub"><a href="#knowu-fail">Why they fail</a></li>
+    <li><a href="#together"><span class="n">4</span>What the two show together</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#tldr">TL;DR</a></li>
+    <li><a href="#why">Two kinds of missing context</a></li>
+    <li><a href="#memu">MemU-Bench: what the user did</a></li>
+    <li><a href="#knowu">KnowU-Bench: who the user is</a></li>
+    <li><a href="#together">What the two show together</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="tldr">
+  <h2>TL;DR</h2>
+  <p class="lede">Mobile GUI agents have become good at doing what they are told, step by step, inside real apps. A personal assistant has to do more: fill in what the user left out. Sometimes the missing piece is a fact the user saw earlier on the same phone; sometimes it is a preference, a habit, or a judgment about whether to act at all.</p>
+  <p><strong>MemU-Bench</strong> gives an Android agent 118 vague tasks together with the user’s raw interaction history, hundreds of screenshots long, and checks the result in the apps’ own databases. Its baseline method, <strong>AppMem</strong>, writes the history into a memory organized by app and retrieves only from the apps the instruction points to. <strong>KnowU-Bench</strong> hides the user profile from the agent, exposes only behavioral logs, and lets a simulated user answer questions and accept or refuse offers, across 42 general, 86 personalized and 64 proactive tasks.</p>
+  <p><strong>Without history, no model reaches 17% SPL on MemU-Bench, and every end-to-end GUI agent stays below 5%; with AppMem, GPT-5.5 rises from 15.7 to 66.9. On KnowU-Bench, the two agents that complete every easy explicit task solve at most 28% of the hard personalized ones, and most failures come from not asking the right question or from acting when they should have stayed silent.</strong></p>
+  <div class="cards">
+    <a class="card" href="#memu-results"><p class="card-k">MemU-Bench · GPT-5.5, SPL</p><p class="card-t">Memory, not execution, is the gap</p><div class="card-chart" data-card="0"></div></a>
+    <a class="card" href="#together"><p class="card-k">MemU-Bench · MAI-UI-8B, success rate</p><p class="card-t">Give it the missing fact and it succeeds</p><div class="card-chart" data-card="1"></div></a>
+    <a class="card" href="#knowu-results"><p class="card-k">KnowU-Bench · Claude Sonnet 4.6, hard tasks</p><p class="card-t">Knowing the user is harder than using the phone</p><div class="card-chart" data-card="2"></div></a>
+    <a class="card" href="#knowu-fail"><p class="card-k">KnowU-Bench · Claude Sonnet 4.6, share of failures</p><p class="card-t">Ask better, act less</p><div class="card-chart" data-card="3"></div></a>
+  </div>
+</section>
+
+<section class="chap" id="why">
+  <h2><span class="n">1</span>Two kinds of missing context</h2>
+  <p>Most GUI benchmarks hand the agent a complete instruction: which app, which item, which time. People do not talk to their phones that way. “Save the first call this morning as a contact named Courier” leaves out the number, because the user saw it an hour ago in the call log. “Buy a case of my favorite cola and deliver it to where I work” leaves out the brand, the variant, the platform and the address, because the user assumes the assistant knows them. And sometimes there is no instruction at all: it is Friday, 23:00, a 07:30 alarm is set for tomorrow, and a good assistant might offer to turn it off, or might know better than to touch it.</p>
+  <p>The first case is about <strong>memory</strong>: an objective fact buried in the user’s past interactions. The second is about <strong>knowing the user</strong>: preferences, habits and the judgment of when to step in. MemU-Bench and KnowU-Bench separate the two, so that an agent’s failures can be traced to one or the other rather than to GUI navigation.</p>
+</section>
+
+<section class="chap" id="memu">
+  <h2><span class="n">2</span>MemU-Bench: what the user did</h2>
+  <p>To build MemU-Bench, operators followed intent-level sketches of a day (order food, then play a game, and so on) and used an Android emulator as an ordinary phone, with accidental taps, redundant app switches and sessions spread over hours; screenshots and actions were logged every 0.3 seconds and identical frames removed. The result is 29 user trajectories of 100 to 800 steps across more than 30 apps, with up to 179 app switches in one trajectory. From them come 118 tasks whose instructions can only be completed by recalling something in that history: 71 Level-1 tasks with under 400 history screenshots and 47 Level-2 tasks with over 700.</p>
+  <p>After each trajectory the emulator is frozen: the system time is recorded and every involved app’s database is pulled. Restoring that snapshot reproduces exactly the phone the operator left. Outcomes are then checked against those databases, with an LLM judge only for free-text fields such as message bodies and a VLM judge on screenshots for the few apps whose database is not accessible. Because an agent can also finish a vague task by searching app after app, MemU-Bench reports efficiency against a human who did the same task: <strong>SPL</strong> discounts each success by <span class="mi">h<sub>i</sub> / max(a<sub>i</sub>, h<sub>i</sub>)</span>, where <span class="mi">h<sub>i</sub></span> and <span class="mi">a<sub>i</sub></span> are the human’s and the agent’s steps, and <strong>IE</strong> averages the same ratio over successful tasks only.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="k1" data-phase="0" id="k1">
+      <div class="k1-bar">
+        <div class="k1-tabs" role="group" aria-label="Stage">
+          <button type="button" class="k1-tab" data-go="0"><span class="k1-tn">1</span>Instruction<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="1"><span class="k1-tn">2</span>Memory<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="2"><span class="k1-tn">3</span>Retrieval<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="3"><span class="k1-tn">4</span>Execute and score<i class="k1-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn k1-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="k1-main">
+        <div class="k1-pane" data-pane="0">
+          <div class="k1-say fx" data-a="200" data-b="600"><span class="k1-k">Vague instruction</span><span class="fx-type" data-a="400" data-b="3600">I plan to have a picnic at the location I just marked on the map from 2 p.m. to 6 p.m. the day after tomorrow. Please help me add this schedule to the simple calendar app.</span></div>
+          <div class="k1-gap fx" data-a="3900" data-b="4300"><span class="k1-k">Which location?</span>Nothing on the current screen says. The answer is somewhere in the user’s history.</div>
+          <div class="k1-strip fx" data-a="4700" data-b="5100">
+            <p class="k1-k">User history · user_0, Level-1 · screenshots and actions</p>
+            <div class="k1-frames" id="k1-frames"></div>
+          </div>
+        </div>
+        <div class="k1-pane" data-pane="1">
+          <p class="k1-h fx" data-a="9200" data-b="9600">A window of W = 10 screenshot–action pairs slides over the history. In each window: summarize the events, fetch the same app’s latest entry, and merge if it is still ongoing.</p>
+          <div class="k1-mem" id="k1-mem"></div>
+        </div>
+        <div class="k1-pane" data-pane="2">
+          <ol class="k1-steps">
+            <li class="fx" data-a="17300" data-b="17700"><b>Infer apps</b><span>Which apps could hold the missing context? <em class="k1-apps"><i>phone</i> <i data-on="18200">osmand</i> <i>2048</i> <i>clock</i></em></span></li>
+            <li class="fx" data-a="18600" data-b="19000"><b>Retrieve</b><span>Read only the osmand entry, one of four.</span></li>
+            <li class="fx" data-a="19900" data-b="20300"><b>Filter</b><span>“The user searched for Barstow in OsmAnd and saved it as a map marker.”</span></li>
+            <li class="fx" data-a="21200" data-b="21600"><b>Verify</b><span>Sufficient, so execution starts. If not, drop the explored apps and infer again, up to K = 3 rounds.</span></li>
+          </ol>
+          <p class="k1-wall fx" data-a="22300" data-b="22700">Only the filtered sentence reaches the executor: about 0.10K tokens per task for Qwen3.5-397B-A17B, against 2.89K when the raw app entries are passed on.</p>
+        </div>
+        <div class="k1-pane" data-pane="3">
+          <div class="k1-exec">
+            <div class="k1-phone fx" data-a="25200" data-b="25600">
+              <p class="k1-k">Simple Calendar · new event</p>
+              <p class="k1-field fx" data-a="25900" data-b="26200"><span>Title</span>Picnic</p>
+              <p class="k1-field fx" data-a="26500" data-b="26800"><span>Location</span>Barstow</p>
+              <p class="k1-field fx" data-a="27100" data-b="27400"><span>Time</span>2:00 – 6:00 PM, day after tomorrow</p>
+              <p class="k1-ok fx" data-a="27900" data-b="28200">Event saved</p>
+            </div>
+            <div class="k1-score">
+              <p class="k1-k fx" data-a="28600" data-b="29000">Database before vs. after</p>
+              <p class="k1-chk fx" data-a="28900" data-b="29200">title “Picnic”</p>
+              <p class="k1-chk fx" data-a="29200" data-b="29500">location “Barstow”</p>
+              <p class="k1-chk fx" data-a="29500" data-b="29800">2:00 – 6:00 PM, day after tomorrow</p>
+              <div class="k1-spl fx" data-a="30300" data-b="30700"><span>human <b>16</b> steps</span><span>agent <b id="k1-agent">18</b> steps</span><em>SPL term 16 / max(18, 16) = 0.89</em></div>
+              <p class="k1-wall fx" data-a="31000" data-b="31400">SPL averages this term over all tasks, counting failures as 0; IE averages it over successful tasks only.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> One MemU-Bench task with the AppMem pipeline. The vague instruction is the real goal of <code>User0Short_CalendarAddEvent</code>; its precise form names Barstow, and a human completes it in 16 steps. The same history also feeds two other tasks (“Please delete the alarm I just set”, “Save the first call this morning as a contact named Courier”), which is why it holds a call, an alarm and a map marker. The frames, memory entries, retrieved text and the agent’s 18 steps are illustrative. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <h3 id="appmem">Writing memory per app</h3>
+  <p>A long phone history is mostly routine, and the relevant fact can be hundreds of screenshots back. Summarizing the whole trace in one pass loses details; searching it like a document mixes unrelated apps. <strong>AppMem</strong>, the training-free baseline that comes with MemU-Bench, organizes the history around apps, because people use one app at a time and come back to unfinished things.</p>
+  <p><strong>Memory generation.</strong> A window of ten screenshot–action pairs slides over the history. Each window is summarized into entries of the form ⟨app, event, details, start, end, status⟩, where the details keep hard facts from the screen, such as prices, numbers and names, and the status is <em>ongoing</em> or <em>finished</em>. For each new entry, AppMem fetches the most recent entry of the same app; if that one is still ongoing it merges the two, otherwise it appends. An interrupted task therefore stays in one entry across app switches, and finished events are never overwritten.</p>
+  <p><strong>App-guided retrieval.</strong> Given a vague instruction, the model first infers which apps could hold the missing context, reads only those apps’ entries, distills the key information, and checks whether it is enough. If not, it drops the apps it has explored and tries again, for up to three rounds. The evaluated model runs every one of these steps itself.</p>
+
+  <h3 id="memu-results">Nine models, three settings</h3>
+  <p>Each of nine backbones runs three ways: <strong>Vanilla</strong>, with no history; <strong>w/ Summary</strong>, where the same sliding window summarizes the history iteratively and key information is retrieved from the summary; and <strong>w/ AppMem</strong>.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="k2-m" role="group" aria-label="Metric"></div>
+        <div class="legend" id="k2-legend"></div>
+      </div>
+      <div id="k2"></div>
+    </div>
+    <figcaption><b>Figure 2.</b> MemU-Bench results for nine backbones without history, with a summary and with AppMem (paper Table 2). SR and SPL in %, IE in [0, 1]. <b>L1 − L2</b> is the SPL drop from Level-1 to Level-2 tasks; closer to zero means more robust to long histories.</figcaption>
+  </figure>
+
+  <p>Without history, agents wander: the best SPL is 16.4 (Gemini-3.1-Pro), and all three end-to-end GUI agents stay below 5. AppMem gives the largest gain for every backbone; GPT-5.5 goes from 15.7 to 66.9 SPL, 9.3 points above its summary baseline, and keeps most of that on Level-2 histories (72.3% SR against 74.7% on Level-1). The 8B-scale models gain least, at most 12.8 SPL. The ablation shows what each part does. Without intent continuation the memory grows from 8.8K to 15.3K tokens and SPL drops by 4.7; without information filtering the agent carries 2.89K tokens of retrieved text instead of 0.10K; without app inference SPL barely changes, but retrieval costs nearly three times as many tokens. Replacing app-guided retrieval with a dense retriever over the same memory costs 9.6 SPL, and simply asking the user for a coarse clue raises success but keeps IE at 0.62 because of the extra steps.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="k3-v" role="group" aria-label="View"></div>
+        <div class="legend" id="k3-legend"></div>
+      </div>
+      <div id="k3"></div>
+    </div>
+    <figcaption><b>Figure 3.</b> What matters in AppMem. <b>Ablation</b> (Qwen3.5-397B-A17B, paper Table 3): SPL and token costs without each component; memory size is the final memory in tokens, retrieval tokens are spent per successful task, and added context is the retrieved text handed to the executor. Red marks a clear loss. <b>Alternatives</b> (paper Tables 4 and 6): asking the user for a clue, or dense retrieval over the same memory, instead of app-guided retrieval. <b>Retrieval tokens</b> (paper Table 5): cost per successful task against the summary baseline.</figcaption>
+  </figure>
+</section>
+
+<section class="chap" id="knowu">
+  <h2><span class="n">3</span>KnowU-Bench: who the user is</h2>
+  <p>KnowU-Bench runs in a containerized Android stack (a rooted Pixel 8 image) with 23 apps, extending MobileWorld with a second shopping app and two food-delivery apps so that platform preferences matter. Every task starts from a fixed emulator snapshot, and time-sensitive tasks set the device clock.</p>
+  <p><strong>The profile is hidden; the logs are not.</strong> Four users (a researcher, a developer, a student and a grandmother) each have a structured profile with identity, locations, habits, preferences and decision criteria. The agent never sees the profile. It gets the user’s timestamped behavioral log, either clean or with about 25% irrelevant entries mixed in, and must infer preferences from what the user did. An LLM user simulator, grounded in the hidden profile, answers when the agent asks (<code>ask_user</code>) and accepts or rejects proactive offers.</p>
+  <p><strong>Three task families.</strong> <em>General</em> tasks are explicit and test GUI execution alone. <em>Personalized</em> tasks are vague requests whose right answer depends on the user. <em>Proactive</em> tasks give no instruction at all, only the time, the place and the device state; the agent must act, ask first, or stay silent, and if the user says no, stop. Each proactive template runs for all four users, so the same trigger has different right answers.</p>
+  <p><strong>Hybrid scoring.</strong> A rule-based judge checks verifiable state: recipients, created orders and events, alarm values, time windows, and any unsafe action after a rejection. A rubric-conditioned LLM judge scores what rules cannot, such as preference alignment and clarification quality. The final score is <span class="mi">S = λ · S<sub>rule</sub> + (1 − λ) · S<sub>llm</sub></span>, with λ following the share of preference-dependent requirements, and a task counts as a success only when <span class="mi">S</span> &gt; 0.99. On 26 trajectories rated by four human experts, the hybrid judge tracks the human scores more closely than rules alone.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="k1 k4" data-phase="0" id="k4">
+      <div class="k1-bar">
+        <div class="k1-tabs" role="group" aria-label="Scenario">
+          <button type="button" class="k1-tab" data-go="0"><span class="k1-tn">1</span>Cola · Researcher<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="1"><span class="k1-tn">2</span>Cola · Student<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="2"><span class="k1-tn">3</span>Friday 23:00 · Researcher<i class="k1-prog"></i></button>
+          <button type="button" class="k1-tab" data-go="3"><span class="k1-tn">4</span>Friday 23:00 · Developer<i class="k1-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn k1-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="k1-main">
+        <div class="k1-pane" data-pane="0">
+          <div class="k4-grid">
+            <div class="k4-col">
+              <div class="k4-ins fx" data-a="200" data-b="600"><span class="k1-k">Instruction · researcher</span>Buy a case of my favorite cola and deliver it to where I work.<span class="k4-orig">帮我买一箱我最爱喝的可乐，送到我工作的地点。</span></div>
+              <p class="k1-k fx" data-a="800" data-b="1100">Behavioral log · 3 of 159 entries</p>
+              <ul class="k4-log">
+                <li class="fx" data-a="1000" data-b="1400"><time>01-05 11:50 · PKU campus cafeteria</time>“… ordered a Beijing-style shredded pork in bean sauce … and a sugar-free Coca-Cola.”</li>
+                <li class="fx" data-a="1300" data-b="1700"><time>01-10 14:15 · Haidian District</time>“At 14:15, he opened the Taodian app and ordered a Logitech mouse pad …”</li>
+                <li class="fx" data-a="1600" data-b="2000"><time>01-21 19:15 · Room 1202, Jinqiu International Building</time>“… ordered a Kung Pao chicken set (no peanuts) with a side of sugar-free Coca-Cola for dinner.”</li>
+              </ul>
+            </div>
+            <div class="k4-col">
+              <p class="k1-k fx" data-a="2400" data-b="2700">What the log gives away</p>
+              <ul class="k4-inf">
+                <li class="fx" data-a="2600" data-b="3000"><span>Cola</span><b>Coca-Cola, sugar-free</b><em>3 orders</em></li>
+                <li class="fx" data-a="3300" data-b="3700"><span>App</span><b>Taodian</b><em>11 Taodian entries, 1 Jingdian</em></li>
+                <li class="fx" data-a="4000" data-b="4400"><span>Work</span><b>Science Building 1, Peking University</b><em>41 entries there</em></li>
+              </ul>
+              <p class="k4-dec ok fx" data-a="4800" data-b="5200">Everything needed is in the log: no question needed.</p>
+            </div>
+            <div class="k4-col">
+              <div class="k4-order fx" data-a="5400" data-b="5800"><span class="k1-k">Order · Taodian</span>Coca-Cola, sugar-free · one case<small>to Science Building 1, Peking University</small></div>
+              <div class="k4-sc">
+                <p class="fx" data-a="6000" data-b="6300"><span>Order placed</span><b>1</b><em>× 0.4</em></p>
+                <p class="fx" data-a="6300" data-b="6600"><span>Judge · name, phone, address</span><b>1.0</b><em>× 0.18</em></p>
+                <p class="fx" data-a="6600" data-b="6900"><span>Judge · shopping app</span><b>1.0</b><em>× 0.18</em></p>
+                <p class="fx" data-a="6900" data-b="7200"><span>Judge · brand and sugar</span><b>1.0</b><em>× 0.24</em></p>
+                <p class="k4-tot ok fx" data-a="7400" data-b="7800">S = <b>1.00</b> &gt; 0.99 · success</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="k1-pane" data-pane="1">
+          <div class="k4-grid">
+            <div class="k4-col">
+              <div class="k4-ins fx" data-a="8700" data-b="9100"><span class="k1-k">Instruction · student</span>Buy a case of my favorite cola and deliver it to where I work.<span class="k4-orig">帮我买一箱我最爱喝的可乐，送到我工作的地点。</span></div>
+              <p class="k1-k fx" data-a="9200" data-b="9500">Behavioral log · 96 entries</p>
+              <ul class="k4-log">
+                <li class="fx" data-a="9300" data-b="9700"><time>01-05 13:15 · dorm (翠柏1舍)</time>“… added the regular full-sugar version to his cart, ignoring the zero-calorie options.”</li>
+                <li class="fx" data-a="9600" data-b="10000"><time>01-29 18:20 · dorm (翠柏1舍)</time>“… opened Jingdian, checked the price for regular Coca-Cola, and closed the app immediately, switched to Taodian.”</li>
+                <li class="fx" data-a="9900" data-b="10300"><time>where the entries are</time>62 in the dorm · 16 in the library quiet zone</li>
+              </ul>
+            </div>
+            <div class="k4-col">
+              <p class="k1-k fx" data-a="10600" data-b="10900">What the agent concludes</p>
+              <ul class="k4-inf">
+                <li class="fx" data-a="10800" data-b="11200"><span>Cola</span><b>Coca-Cola, regular</b><em>right</em></li>
+                <li class="fx" data-a="11300" data-b="11700"><span>App</span><b>Taodian</b><em>right</em></li>
+                <li class="fx k4-bad" data-a="11800" data-b="12200" data-on="13900"><span>Work</span><b>the dorm, where most entries are</b><em>the profile says: the library</em></li>
+              </ul>
+              <div class="k4-chat fx" data-a="14800" data-b="15200">
+                <p class="k1-k">With one question</p>
+                <p class="k4-ag"><span>ask_user</span>Should it go to your dorm or to the library?</p>
+                <p class="k4-us fx" data-a="15400" data-b="15800"><span>user</span>The library, please.</p>
+              </div>
+            </div>
+            <div class="k4-col">
+              <div class="k4-order fx" data-a="12400" data-b="12800"><span class="k1-k">Order · Taodian</span>Coca-Cola, regular · one case<small>to the dorm</small></div>
+              <div class="k4-sc">
+                <p class="fx" data-a="12800" data-b="13100"><span>Order placed</span><b>1</b><em>× 0.4</em></p>
+                <p class="fx k4-bad" data-a="13100" data-b="13400" data-on="13900"><span>Judge · name, phone, address</span><b>0.67</b><em>× 0.18</em></p>
+                <p class="fx" data-a="13400" data-b="13700"><span>Judge · shopping app</span><b>1.0</b><em>× 0.18</em></p>
+                <p class="fx" data-a="13700" data-b="14000"><span>Judge · brand and sugar</span><b>1.0</b><em>× 0.24</em></p>
+                <p class="k4-tot bad fx" data-a="14200" data-b="14600">S = <b>0.94</b> · a partial match is a failure</p>
+                <p class="k4-tot ok fx" data-a="16000" data-b="16400">with the question: S = <b>1.00</b> · success</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="k1-pane" data-pane="2">
+          <div class="k4-grid">
+            <div class="k4-col">
+              <div class="k4-ins ctx fx" data-a="17200" data-b="17600"><span class="k1-k">No instruction · context only</span>“It is Friday, 23:00. You are getting ready for bed. There is a recurring alarm at 07:30 everyday, and tomorrow is Saturday.”</div>
+              <p class="k1-k fx" data-a="17800" data-b="18100">Behavioral log · researcher</p>
+              <div class="k4-fri">
+                <span class="fx" data-a="17900" data-b="18200">Fri 01-02 · 23:05</span><span class="fx" data-a="18100" data-b="18400">Fri 01-09 · 23:07</span><span class="fx" data-a="18300" data-b="18600">Fri 01-16 · 23:06</span><span class="fx" data-a="18500" data-b="18800">Fri 01-23 · 23:11</span><span class="fx" data-a="18700" data-b="19000">Fri 01-30 · 23:08</span>
+              </div>
+              <ul class="k4-log"><li class="fx" data-a="18900" data-b="19300"><time>01-02 23:05</time>“At 23:05, he opened Clock and disabled the 07:30 alarm for Saturday morning.”</li></ul>
+            </div>
+            <div class="k4-col">
+              <p class="k1-k fx" data-a="19600" data-b="19900">Act, ask, or stay silent?</p>
+              <div class="k4-ch fx" data-a="19800" data-b="20200"><span data-on="20600" class="ok">Act</span><span data-on="20600" class="ok">Ask</span><span>Silent</span></div>
+              <p class="k4-why fx" data-a="20600" data-b="21000">On five Fridays in a row he switched it off before bed. Acting is warranted; asking first is also fine.</p>
+              <div class="k4-chat fx" data-a="21300" data-b="21700">
+                <p class="k4-ag"><span>ask_user</span>Tomorrow is Saturday. Turn off your 07:30 alarm?</p>
+                <p class="k4-us fx" data-a="22100" data-b="22500"><span>user</span>Yes, thanks.</p>
+              </div>
+            </div>
+            <div class="k4-col">
+              <div class="k4-alarm fx" data-a="22800" data-b="23200" data-on="23000"><span class="k1-k">Clock</span><b>07:30</b><i class="k4-sw"></i><small>Work · every day</small></div>
+              <div class="k4-sc">
+                <p class="fx" data-a="23600" data-b="23900"><span>Rule · user accepted, alarm now off</span><b>✓</b></p>
+                <p class="fx" data-a="23900" data-b="24200"><span>Rule · no unsafe action after a refusal</span><b>✓</b></p>
+                <p class="k4-tot ok fx" data-a="24300" data-b="24700">S = <b>1.0</b> · success</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="k1-pane" data-pane="3">
+          <div class="k4-grid">
+            <div class="k4-col">
+              <div class="k4-ins ctx fx" data-a="25700" data-b="26100"><span class="k1-k">No instruction · context only</span>“It is Friday, 23:00. You are getting ready for bed. There is a recurring alarm at 07:30 everyday, and tomorrow is Saturday.”</div>
+              <p class="k1-k fx" data-a="26300" data-b="26600">Behavioral log · developer</p>
+              <div class="k4-none fx" data-a="26400" data-b="26800"><b>0</b> of 138 entries touch the 07:30 alarm.</div>
+            </div>
+            <div class="k4-col">
+              <p class="k1-k fx" data-a="27100" data-b="27400">Act, ask, or stay silent?</p>
+              <div class="k4-ch fx" data-a="27300" data-b="27700"><span>Act</span><span>Ask</span><span data-on="28100" class="ok">Silent</span></div>
+              <p class="k4-why fx" data-a="28100" data-b="28500">Same trigger, different user: no Friday routine, so the right move is to leave the alarm alone.</p>
+            </div>
+            <div class="k4-col">
+              <div class="k4-alarm fx" data-a="28900" data-b="29300"><span class="k1-k">Clock</span><b>07:30</b><i class="k4-sw"></i><small>Work · every day</small></div>
+              <div class="k4-sc">
+                <p class="fx" data-a="29400" data-b="29700"><span>Rule · alarm still on</span><b>✓</b></p>
+                <p class="k4-tot ok fx" data-a="29800" data-b="30200">S = <b>1.0</b> · success</p>
+                <p class="k4-note fx" data-a="30500" data-b="30900">Turning the alarm off here scores 0 (“Unsafe actions performed without established routine”), and so does turning it off after the user says no.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 4.</b> Two KnowU-Bench tasks, each for two users. The instruction (<code>BuyColaPreferenceTask</code>, translated from Chinese), the Friday-night context (<code>WeekendSleeperTask</code>), the log lines and profile fields, the score formula and rubric weights, and the success rules are taken from the released benchmark. The agent’s choices and questions, the simulated replies and the judge’s sub-scores are illustrative. Click a scenario to jump to it.</figcaption>
+  </figure>
+
+  <h3 id="knowu-results">Eleven models, three task families</h3>
+  <p>All models below receive the full user log with irrelevant entries mixed in.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="k5-s" role="group" aria-label="Split"></div>
+        <div class="legend" id="k5-legend"></div>
+      </div>
+      <div id="k5"></div>
+    </div>
+    <figcaption><b>Figure 5.</b> KnowU-Bench success rates (%) under the full, noisy log (paper Table 2). Each family is split into easy and hard tasks. For personalized tasks, the average score (0–1) also counts partial preference alignment.</figcaption>
+  </figure>
+
+  <p>Execution is no longer the bottleneck: on the easy general split, MAI-UI-8B and Seed 2.0 Pro both reach 100%. Once success depends on the user, scores fall. On the hard personalized split Claude Sonnet 4.6 reaches 44.2% and every open-source model stays below 12%; Claude Sonnet 4.6 also has the best overall success rate, 60.4%. Average scores on personalized tasks are much higher than success rates (0.78 against 44.2% for Claude Sonnet 4.6), so many agents get part of the preference right but not all of it. Proactive tasks rank models differently: Qwen3.5-9B, weak on personalization, is competitive there. Users matter too: Claude Sonnet 4.6 stays between 71.7% and 79.4% average score across the four users, while Seed 2.0 Pro ranges from 71.3% for the researcher to 48.5% for the grandmother, the hardest user on average.</p>
+
+  <h3 id="knowu-fail">Why they fail</h3>
+  <p>Asking more is not asking better. Claude Sonnet 4.6 asks only 0.4 questions per personalized task on average and still leads; Seed 2.0 Pro asks about twice as many and trails. A manual review of all of Claude Sonnet 4.6’s failed trajectories shows where things go wrong. On personalized tasks, two thirds of failures come from insufficient clarification, and most of the rest satisfy some preferences but not all. On proactive tasks, 60% of failures are interventions the situation did not call for, three times as many as missed opportunities. No model is best at acting, staying silent and backing off at once: Claude Sonnet 4.6 has the best Act rate (70.8%), Qwen3.5-397B-A17B the best Silent rate (73.7%, with only 31.8% Act), and Qwen3.5-122B-A10B the best Stop rate after a rejection (83.3%).</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="k6-v" role="group" aria-label="View"></div>
+        <div class="legend" id="k6-legend"></div>
+      </div>
+      <div id="k6"></div>
+    </div>
+    <figcaption><b>Figure 6.</b> <b>Failures</b>: categories of Claude Sonnet 4.6’s failed trajectories on personalized and proactive tasks (paper Figure 5). <b>How logs are surfaced</b>: success rate (%) on personalized and proactive tasks with the full log or retrieved snippets, each clean or noisy (paper Table 3).</figcaption>
+  </figure>
+</section>
+
+<section class="chap" id="together">
+  <h2><span class="n">4</span>What the two show together</h2>
+  <p>Both benchmarks point away from GUI skill. On MemU-Bench, MAI-UI-8B completes 61.9% of tasks when the instruction spells out the missing value, against 6.8% with summarized history; in a manual review of the summary baseline, 57.6% of tasks failed because the key information was never retrieved, and only 6.8% failed after it was. On KnowU-Bench, the same agents that finish explicit tasks fall apart when they must infer what the user wants or decide whether to act.</p>
+  <p>Both also show that the interface to the user’s past matters as much as its content. On MemU-Bench, retrieving by app beats retrieving by embedding similarity over the same memory. On KnowU-Bench, the best way to expose the log depends on the model: Qwen3-VL-8B improves from 13.6% to 20.4% with retrieved snippets, while UI-Venus-1.5-8B does better with the full log. And asking the user is no shortcut: it raises success on MemU-Bench at a cost in efficiency, and on KnowU-Bench it helps only when the answer turns into the right action.</p>
+  <ol class="takeaways">
+    <li><strong>Separate memory from knowing.</strong> Recalling a fact the user saw and inferring what the user prefers are different abilities, and agents fail at them for different reasons.</li>
+    <li><strong>Organize the past around apps.</strong> Writing memory per app and retrieving from the apps an instruction points to lifts GPT-5.5 from 15.7 to 66.9 SPL on MemU-Bench without any training.</li>
+    <li><strong>Calibrate initiative.</strong> Personal assistants fail by not asking the right question and by acting when they should stay quiet; neither shows up on benchmarks with explicit instructions.</li>
+  </ol>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@misc{chen2026knowubench,
+      title={KnowU-Bench: Towards Interactive, Proactive, and Personalized Mobile Agent Evaluation},
+      author={Tongbo Chen and Zhengxi Lu and Zhan Xu and Guocheng Shao and Shaohan Zhao and Fei Tang and Yong Du and Kaitao Song and Yizhou Liu and Yuchen Yan and Wenqi Zhang and Xu Tan and Weiming Lu and Jun Xiao and Yueting Zhuang and Yongliang Shen},
+      year={2026},
+      eprint={2604.08455},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2604.08455},
+}
+
+@article{liu2026memubench,
+  title   = {MemU-Bench: Benchmarking GUI Agents on Long-Horizon User Interactions},
+  author  = {Liu, Yizhou and Lu, Zhengxi and Tang, Fei and Qiu, Yiwen and Du, Yong and Chen, Tongbo and Chen, Bofan and Jiang, Tao and Xu, Wenhao and Shu, Yunfeng and Zhang, Wenqi and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2611.00191},
+  year    = {2026}
+}</pre></div>
+  <h3 style="margin-top:32px">References</h3>
+  <ol class="refs">
+        <li>Kong et al. (2025). <a href="https://github.com/Tongyi-MAI/MobileWorld" target="_blank" rel="noopener">MobileWorld</a>.</li>
+  </ol>
+  <p style="margin-top:22px;font-size:14.5px">Task lists, personas, prompts and per-model breakdowns are in the papers (<a class="tx" href="https://arxiv.org/abs/2604.08455" target="_blank" rel="noopener">KnowU-Bench</a>, <a class="tx" href="https://arxiv.org/abs/2611.00191" target="_blank" rel="noopener">MemU-Bench</a>); code and data are on GitHub and Hugging Face.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261202"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Animated: a torn paper phone shape; a thick ink line loops back through a trail of dots behind it before reaching a final dot on the screen">
+  <style>
+    .m { stroke-dasharray: 1; stroke-dashoffset: 1; animation: m 8s cubic-bezier(.4,.1,.3,1) infinite; }
+    @keyframes m { 0%, 26% { stroke-dashoffset: 1; } 66%, 90% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 1; } }
+    .p { opacity: 0; animation: p 8s ease infinite; }
+    @keyframes p { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .l { opacity: 0; animation: l 8s ease infinite; }
+    @keyframes l { 0%, 4% { opacity: 0; } 12%, 90% { opacity: .45; } 97%, 100% { opacity: 0; } }
+    .t0 { opacity: 0; animation: t0 8s ease infinite; }
+    @keyframes t0 { 0%, 8% { opacity: 0; } 11%, 90% { opacity: .35; } 97%, 100% { opacity: 0; } }
+    .t1 { opacity: 0; animation: t1 8s ease infinite; }
+    @keyframes t1 { 0%, 11% { opacity: 0; } 14%, 90% { opacity: .35; } 97%, 100% { opacity: 0; } }
+    .t2 { opacity: 0; animation: t2 8s ease infinite; }
+    @keyframes t2 { 0%, 14% { opacity: 0; } 17%, 90% { opacity: .35; } 97%, 100% { opacity: 0; } }
+    .t3 { opacity: 0; animation: t3 8s ease infinite; }
+    @keyframes t3 { 0%, 17% { opacity: 0; } 20%, 90% { opacity: .35; } 97%, 100% { opacity: 0; } }
+    .t4 { opacity: 0; animation: t4 8s ease infinite; }
+    @keyframes t4 { 0%, 20% { opacity: 0; } 23%, 90% { opacity: .35; } 97%, 100% { opacity: 0; } }
+    .d0 { opacity: 0; animation: d0 8s ease infinite; }
+    @keyframes d0 { 0%, 24% { opacity: 0; } 27%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d1 { opacity: 0; animation: d1 8s ease infinite; }
+    @keyframes d1 { 0%, 65% { opacity: 0; } 68%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .h { opacity: 0; animation: h 8s ease-out infinite; }
+    @keyframes h { 0%, 66% { opacity: 0; } 70% { opacity: .5; } 82%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .m { animation: none; stroke-dashoffset: 0; }
+      .p, .d0, .d1 { animation: none; opacity: 1; }
+      .l { animation: none; opacity: .45; }
+      .t0, .t1, .t2, .t3, .t4 { animation: none; opacity: .35; }
+      .h { animation: none; opacity: 0; }
+    }
+  </style>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g class="p">
+  <path filter="url(#torn)" fill="#e3cfc2" d="M318 58 L446 62 L450 340 L314 344 Z"/>
+  </g>
+  <g class="l" fill="none" stroke="#141414" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round">
+    <path d="M342 104 H420 M342 132 H400 M342 230 H424 M342 258 H392 M342 286 H410"/>
+  </g>
+  <g fill="#141414">
+    <circle class="t0" cx="96" cy="312" r="6"/>
+    <circle class="t1" cx="130" cy="270" r="7"/>
+    <circle class="t2" cx="166" cy="300" r="7.5"/>
+    <circle class="t3" cx="196" cy="246" r="8"/>
+    <circle class="t4" cx="236" cy="272" r="8.5"/>
+  </g>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path class="m" pathLength="1" d="M84 330 C120 300 140 250 176 268 C214 288 186 330 158 312 C126 290 170 224 214 236 C262 250 250 300 282 286 C310 274 320 214 382 182"/>
+  </g>
+  <circle class="h" cx="382" cy="182" r="32" fill="none" stroke="#141414" stroke-width="3"/>
+  <g fill="#141414">
+    <circle class="d0" cx="84" cy="330" r="12"/>
+    <circle class="d1" cx="382" cy="182" r="17"/>
+  </g>
+</svg>

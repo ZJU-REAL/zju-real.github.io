@@ -33,6 +33,7 @@ PAGES = [('index.html', '', 1.0), ('about.html', 'about.html', .8), ('research.h
          ('blog/worldmembench/index.html', 'blog/worldmembench/', .8),
          ('blog/drbenchpro/index.html', 'blog/drbenchpro/', .8),
          ('blog/ageval/index.html', 'blog/ageval/', .8),
+         ('blog/papergym/index.html', 'blog/papergym/', .8),
          ('people.html', 'people.html', .7), ('join.html', 'join.html', .7)]
 
 
@@ -189,7 +190,8 @@ lines = ['# REAL Lab, Zhejiang University', '',
          f'[GPD: Distilling Routed 3D Privilege for Spatial Reasoning]({SITE}/blog/gpd/), '
          f'[WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models]({SITE}/blog/worldmembench/), '
          f'[DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents]({SITE}/blog/drbenchpro/), '
-         f'[ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks]({SITE}/blog/ageval/)',
+         f'[ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks]({SITE}/blog/ageval/), '
+         f'[PaperGym: Rubric-Centered Evolution for Research-Plan Generation]({SITE}/blog/papergym/)',
          f'- [People]({SITE}/people.html) and [Join Us]({SITE}/join.html)',
          f'- Chinese version of the whole site (中文版): {SITE}/zh/', '',
          '## Links', '',

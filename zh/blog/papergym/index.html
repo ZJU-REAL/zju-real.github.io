@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PaperGym: Turning Papers into Training Environments for Research Planning · REAL Lab 博客</title>
+<meta content="PaperGym 把每篇研究论文转化为研究计划生成的训练环境：问题取自研究目标和背景，评分细则取自方法和实验（细则泄露率 3.7%），训练中两次使用评分细则，先用于自蒸馏，再作为 GRPO 的奖励。" name="description"/>
+<link href="https://zjureal.com/zh/blog/papergym/" rel="canonical"/><link href="https://zjureal.com/blog/papergym/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/papergym/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/papergym/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="PaperGym: Rubric-Centered Evolution for Research-Plan Generation" property="og:title"/>
+<meta content="研究计划没有标准答案。PaperGym 把每篇论文转化为互不泄露的问题与评分细则，并在训练中两次使用评分细则。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/covers/papergym.svg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/papergym/" property="og:url"/>
+<meta content="2026-12-01" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261205b" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
+<link href="../../../blog/papergym/post.css?v=20261201" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/papergym/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 1 日</span><span class="dot"></span><span>科学智能 · 强化学习</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
+<h1>PaperGym: Rubric-Centered Evolution for Research-Plan Generation</h1>
+<p class="post-dek">研究计划没有标准答案，强化学习因此缺少可以对照的检验依据。但每一篇已发表的论文，都记录了一个真实问题以及解决它的方案。PaperGym 把每篇论文转化为一个训练环境，其中的问题与评分细则互不泄露，并在训练中两次使用这份评分细则。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="PaperGym"><span class="au">Yuhan Wang</span><sup>1*</sup>, <span class="au">Zhengxi Lu</span><sup>1*</sup>, <span class="au">Yuchen Yan</span><sup>1</sup>, <span class="au">Kaitao Song</span><sup>2</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>Apple · *共同第一作者 †通讯作者</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2608.31119" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/PaperGym" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://huggingface.co/datasets/CabbageWyh/PaperGym-Data" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg>数据集</a> <a class="pill-btn" href="https://zju-real.github.io/PaperGym" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>项目主页</a></div>
+</div>
+<figure class="post-cover"><img alt="动画插图：一张撕成两半的纸，每半上有像文字一样的淡色虚线；一道粗墨线从下半张出发，越过撕口延伸到上半张，形成一个对勾，三个拐点处各有一个圆点" height="400" src="../../../images/blog/covers/papergym-animated.svg" width="600"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#tldr"><span class="n"></span>要点</a></li>
+<li><a href="#why"><span class="n">1</span>研究计划没有标准答案</a></li>
+<li><a href="#build"><span class="n">2</span>一篇论文，一个环境</a></li>
+<li class="sub"><a href="#leak">被问题泄露的评分细则</a></li>
+<li><a href="#train"><span class="n">3</span>两次使用评分细则</a></li>
+<li><a href="#results"><span class="n">4</span>实验结果</a></li>
+<li class="sub"><a href="#data">提升来自数据吗</a></li>
+<li class="sub"><a href="#ablate">各项设计的作用</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#tldr">要点</a></li>
+<li><a href="#why">研究计划没有标准答案</a></li>
+<li><a href="#build">一篇论文，一个环境</a></li>
+<li><a href="#train">两次使用评分细则</a></li>
+<li><a href="#results">实验结果</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="tldr">
+<h2>要点</h2>
+<p class="lede">AI 科学家的上限取决于它制定的研究计划：检验哪些假设、构建什么方法、设计什么实验才能让审稿人信服。强化学习在数学和代码上取得了巨大进展，因为那里的每个答案都可以被检验。研究计划无法这样检验，因此也就没有训练环境，即一组各自配有评判者的任务。</p>
+<p>论文本身同时包含这两部分。PaperGym 按论文结构拆分：<strong>问题</strong>只依据研究目标和背景撰写，<strong>参考答案与评分细则</strong>只依据方法和实验撰写。由于两者来自不同的章节，模型无法靠复述问题获得奖励。每个样例包含十条二值评分细则，同时覆盖方法创新和实验设计。训练时同一份评分细则被<strong>两次</strong>使用：先作为自蒸馏教师的特权上下文，把评分细则转化为逐 token 的指导；再作为 GRPO 的奖励，对照细则检验完整的研究计划。</p>
+<p><strong>PaperGym 中只有 3.7% 的评分细则可以仅凭问题推断出来，而现有数据集为 11.9% 至 34.1%。在 Qwen3-1.7B、4B 和 8B 上，两阶段训练使五个基准的平均分分别提高 5.6、5.0 和 4.8 分，优于监督微调、任一单独阶段以及颠倒顺序的训练；训练后的 Qwen3-8B 在 ResearchQA 上得到 73.48 分，超过 Kimi K2.6。</strong></p>
+<div class="cards"><a class="card" href="#leak"><p class="card-k">仅凭问题即可推断出的评分细则占比</p><p class="card-t">问题不再泄露答案</p><div class="card-chart" data-card="0"></div></a> <a class="card" href="#results"><p class="card-k">Qwen3-8B，五个基准的平均分</p><p class="card-t">先蒸馏，再强化</p><div class="card-chart" data-card="1"></div></a> <a class="card" href="#results"><p class="card-k">ResearchQA 得分</p><p class="card-t">8B 模型超过 Kimi K2.6</p><div class="card-chart" data-card="2"></div></a> <a class="card" href="#data"><p class="card-k">三方评判偏好，训练流程相同</p><p class="card-t">提升来自数据</p><div class="card-chart" data-card="3"></div></a></div>
+</section>
+<section class="chap" id="why">
+<h2><span class="n">1</span>研究计划没有标准答案</h2>
+<p>可验证奖励的强化学习之所以有效，是因为每个任务都配有能为尝试打分的程序。研究计划没有这样的打分程序，专家评审也无法提供训练所需规模的反馈。但文献中已经有数以百万计的现成范例：每篇论文都提出一个问题，给出解决方案，并报告支撑它的实验。真实的任务可以从问题中提取，评判研究计划的标准则可以从方案中提取。</p>
+<p>近期工作正是这样做的：从论文中提取研究目标和评分细则，用作奖励。但仍有两个问题。其一，问题和评分细则通常取自相同的内容，许多细则只是在复述问题，模型复述题目就能提高奖励；实例专属的细则也往往只覆盖方法，实验设计则交给所有任务共用的通用准则。其二，评分细则中的信息在训练中大多被浪费：每条细则都单独评判，但传到策略的只是每条 rollout 的一个数值。监督微调则完全不用评分细则，只模仿一份参考计划，而一个研究问题本可以有许多好的计划。</p>
+</section>
+<section class="chap" id="build">
+<h2><span class="n">2</span>一篇论文，一个环境</h2>
+<p><a class="fig-ref" href="#fig-1">图 1</a> 以公开数据集中的一个样例为线索，展示从论文到问题、评分细则再到训练信号的全过程。该样例取自论文 <em>MergeIT: From Selection to Merging for Efficient Instruction Tuning</em>（arXiv 2503.00034）。</p>
+<figure class="fig" id="fig-1">
+<div class="p1" data-phase="0">
+<div class="p1-bar">
+<div aria-label="阶段" class="p1-tabs" role="group">
+<button class="p1-tab" data-go="0" type="button"><span class="p1-tn">1</span>拆分论文<i class="p1-prog"></i></button>
+<button class="p1-tab" data-go="1" type="button"><span class="p1-tn">2</span>撰写评分细则<i class="p1-prog"></i></button>
+<button class="p1-tab" data-go="2" type="button"><span class="p1-tn">3</span>蒸馏<i class="p1-prog"></i></button>
+<button class="p1-tab" data-go="3" type="button"><span class="p1-tn">4</span>强化<i class="p1-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn p1-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="p1-main">
+<div class="p1-pane" data-pane="0">
+<div class="p1-split">
+<div class="p1-paper fx" data-a="100" data-b="500">
+<p class="p1-k">arXiv 2503.00034</p>
+<p class="p1-title">MergeIT: From Selection to Merging for Efficient Instruction Tuning</p>
+<ul class="p1-secs">
+<li class="q fx" data-a="900" data-b="1300">研究目标</li>
+<li class="q fx" data-a="1200" data-b="1600">研究背景</li>
+<li class="a fx" data-a="1500" data-b="1900">研究方法</li>
+<li class="a fx" data-a="1800" data-b="2200">实验设计</li>
+</ul>
+<p class="p1-note fx" data-a="2300" data-b="2700">逐节提取四个部分，再按论文合并；不保留具体数值。</p>
+</div>
+<div class="p1-outs">
+<div class="p1-out q fx" data-a="3000" data-b="3400"><p class="p1-k">问题 · 来自研究目标和背景</p><p class="p1-txt"><span class="fx-type" data-a="3300" data-b="5600">Instruction tuning of large language models (LLMs) in natural language processing faces critical challenges in optimizing training data quality and diversity while maintaining computational feasibility … necessitating novel strategies that dynamically integrate quality assessment, diversity preservation, and efficient synthesis …</span></p></div>
+<div class="p1-out a fx" data-a="5800" data-b="6200"><p class="p1-k">参考答案 · 来自方法和实验</p><p class="p1-txt">MergeIT proposes a two-stage framework … topic-aware filtering by clustering the training dataset … an LLM-based merging strategy, where pairs of instructions within clusters are identified as semantically similar … The experimental design validates MergeIT’s efficacy against conventional filtering baselines (e.g., Alpaca-52k, SuperFiltering, LIMA) …</p></div>
+<p class="p1-wall fx" data-a="6600" data-b="7000">两者从不共用同一章节，答案因此不会泄露到问题中。</p>
+</div>
+</div>
+</div>
+<div class="p1-pane" data-pane="1">
+<div class="p1-rub">
+<div class="p1-col q">
+<p class="p1-k">仅依据问题 · 10 条</p>
+<ul class="p1-cands">
+<li class="fx p1-drop" data-a="8400" data-b="8800">Describes a method for dynamically assessing data quality without relying on fixed scoring thresholds.</li>
+<li class="fx p1-drop" data-a="8600" data-b="9000">Explicitly mentions handling of inherent biases in curated data (e.g., via reweighting, debiasing, or adversarial methods).</li>
+<li class="fx p1-drop" data-a="8800" data-b="9200">Evaluates on at least two distinct instruction-tuning datasets to demonstrate generalizability.</li>
+</ul>
+<p class="p1-more fx" data-a="9000" data-b="9400">另有 7 条</p>
+</div>
+<div class="p1-col a">
+<p class="p1-k">依据问题和答案 · 10 条</p>
+<ul class="p1-cands">
+<li class="fx" data-a="9400" data-b="9800">The solution describes a two-stage framework that first selects representative instructions via clustering and optimization, then merges semantically similar instructions using an LLM-based synthesizer.</li>
+<li class="fx" data-a="9600" data-b="10000">The solution imposes a quality preservation constraint that requires the merged instruction's quality score to be at least a weighted sum of the original instructions' quality scores.</li>
+<li class="fx" data-a="9800" data-b="10200">The solution evaluates its method against established baselines such as Alpaca-52k, SuperFiltering, and LIMA on the same dataset.</li>
+</ul>
+<p class="p1-more fx" data-a="10000" data-b="10400">另有 7 条</p>
+</div>
+</div>
+<div class="p1-flow"><span class="fx" data-a="10800" data-b="11200"><b>20</b> 条候选</span><i class="fx" data-a="11200" data-b="11500"></i> <span class="fx" data-a="11500" data-b="11900">合并重复后 <b>17</b> 条</span><i class="fx" data-a="11900" data-b="12200"></i> <span class="fx" data-a="12200" data-b="12600">按重要性排序</span><i class="fx" data-a="12600" data-b="12900"></i> <span class="p1-keep fx" data-a="12900" data-b="13300">保留 <b>10</b> 条</span></div>
+<p class="p1-wall fx" data-a="13800" data-b="14200">在这个样例中，保留下来的十条全部依据答案生成；仅依据问题的细则（例如关于固有偏差的那条）被排序淘汰。每个样例还附加七条通用细则（完整性、具体性、合理性、效率、伦理等）。</p>
+</div>
+<div class="p1-pane" data-pane="2">
+<div class="p1-opsd">
+<div class="p1-who fx" data-a="17300" data-b="17700"><span class="p1-role s">学生</span><span>只看到问题</span></div>
+<div class="p1-who fx" data-a="17600" data-b="18000"><span class="p1-role t">教师</span><span>同一个模型，看到问题<b>和评分细则</b></span><em class="p1-priv">特权信息 · 推理时不可见</em></div>
+<p class="p1-key fx" data-a="18300" data-b="18700"><i class="s"></i>学生对下一个 token 的概率 <i class="t"></i>看到评分细则的教师的概率</p>
+<div class="p1-toks" id="p1-toks"></div>
+<p class="p1-wall fx" data-a="22500" data-b="22900">在学生自己生成的 rollout 上，学生逐 token 向教师靠拢（Jensen–Shannon 散度）。评分细则给出的是原则而不是某一份计划，因此许多好的计划仍然可行。</p>
+</div>
+</div>
+<div class="p1-pane" data-pane="3">
+<div class="p1-grpo">
+<p class="p1-k fx" data-a="25300" data-b="25700">每个问题 8 份计划（显示 4 份）· 冻结的模型副本逐条评判</p>
+<div class="p1-rolls" id="p1-rolls"></div>
+<p class="p1-wall fx" data-a="31000" data-b="31400"><span class="mi">r = 0.7 · r<sub>spec</sub> + 0.3 · r<sub>gen</sub></span>；每份计划的优势值是其奖励在组内标准化后的结果。</p>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 1：</b>一个 PaperGym 样例（公开的 PaperGym-20k 第 34 行，来自 arXiv 2503.00034）。图中的问题、参考答案和各条评分细则均摘自数据集原文，省略处以省略号标出；在这个样例中，最终的十条细则全部来自依据答案生成的一组。训练阶段为示意：token 概率条、rollout 及其判定只用于说明 OPSD 和 GRPO 如何使用评分细则，并非实际输出。点击阶段可直接跳转。</figcaption>
+</figure>
+<p><strong>按结构拆分论文。</strong>PaperGym 从 arXiv 论文的 LaTeX 源码而非 PDF 出发。在一次 map-reduce 处理中，Qwen3-235B-A22B 从每个章节中提取四个部分（研究目标、背景、研究方法和实验设计），再合并重复内容，为每篇论文得到一份摘要。具体的数值结果被排除，模型因此无法死记数字。问题只依据研究目标和背景撰写，参考答案只依据方法和实验撰写。</p>
+<p><strong>从两个方向撰写评分细则，保留最好的十条。</strong>DeepSeek-V4-Flash 沿方法创新和实验设计两个维度，分别仅依据问题、以及依据问题和参考答案各提出十条细则。候选细则经过合并、去重，并对照参考答案按重要性排序，保留前十条。由于参考答案来自问题从未涉及的章节，保留下来的细则包含问题无法透露的内容。在这些实例专属的细则之外，每个样例还附加一份沿用前人工作的固定通用细则，从完整性、具体性、合理性、效率和伦理安全等方面检查计划。</p>
+<p>这一流程应用于 20,000 篇论文，得到 <strong>PaperGym-20k</strong>：约一半为计算机科学，物理和经济学各占约四分之一。在实例专属的细则中，63.8% 针对方法，36.2% 针对实验。评分结果稳定：四个评分模型在五次运行中给出的分数几乎一致，能力越强的评判越严格，即使是 Qwen3-8B 与 Kimi K2.6 的二值判定也有近 80% 一致。</p>
+<h3 id="leak">被问题泄露的评分细则</h3>
+<p>为衡量泄露程度，我们让 DeepSeek-V4-Flash 同时阅读每个问题及其评分细则，标出所有仅凭问题即可推断出的细则。在 PaperGym-20k 中，这样的细则占 3.73%；在用同样方法构建的两个新基准上分别为 4.71% 和 4.97%。现有评分细则数据集为 11.90% 至 34.10%，高出三到九倍。</p>
+<figure class="fig" id="fig-2">
+<div class="fig-box">
+<div id="p2"></div>
+</div>
+<figcaption><b>图 2：</b>仅凭问题即可直接推断出的评分细则占比，由 DeepSeek-V4-Flash 对每个样例的每条细则逐一判定（对应论文表 3）。越低越好。</figcaption>
+</figure>
+</section>
+<section class="chap" id="train">
+<h2><span class="n">3</span>两次使用评分细则</h2>
+<p>一旦论文变成了带评判者的问题，就可以在其上训练策略。PaperGym 在两个阶段中使用同一份评分细则。</p>
+<p><strong>阶段一：以评分细则为条件的自蒸馏。</strong>在 on-policy 自蒸馏（OPSD）中，同一个模型扮演两个角色。作为学生，它只看到问题并撰写计划；作为教师，它在看到评分细则（推理时不提供的特权上下文）的情况下阅读同一段未完成的计划。训练使学生在自己的 rollout 上逐 token 匹配教师，最小化 Jensen–Shannon 散度。评分细则描述的是好计划应包含什么，而不是某一份具体计划，因此教师保留了许多可行的后续写法。改用参考答案作为教师的条件，或同时使用两者，效果都更差。</p>
+<p><strong>阶段二：以评分细则为奖励。</strong>随后 GRPO 为每个问题采样八份计划。冻结的基座模型副本在给定问题、参考答案和评分细则的条件下，逐条评判每份计划，给出严格的二值判定。奖励综合实例专属细则与通用细则各自的满足比例：</p>
+<p class="eq"><span class="mi">r = 0.7 · r<sub>spec</sub> + 0.3 · r<sub>gen</sub></span>，</p>
+<p>每份计划的优势值为其奖励在组内标准化后的结果。4B 和 8B 模型为自己评分，1.7B 模型由 4B 模型评分。</p>
+<p><strong>为何是这个顺序。</strong>单独的自蒸馏起初提升很快，随后对特权上下文过拟合，性能回落。单独的 GRPO 从较弱且彼此相似的 rollout 起步，组内相对优势大多是噪声。先蒸馏能为 GRPO 提供一个宽广且契合评分细则的起点。熵的变化印证了这一点：蒸馏过程中模型吸收新知识，熵持续上升；之后 GRPO 阶段熵的下降比直接从基座模型开始时更陡。把两个阶段的顺序颠倒，在各个规模上都更差。</p>
+</section>
+<section class="chap" id="results">
+<h2><span class="n">4</span>实验结果</h2>
+<p>我们在 PaperGym-20k 的计算机科学部分（约 10,000 篇 2015 至 2025 年发表的论文）上训练 Qwen3-1.7B、4B 和 8B，在五个基准上评测。其中两个是新建的留出基准，取自 2026 年 1 月之后发布的计算机科学、经济学和物理论文：<strong>PaperGym-Innov</strong> 评估计划提出的方法，<strong>PaperGym-Design</strong> 给定方法、评估实验设计。另外三个是外部基准：ResearchQA、ResearchPlanGen-ML 和 RubricHub Science。所有回答都由 DeepSeek-V4-Flash 对照评分细则打分。</p>
+<figure class="fig" id="fig-3">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="模型规模" class="seg" id="p3-s" role="group"></div>
+<div class="legend" id="p3-legend"></div>
+</div>
+<div id="p3"></div>
+</div>
+<figcaption><b>图 3：</b>各规模下不同训练策略的结果（对应论文表 1 和表 7）。柱形为五个基准的平均分；下方网格为各策略在每个基准上相对未训练模型的变化。GRPO→OPSD 表示在其他设置不变的情况下颠倒两个阶段的顺序。</figcaption>
+</figure>
+<p>两阶段训练在所有规模、所有基准上都最好。在参考计划上做监督微调几乎没有帮助，在 8B 模型上甚至有害（平均 −0.96）：模仿单一计划会把模型收窄到一种模式。单独的蒸馏以很小的代价达到与单独 GRPO 相当的效果（8B 上 35.84 对 35.86），两者结合则比基座模型分别提高 5.56、5.04 和 4.81 分。提升最大的是 ResearchQA，1.7B 模型提高了 10.79 分。</p>
+<p>与更大的模型相比，结果有高有低，值得如实说明。训练后的 Qwen3-8B 在 ResearchQA 上达到 73.48，超过 Kimi K2.6（73.19）和科学模型 S1-VL-RL（72.09），在两个 PaperGym 基准上也明显优于专用模型 Intern-S1-Mini 和 Rebicon-Preview。但在五个基准的平均分上，通用前沿模型仍然领先，为 48.11 至 54.53，而我们的模型为 38.55。</p>
+<figure class="fig" id="fig-4">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="评测基准" class="seg" id="p4-b" role="group"></div>
+<div class="legend" id="p4-legend"></div>
+</div>
+<div id="p4"></div>
+</div>
+<figcaption><b>图 4：</b>训练后的 Qwen3-8B（OPSD→GRPO）与其基座模型、通用模型以及面向科学任务训练的模型对比，后两类均未在 PaperGym 上训练（对应论文表 1）。DeepSeek-V4-Flash 同时也是所有基准的评判模型。</figcaption>
+</figure>
+<h3 id="data">提升来自数据吗</h3>
+<p>为了区分数据和训练方法的作用，我们在三个 Qwen3-1.7B 模型都未训练过的 ResearchPlanGen-ML 上比较它们：一个在 PaperGym-20k 上蒸馏，一个以完全相同的 200 步流程在 RubricHub Science 上蒸馏，另一个是未训练的基座模型。LLM 评判在六项标准上从三份计划中选出最好的一份。PaperGym 模型在 58.1% 的总体比较中胜出，RubricHub 模型为 28.2%，基座模型为 13.7%，且在每一项标准上都领先。</p>
+<p>两两比较还揭示了第二阶段的代价。与基座模型相比，加入 GRPO 后，在新颖见解上的胜率从 63.2% 升至 80.0%，在目标契合上从 66.0% 升至 71.1%；但在科学合理性（72.0% 降至 62.1%）、执行质量（71.9% 降至 66.3%）和预期影响（73.5% 降至 71.6%）上有所下降。评分细则以创新类为主，策略学会了写更长的计划来满足更多条目，论文直接指出这是一种奖励投机。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="比较方式" class="seg" id="p5-v" role="group"></div>
+<div class="legend" id="p5-legend"></div>
+</div>
+<div id="p5"></div>
+</div>
+<figcaption><b>图 5：</b>在 ResearchPlanGen-ML 上的评判偏好。<b>三方比较</b>：各 Qwen3-1.7B 模型被选为最佳的比例（对应论文表 2）。<b>两两比较</b>：训练后的模型对阵对手时的胜、负、平比例，由 DeepSeek-V4-Flash、Kimi K2.6 和 GLM-5.1 评判（对应论文图 6）。</figcaption>
+</figure>
+<h3 id="ablate">各项设计的作用</h3>
+<p>每项设计都通过在相应数据上蒸馏训练 Qwen3-1.7B 进行消融。只用依据问题或只用依据答案生成的细则，得分都低于合并两者；只保留创新维度同样更低。换用较弱的提取模型损失不大，换用较弱的细则撰写模型损失约为两倍，可见评分细则的质量是瓶颈。对于教师，评分细则作为特权上下文优于参考答案，在细则之外再加上参考答案反而更差。对于奖励，实例专属与通用细则 7 : 3 的配比优于 8 : 2 和 6 : 4。数据越多效果越好：用 GRPO 在 0.5k 至 15k 个样例上训练 Qwen3-4B，PaperGym-Innov 从 16.12 提高到 19.21，PaperGym-Design 从 13.89 提高到 16.96。</p>
+<figure class="fig" id="fig-6">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="消融项" class="seg" id="p6-v" role="group"></div>
+<div class="legend" id="p6-legend"></div>
+</div>
+<div id="p6"></div>
+</div>
+<figcaption><b>图 6：</b>在 PaperGym-Innov 和 PaperGym-Design 上的消融（对应论文表 4、5、6）。<b>评分细则</b>与<b>教师上下文</b>：Qwen3-1.7B 蒸馏 200 步后的结果。<b>奖励配比</b>：同一模型再以不同的专属与通用细则配比进行 100 步 GRPO 后的结果。</figcaption>
+</figure>
+<ol class="takeaways">
+<li><strong>拆分论文以杜绝泄露。</strong>问题与评分细则取自互不重叠的章节，评分细则泄露率降至 3.7%，比现有数据集低三到九倍。</li>
+<li><strong>两次使用评分细则。</strong>作为特权上下文，它提供逐 token 的密集指导；作为奖励，它检验完整的计划。先蒸馏再 GRPO，在各个规模上都优于任一单独阶段和颠倒顺序的训练。</li>
+<li><strong>提升来自数据。</strong>在训练流程相同的情况下，PaperGym-20k 在三方比较中胜出 58.1%，RubricHub Science 为 28.2%。PaperGym-20k、两个基准、数据构建流程和训练后的模型均已公开。</li>
+</ol>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@article{wang2026papergym,
+  title   = {PaperGym: Rubric-Centered Evolution for Research-Plan Generation},
+  author  = {Wang, Yuhan and Lu, Zhengxi and Yan, Yuchen and Song, Kaitao and Zhang, Wenqi and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2608.31119},
+  year    = {2026}
+}</pre></div>
+<h3 style="margin-top:32px">参考文献</h3>
+<ol class="refs">
+<li>Goel et al. (2025). <a href="https://arxiv.org/abs/2512.23707" rel="noopener" target="_blank">Training AI Co-Scientists Using Rubric Rewards</a>.</li>
+<li>Gunjal et al. (2025). <a href="https://arxiv.org/abs/2507.17746" rel="noopener" target="_blank">Rubrics as Rewards: Reinforcement Learning beyond Verifiable Domains</a>.</li>
+<li>Shao et al. (2024). <a href="https://arxiv.org/abs/2402.03300" rel="noopener" target="_blank">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>.</li>
+<li>Yifei et al. (2025). <a href="https://arxiv.org/abs/2509.00496" rel="noopener" target="_blank">ResearchQA: Evaluating Scholarly Question Answering at Scale across 75 Fields with Survey-Mined Questions and Rubrics</a>.</li>
+<li>Li et al. (2026). <a href="https://arxiv.org/abs/2604.02288" rel="noopener" target="_blank">Unifying Group-Relative and Self-Distillation Policy Optimization via Sample Routing</a>.</li>
+<li>Gu et al. (2026). <a href="https://arxiv.org/abs/2606.19327" rel="noopener" target="_blank">Rethinking Reward Supervision: Rubric-Conditioned Self-Distillation</a>.</li>
+</ol>
+<p style="margin-top:22px;font-size:14.5px">数据构建各阶段的提示词、评分协议和完整的消融实验见<a class="tx" href="https://arxiv.org/abs/2608.31119" rel="noopener" target="_blank">论文</a>；数据和模型发布在 <a class="tx" href="https://huggingface.co/datasets/CabbageWyh/PaperGym-Data" rel="noopener" target="_blank">Hugging Face</a>，代码见 <a class="tx" href="https://github.com/ZJU-REAL/PaperGym" rel="noopener" target="_blank">GitHub</a>。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261201"></script>
+</body>
+</html>

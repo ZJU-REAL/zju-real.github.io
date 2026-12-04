@@ -290,6 +290,12 @@
     "more.textContent = 'More (' + left + ')';",
     "more.textContent = '加载更多（' + left + '）';"
    ]
+  ],
+  "about.html": [
+   [
+    "more.textContent = 'More (' + left + ')';",
+    "more.textContent = '加载更多（' + left + '）';"
+   ]
   ]
  },
  "js": {

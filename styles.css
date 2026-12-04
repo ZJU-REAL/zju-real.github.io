@@ -1141,6 +1141,7 @@ body.home .hero .social { width: max-content; max-width: min(640px, calc(100vw -
   border-top: 1px solid var(--line);
 }
 .news-list li:first-child { border-top: none; }
+.news-list li[hidden] { display: none; }
 .news-list .date {
   color: var(--muted);
   font-variant-numeric: tabular-nums;

@@ -22,7 +22,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../styles.css?v=20261201a" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../styles.css?v=20261205a" rel="stylesheet"/>
 </head>
 <body>
 <nav class="topbar">
@@ -140,7 +140,6 @@
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">博客</span>发布 <em><a href="blog/worldmembench/">WorldMemBench</a></em> 技术解读：视频世界模型记忆能力评测基准。</span></li>
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">博客</span>发布 <em><a href="blog/easysteer/">EasySteer</a></em> 技术解读：高性能、可扩展的大模型激活干预框架。</span></li>
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">开源</span><em><a href="https://github.com/ZJU-REAL/SWE-Ladder" rel="noopener" target="_blank">SWE-Ladder</a></em>：通过渐进式特权自蒸馏，分阶段训练模型定位、复现与修复代码问题，同时发布<a href="blog/swe-ladder/">技术解读</a>。</span></li>
-<li><span class="date">2026.11</span> <span class="content"><span class="tag">EMNLP</span>实验室在 <strong>EMNLP 2026</strong> 发表的十篇论文已收录至 <a href="https://aclanthology.org/events/emnlp-2026/" rel="noopener" target="_blank">ACL Anthology</a>。其中，<em>KnowGPO</em> 提出面向搜索智能体的知识分组策略优化，<em>DataSight</em> 使数据分析智能体在执行代码前先预测结果。论文链接见<a href="publications.html">论文</a>页面。</span></li>
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">开源</span><em><a href="https://github.com/ZJU-REAL/Agent-R2" rel="noopener" target="_blank">Agent-R²</a></em>：基于真实来源数据合成训练任务，提升智能体处理真实办公任务的能力。</span></li>
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">开源</span><em><a href="https://github.com/ZJU-REAL/MemU-Bench" rel="noopener" target="_blank">MemU-Bench</a></em>：评测 GUI 智能体在长期交互中理解模糊且依赖历史的用户指令的能力。</span></li>
 <li><span class="date">2026.11</span> <span class="content"><span class="tag">博客</span>发布 <em><a href="blog/worldmembench/">WorldMemBench</a></em> 技术解读：视频世界模型记忆能力评测基准。</span></li>
@@ -168,6 +167,7 @@
 <li><span class="date">2025.03</span> <span class="content"><span class="tag">预印本</span>发布 <em><a href="https://arxiv.org/abs/2503.21696" rel="noopener" target="_blank">Embodied-Reasoner</a></em>：在具身交互任务中协同视觉搜索、推理与行动。</span></li>
 <li><span class="date">2024.09</span> <span class="content"><span class="tag">NeurIPS</span><em>TaskBench: Benchmarking LLMs for Task Automation</em> 被 <strong>NeurIPS 2024</strong> Datasets and Benchmarks Track 录用。</span></li>
 </ul>
+<div class="pub-more-wrap"><button class="pub-more" hidden="" id="news-more" type="button">加载更多</button></div>
 </section>
 </main>
 <footer>
@@ -194,7 +194,20 @@
   (function () {
     const items = document.querySelectorAll('#news .news-list > li');
     items.forEach((li, i) => { li.id = 'news-' + (items.length - i); });
+    // Show 25 items, then 25 more per click
+    const PAGE = 25, more = document.getElementById('news-more');
+    let shown = PAGE;
+    const apply = () => {
+      items.forEach((li, i) => { li.hidden = i >= shown; });
+      const left = items.length - Math.min(shown, items.length);
+      more.hidden = left <= 0;
+      more.textContent = '加载更多（' + left + '）';
+    };
+    more.addEventListener('click', () => { shown += PAGE; apply(); });
     const target = location.hash && document.getElementById(location.hash.slice(1));
+    const idx = target ? [...items].indexOf(target) : -1;
+    if (idx >= shown) shown = Math.ceil((idx + 1) / PAGE) * PAGE;
+    apply();
     if (target && target.matches('.news-list > li')) {
       const go = () => target.scrollIntoView({ block: 'center' });
       go();

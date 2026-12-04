@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261201a">
+<link rel="stylesheet" href="styles.css?v=20261205a">
 </head>
 <body>
 
@@ -185,10 +185,6 @@
       </li>
       <li>
         <span class="date">2026.11</span>
-        <span class="content"><span class="tag">EMNLP</span>Our ten <strong>EMNLP 2026</strong> papers are now available in the <a href="https://aclanthology.org/events/emnlp-2026/" target="_blank" rel="noopener">ACL Anthology</a>, including the new <em>KnowGPO</em> (knowledge-grouped policy optimization for search agents) and <em>DataSight</em> (learning to predict before executing for data analysis agents). Paper links are on the <a href="publications.html">Publications</a> page.</span>
-      </li>
-      <li>
-        <span class="date">2026.11</span>
         <span class="content"><span class="tag">OPEN SOURCE</span>Released <em><a href="https://github.com/ZJU-REAL/Agent-R2" target="_blank" rel="noopener">Agent-R²</a></em>, which scales agents for realistic productivity work via real-source data synthesis.</span>
       </li>
       <li>
@@ -292,6 +288,7 @@
         <span class="content"><span class="tag">NeurIPS</span><em>TaskBench: Benchmarking LLMs for Task Automation</em> accepted to <strong>NeurIPS 2024</strong> (Datasets and Benchmarks Track).</span>
       </li>
     </ul>
+    <div class="pub-more-wrap"><button type="button" class="pub-more" id="news-more" hidden>More</button></div>
   </section>
 
 </main>
@@ -324,7 +321,20 @@
   (function () {
     const items = document.querySelectorAll('#news .news-list > li');
     items.forEach((li, i) => { li.id = 'news-' + (items.length - i); });
+    // Show 25 items, then 25 more per click
+    const PAGE = 25, more = document.getElementById('news-more');
+    let shown = PAGE;
+    const apply = () => {
+      items.forEach((li, i) => { li.hidden = i >= shown; });
+      const left = items.length - Math.min(shown, items.length);
+      more.hidden = left <= 0;
+      more.textContent = 'More (' + left + ')';
+    };
+    more.addEventListener('click', () => { shown += PAGE; apply(); });
     const target = location.hash && document.getElementById(location.hash.slice(1));
+    const idx = target ? [...items].indexOf(target) : -1;
+    if (idx >= shown) shown = Math.ceil((idx + 1) / PAGE) * PAGE;
+    apply();
     if (target && target.matches('.news-list > li')) {
       const go = () => target.scrollIntoView({ block: 'center' });
       go();

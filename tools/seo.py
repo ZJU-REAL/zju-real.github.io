@@ -118,6 +118,18 @@ def rewrite_head(page, block):
     open(page, 'w').write(s)
 
 
+def mark_new(page='publications.html', keep=5):
+    """Only the `keep` most recent papers (first in the list) carry the NEW badge."""
+    s = open(page).read()
+    head, body = s[:s.index('<main>')], s[s.index('<main>'):]
+    body = re.sub(r'\s*<span class="badge">NEW</span>', '', body)
+    venues = list(re.finditer(r'(<div class="venue">)(.*?)(</div>)', body))
+    for m in reversed(venues[:keep]):
+        body = body[:m.end(2)] + ' <span class="badge">NEW</span>' + body[m.end(2):]
+    open(page, 'w').write(head + body)
+
+
+mark_new()
 pubs = papers()
 years = sorted({p['year'] for p in pubs})
 venues = sorted({re.sub(r'\s*\(.*?\)|\s*(Findings|Demo|Workshop).*', '', p['venue']) for p in pubs

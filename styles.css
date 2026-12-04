@@ -2186,7 +2186,7 @@ footer a { border-bottom: none; }
 @media (prefers-reduced-motion: reduce) { .px-panel { animation: none; } }
 
 /* Chinese pages: CJK fonts first, no wide tracking or uppercase on labels */
-html[lang="zh-CN"] body { font-family: "Noto Sans SC", "Source Sans Pro", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; }
+html[lang="zh-CN"] body { font-family: "Source Sans Pro", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif; }
 /* The brand keeps the English site's Latin font, so "REAL Lab" is the same size in both languages */
 html[lang="zh-CN"] nav.topbar .brand { font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif; }
 html[lang="zh-CN"] main h1, html[lang="zh-CN"] main h2, html[lang="zh-CN"] main h3, html[lang="zh-CN"] footer h3, html[lang="zh-CN"] .px-txt b {

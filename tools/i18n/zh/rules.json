@@ -230,7 +230,8 @@
   "Yuhan Wang": "王裕涵",
   "Zhengxi Lu": "卢政希",
   "Zixuan Wang": "王子轩",
-  "Shuo Yuan": "袁烁"
+  "Shuo Yuan": "袁烁",
+  "Fei Tang": "唐飞"
  },
  "name_sel": [
   ".person .name",
@@ -312,7 +313,7 @@
   "blog/blog.js": [
    [
     "var norm = function (s) {",
-    "var ZH = {\"Aozhe Wang\": \"王傲哲\", \"Dingming Li\": \"李鼎铭\", \"Fan Yuan\": \"袁凡\", \"Guanghu Chen\": \"陈光琥\", \"Haitao Hong\": \"洪海涛\", \"Hang Wu\": \"吴杭\", \"Hang Zhang\": \"张航\", \"Hangrui Zhang\": \"张航瑞\", \"Haolei Xu\": \"徐皓雷\", \"Haoyu Li\": \"﻿李浩宇\", \"Hongxing Li\": \"李弘幸\", \"Hui Wang\": \"王辉\", \"Jingyu He\": \"贺荆雨\", \"Jinyan Chen\": \"陈锦焱\", \"Kaiwen Zhang\": \"张锴文\", \"Luhao Zhu\": \"朱路浩\", \"Nan Zhou\": \"周楠\", \"Qipeng Chen\": \"陈其鹏\", \"Shangke Lyu\": \"吕尚可\", \"Siqi Chen\": \"陈斯琪\", \"Teng Pan\": \"潘腾\", \"Tongbo Chen\": \"陈通博\", \"Wenjing Jiang\": \"蒋文婧\", \"Xingyu Wu\": \"吴星宇\", \"Xinyu Dong\": \"董欣谕\", \"Xudong Cai\": \"蔡旭东\", \"Xuejun Zhao\": \"赵雪君\", \"Yan Yu\": \"俞燕\", \"Yaxin Zhang\": \"张雅馨\", \"Yijun Li\": \"李奕君\", \"Yiwen Qiu\": \"邱怡文\", \"Yizhou Liu\": \"刘逸舟\", \"Yong Du\": \"杜庸\", \"Yuchen Yan\": \"颜聿辰\", \"Yuhan Wang\": \"王裕涵\", \"Zhengxi Lu\": \"卢政希\", \"Zixuan Wang\": \"王子轩\", \"Shuo Yuan\": \"袁烁\"};\n    var norm = function (s) {"
+    "var ZH = {\"Fei Tang\": \"唐飞\", \"Aozhe Wang\": \"王傲哲\", \"Dingming Li\": \"李鼎铭\", \"Fan Yuan\": \"袁凡\", \"Guanghu Chen\": \"陈光琥\", \"Haitao Hong\": \"洪海涛\", \"Hang Wu\": \"吴杭\", \"Hang Zhang\": \"张航\", \"Hangrui Zhang\": \"张航瑞\", \"Haolei Xu\": \"徐皓雷\", \"Haoyu Li\": \"﻿李浩宇\", \"Hongxing Li\": \"李弘幸\", \"Hui Wang\": \"王辉\", \"Jingyu He\": \"贺荆雨\", \"Jinyan Chen\": \"陈锦焱\", \"Kaiwen Zhang\": \"张锴文\", \"Luhao Zhu\": \"朱路浩\", \"Nan Zhou\": \"周楠\", \"Qipeng Chen\": \"陈其鹏\", \"Shangke Lyu\": \"吕尚可\", \"Siqi Chen\": \"陈斯琪\", \"Teng Pan\": \"潘腾\", \"Tongbo Chen\": \"陈通博\", \"Wenjing Jiang\": \"蒋文婧\", \"Xingyu Wu\": \"吴星宇\", \"Xinyu Dong\": \"董欣谕\", \"Xudong Cai\": \"蔡旭东\", \"Xuejun Zhao\": \"赵雪君\", \"Yan Yu\": \"俞燕\", \"Yaxin Zhang\": \"张雅馨\", \"Yijun Li\": \"李奕君\", \"Yiwen Qiu\": \"邱怡文\", \"Yizhou Liu\": \"刘逸舟\", \"Yong Du\": \"杜庸\", \"Yuchen Yan\": \"颜聿辰\", \"Yuhan Wang\": \"王裕涵\", \"Zhengxi Lu\": \"卢政希\", \"Zixuan Wang\": \"王子轩\", \"Shuo Yuan\": \"袁烁\"};\n    var norm = function (s) {"
    ],
    [
     "var role = /^(PhD|MSc|BSc|Undergrad)/.test(subT) && yr ? single + ' · since ' + yr : (subT || single);",

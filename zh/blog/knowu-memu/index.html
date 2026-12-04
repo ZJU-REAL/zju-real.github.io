@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents · REAL Lab 博客</title>
+<meta content="两个面向个人手机智能体的基准。MemU-Bench 考察智能体能否从用户数百张截图的历史中找回缺失的细节（AppMem 使 GPT-5.5 的 SPL 从 15.7 提升到 66.9）；KnowU-Bench 隐藏用户画像、只提供行为日志，考察个性化和主动服务。" name="description"/>
+<link href="https://zjureal.com/zh/blog/knowu-memu/" rel="canonical"/><link href="https://zjureal.com/blog/knowu-memu/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/knowu-memu/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/knowu-memu/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents" property="og:title"/>
+<meta content="手机智能体能很好地执行明确的指令，但真实用户总会省略一些信息。MemU-Bench 考察智能体是否记得用户做过什么，KnowU-Bench 考察它是否了解用户是谁。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/covers/knowu-memu.svg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/knowu-memu/" property="og:url"/>
+<meta content="2026-12-02" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261205b" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
+<link href="../../../blog/knowu-memu/post.css?v=20261202" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/knowu-memu/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 2 日</span><span class="dot"></span><span>移动智能体 · 基准</span><span class="dot"></span><span>阅读约 14 分钟</span></p>
+<h1>Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents</h1>
+<p class="post-dek">手机智能体已经能很好地执行明确的指令，但真实用户很少把话说全：他们会说“删掉我刚设的闹钟”，或者“买我常喝的可乐”。两个基准分别检验这需要什么能力：MemU-Bench 考察智能体能否回想起用户做过什么，KnowU-Bench 考察它是否了解用户是谁。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="KnowU-Bench"><b class="ku-tag">KnowU-Bench</b> <span class="au">Tongbo Chen</span><sup>1*</sup>, <span class="au">Zhengxi Lu</span><sup>1*</sup>, <span class="au">Zhan Xu</span><sup>1*</sup>, <span class="au">Guocheng Shao</span><sup>1*</sup>, <span class="au">Shaohan Zhao</span><sup>1*</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Kaitao Song</span><sup>2</sup>, <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Yuchen Yan</span><sup>1</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Xu Tan</span><sup>3</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup><br/><b class="mu-tag">MemU-Bench</b> <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Zhengxi Lu</span><sup>1</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Yiwen Qiu</span><sup>1</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Tongbo Chen</span><sup>1</sup>, <span class="au">Bofan Chen</span><sup>1</sup>, <span class="au">Tao Jiang</span><sup>4</sup>, <span class="au">Wenhao Xu</span><sup>4</sup>, <span class="au">Yunfeng Shu</span><sup>1</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>Apple <sup>3</sup>腾讯 <sup>4</sup>蚂蚁集团 · *共同第一作者 †通讯作者</p>
+</div>
+<div class="post-links ku-links">
+<p class="ku-lrow"><b class="ku-tag">KnowU-Bench</b> <a class="pill-btn solid" href="https://arxiv.org/abs/2604.08455" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/KnowU-Bench" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://zjureal.com/KnowU-Bench/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>项目主页</a></p>
+<p class="ku-lrow"><b class="mu-tag">MemU-Bench</b> <a class="pill-btn solid" href="https://arxiv.org/abs/2611.00191" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/MemU-Bench" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://huggingface.co/datasets/vagrt/MemU-Bench-data" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg>数据集</a> <a class="pill-btn" href="https://zjureal.com/MemU-Bench/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>项目主页</a></p>
+</div>
+</div>
+<figure class="post-cover"><img alt="动画插图：一张撕纸做成的手机；一道粗墨线在它身后穿过一串圆点、绕了一圈，最后落在屏幕上的一个圆点" height="400" src="../../../images/blog/covers/knowu-memu-animated.svg" width="600"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#tldr"><span class="n"></span>要点</a></li>
+<li><a href="#why"><span class="n">1</span>两类缺失的上下文</a></li>
+<li><a href="#memu"><span class="n">2</span>MemU-Bench：用户做过什么</a></li>
+<li class="sub"><a href="#appmem">按应用写入记忆</a></li>
+<li class="sub"><a href="#memu-results">九个模型，三种设置</a></li>
+<li><a href="#knowu"><span class="n">3</span>KnowU-Bench：用户是谁</a></li>
+<li class="sub"><a href="#knowu-results">十一个模型，三类任务</a></li>
+<li class="sub"><a href="#knowu-fail">失败的原因</a></li>
+<li><a href="#together"><span class="n">4</span>两个基准共同说明了什么</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#tldr">要点</a></li>
+<li><a href="#why">两类缺失的上下文</a></li>
+<li><a href="#memu">MemU-Bench：用户做过什么</a></li>
+<li><a href="#knowu">KnowU-Bench：用户是谁</a></li>
+<li><a href="#together">两个基准共同说明了什么</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="tldr">
+<h2>要点</h2>
+<p class="lede">移动 GUI 智能体已经很擅长在真实应用里按指令一步步操作。个人助理要做的更多：补上用户没说出口的部分。有时缺的是用户早先在同一部手机上看到过的事实，有时缺的是偏好、习惯，或者对是否应该出手的判断。</p>
+<p><strong>MemU-Bench</strong> 给 Android 智能体 118 个模糊任务，同时提供用户长达数百张截图的原始交互历史，并在应用自己的数据库中检验结果。它附带的基线方法 <strong>AppMem</strong> 把历史写成按应用组织的记忆，只从指令指向的应用中检索。<strong>KnowU-Bench</strong> 对智能体隐藏用户画像，只提供行为日志，并由模拟用户回答提问、接受或拒绝主动提议，共包含 42 个通用任务、86 个个性化任务和 64 个主动任务。</p>
+<p><strong>没有历史时，MemU-Bench 上没有模型的 SPL 达到 17%，所有端到端 GUI 智能体都低于 5%；使用 AppMem 后，GPT-5.5 从 15.7 提升到 66.9。在 KnowU-Bench 上，两个完成了全部简单明确任务的智能体，在困难的个性化任务上最多只完成 28%；大多数失败源于没有问对问题，或在应当保持沉默时贸然行动。</strong></p>
+<div class="cards"><a class="card" href="#memu-results"><p class="card-k">MemU-Bench · GPT-5.5，SPL</p><p class="card-t">差距在记忆，不在执行</p><div class="card-chart" data-card="0"></div></a> <a class="card" href="#together"><p class="card-k">MemU-Bench · MAI-UI-8B，成功率</p><p class="card-t">补上缺失的信息，它就能完成</p><div class="card-chart" data-card="1"></div></a> <a class="card" href="#knowu-results"><p class="card-k">KnowU-Bench · Claude Sonnet 4.6，困难任务</p><p class="card-t">了解用户比操作手机更难</p><div class="card-chart" data-card="2"></div></a> <a class="card" href="#knowu-fail"><p class="card-k">KnowU-Bench · Claude Sonnet 4.6，失败占比</p><p class="card-t">问得更准，做得更少</p><div class="card-chart" data-card="3"></div></a></div>
+</section>
+<section class="chap" id="why">
+<h2><span class="n">1</span>两类缺失的上下文</h2>
+<p>大多数 GUI 基准给智能体的是完整指令：用哪个应用、选哪件商品、定在什么时间。人们并不这样对手机说话。“把今天早上第一个来电存为联系人 Courier”没有给出号码，因为用户一小时前已经在通话记录里看到过。“帮我买一箱我最爱喝的可乐，送到我工作的地点”没有说品牌、口味、平台和地址，因为用户默认助理都知道。有时甚至根本没有指令：现在是周五 23:00，明早 07:30 有个闹钟，好的助理也许会提议关掉它，也许清楚自己不该碰它。</p>
+<p>第一种情况关乎<strong>记忆</strong>：一个埋在用户过往交互中的客观事实。第二种情况关乎<strong>了解用户</strong>：偏好、习惯，以及何时出手的判断。MemU-Bench 和 KnowU-Bench 把两者分开，使智能体的失败能归因到其中之一，而不是归因到 GUI 导航。</p>
+</section>
+<section class="chap" id="memu">
+<h2><span class="n">2</span>MemU-Bench：用户做过什么</h2>
+<p>构建 MemU-Bench 时，操作员按照意图层面的一天草稿（比如先点外卖，再玩游戏）把 Android 模拟器当作普通手机使用，其中有误触、多余的应用切换，会话分散在数小时内；截图和动作每 0.3 秒记录一次，并去掉相同的帧。最终得到 29 条用户轨迹，每条 100 到 800 步，覆盖 30 多个应用，单条轨迹最多切换应用 179 次。在此基础上构造了 118 个任务，它们的指令只有回想起历史中的某些内容才能完成：71 个一级任务的历史少于 400 张截图，47 个二级任务的历史超过 700 张。</p>
+<p>每条轨迹结束后，模拟器状态被冻结：记录系统时间，并导出所有相关应用的数据库。恢复这个快照，就能精确还原操作员留下的手机。结果随后对照这些数据库检验，只有消息正文等自由文本字段交给 LLM 评判，少数无法访问数据库的应用则由 VLM 根据截图评判。由于智能体也可以靠逐个翻找应用来完成模糊任务，MemU-Bench 以完成同一任务的人类为参照报告效率：<strong>SPL</strong> 对每次成功乘以 <span class="mi">h<sub>i</sub> / max(a<sub>i</sub>, h<sub>i</sub>)</span>，其中 <span class="mi">h<sub>i</sub></span> 和 <span class="mi">a<sub>i</sub></span> 分别是人类和智能体的步数；<strong>IE</strong> 只在成功的任务上对同一比值求平均。</p>
+<figure class="fig" id="fig-1">
+<div class="k1" data-phase="0" id="k1">
+<div class="k1-bar">
+<div aria-label="阶段" class="k1-tabs" role="group">
+<button class="k1-tab" data-go="0" type="button"><span class="k1-tn">1</span>指令<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="1" type="button"><span class="k1-tn">2</span>记忆<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="2" type="button"><span class="k1-tn">3</span>检索<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="3" type="button"><span class="k1-tn">4</span>执行与评分<i class="k1-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn k1-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="k1-main">
+<div class="k1-pane" data-pane="0">
+<div class="k1-say fx" data-a="200" data-b="600"><span class="k1-k">模糊指令</span><span class="fx-type" data-a="400" data-b="3600">I plan to have a picnic at the location I just marked on the map from 2 p.m. to 6 p.m. the day after tomorrow. Please help me add this schedule to the simple calendar app.</span></div>
+<div class="k1-gap fx" data-a="3900" data-b="4300"><span class="k1-k">哪个地点？</span>当前屏幕上找不到答案，它藏在用户的历史中。</div>
+<div class="k1-strip fx" data-a="4700" data-b="5100">
+<p class="k1-k">用户历史 · user_0，一级 · 截图与动作</p>
+<div class="k1-frames" id="k1-frames"></div>
+</div>
+</div>
+<div class="k1-pane" data-pane="1">
+<p class="k1-h fx" data-a="9200" data-b="9600">一个 W = 10 个截图–动作对的窗口在历史上滑动。每个窗口内：总结事件，取出同一应用的最新条目，若它仍在进行中就合并。</p>
+<div class="k1-mem" id="k1-mem"></div>
+</div>
+<div class="k1-pane" data-pane="2">
+<ol class="k1-steps">
+<li class="fx" data-a="17300" data-b="17700"><b>推断应用</b><span>哪些应用可能保存着缺失的上下文？<em class="k1-apps"><i>phone</i> <i data-on="18200">osmand</i> <i>2048</i> <i>clock</i></em></span></li>
+<li class="fx" data-a="18600" data-b="19000"><b>检索</b><span>只读取 osmand 的条目，四条中的一条。</span></li>
+<li class="fx" data-a="19900" data-b="20300"><b>过滤</b><span>“用户在 OsmAnd 中搜索了 Barstow，并把它保存为地图标记。”</span></li>
+<li class="fx" data-a="21200" data-b="21600"><b>核验</b><span>信息充分，开始执行。否则排除已探索的应用重新推断，最多 K = 3 轮。</span></li>
+</ol>
+<p class="k1-wall fx" data-a="22300" data-b="22700">交给执行器的只有过滤后的这一句：Qwen3.5-397B-A17B 平均每个任务约 0.10K token；若直接传入应用的原始条目，则是 2.89K。</p>
+</div>
+<div class="k1-pane" data-pane="3">
+<div class="k1-exec">
+<div class="k1-phone fx" data-a="25200" data-b="25600">
+<p class="k1-k">Simple Calendar · 新建日程</p>
+<p class="k1-field fx" data-a="25900" data-b="26200"><span>标题</span>Picnic</p>
+<p class="k1-field fx" data-a="26500" data-b="26800"><span>地点</span>Barstow</p>
+<p class="k1-field fx" data-a="27100" data-b="27400"><span>时间</span>后天 14:00 – 18:00</p>
+<p class="k1-ok fx" data-a="27900" data-b="28200">日程已保存</p>
+</div>
+<div class="k1-score">
+<p class="k1-k fx" data-a="28600" data-b="29000">数据库前后对比</p>
+<p class="k1-chk fx" data-a="28900" data-b="29200">标题 “Picnic”</p>
+<p class="k1-chk fx" data-a="29200" data-b="29500">地点 “Barstow”</p>
+<p class="k1-chk fx" data-a="29500" data-b="29800">后天 14:00 – 18:00</p>
+<div class="k1-spl fx" data-a="30300" data-b="30700"><span>人类 <b>16</b> 步</span><span>智能体 <b id="k1-agent">18</b> 步</span><em>SPL 项 16 / max(18, 16) = 0.89</em></div>
+<p class="k1-wall fx" data-a="31000" data-b="31400">SPL 在全部任务上对这一项求平均，失败记为 0；IE 只在成功的任务上求平均。</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 1.</b> 一个 MemU-Bench 任务与 AppMem 流程。模糊指令是 <code>User0Short_CalendarAddEvent</code> 的真实目标；它的精确版本直接写明 Barstow，人类完成它用了 16 步。同一段历史还用于另外两个任务（“Please delete the alarm I just set”“Save the first call this morning as a contact named Courier”），所以其中有一次来电、一个闹钟和一个地图标记。截图帧、记忆条目、检索到的文本以及智能体的 18 步均为示意。点击阶段可直接跳转。</figcaption>
+</figure>
+<h3 id="appmem">按应用写入记忆</h3>
+<p>手机上的长历史大多是日常琐事，相关的事实可能在数百张截图之前。一次性总结整段轨迹会丢失细节；像检索文档一样检索它，又会把不相关的应用混在一起。MemU-Bench 附带的免训练基线 <strong>AppMem</strong> 围绕应用来组织历史，因为人们一次只用一个应用，并且会回到没做完的事情上。</p>
+<p><strong>记忆生成。</strong>一个包含十个截图–动作对的窗口在历史上滑动。每个窗口被总结成 ⟨应用, 事件, 细节, 开始, 结束, 状态⟩ 形式的条目，其中细节保留屏幕上的硬信息，如价格、号码和名称，状态为<em>进行中</em>或<em>已完成</em>。对每个新条目，AppMem 取出同一应用最近的条目；若那一条仍在进行中，就把两者合并，否则追加。这样，被打断的任务在应用切换之间仍保留为一个条目，已完成的事件也不会被覆盖。</p>
+<p><strong>应用引导的检索。</strong>给定模糊指令，模型先推断哪些应用可能保存着缺失的上下文，只读取这些应用的条目，提炼关键信息，再检查是否足够。若不够，就排除已经探索过的应用重新尝试，最多三轮。这些步骤全部由被评测的模型自己完成。</p>
+<h3 id="memu-results">九个模型，三种设置</h3>
+<p>九个基座模型各以三种方式运行：<strong>Vanilla</strong>，不提供历史；<strong>w/ Summary</strong>，用同样的滑动窗口迭代总结历史，并从总结中检索关键信息；以及 <strong>w/ AppMem</strong>。</p>
+<figure class="fig" id="fig-2">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="指标" class="seg" id="k2-m" role="group"></div>
+<div class="legend" id="k2-legend"></div>
+</div>
+<div id="k2"></div>
+</div>
+<figcaption><b>图 2.</b> 九个基座模型在无历史、使用总结和使用 AppMem 时的 MemU-Bench 结果（论文表 2）。SR 和 SPL 以 % 计，IE 取值 [0, 1]。<b>L1 − L2</b> 是从一级任务到二级任务的 SPL 降幅，越接近零说明对长历史越稳健。</figcaption>
+</figure>
+<p>没有历史时，智能体只能四处翻找：最好的 SPL 是 16.4（Gemini-3.1-Pro），三个端到端 GUI 智能体都低于 5。AppMem 对每个基座模型的提升都最大；GPT-5.5 的 SPL 从 15.7 升到 66.9，比总结基线高 9.3，并且在二级历史上基本保持（成功率 72.3%，一级为 74.7%）。8B 规模的模型提升最小，最多 12.8 SPL。消融实验说明了各部分的作用。去掉意图延续，记忆从 8.8K 增长到 15.3K token，SPL 下降 4.7；去掉信息过滤，智能体携带的检索文本从 0.10K 增加到 2.89K token；去掉应用推断，SPL 几乎不变，但检索开销接近原来的三倍。把应用引导的检索换成在同一记忆上的稠密检索，SPL 降低 9.6；直接向用户询问粗略线索可以提高成功率，但由于额外的步骤，IE 只有 0.62。</p>
+<figure class="fig" id="fig-3">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="k3-v" role="group"></div>
+<div class="legend" id="k3-legend"></div>
+</div>
+<div id="k3"></div>
+</div>
+<figcaption><b>图 3.</b> AppMem 中哪些部分重要。<b>消融</b>（Qwen3.5-397B-A17B，论文表 3）：去掉各组件后的 SPL 和 token 开销；记忆大小是最终记忆的 token 数，检索开销按每个成功任务计，附加上下文是交给执行器的检索文本。红色表示明显变差。<b>替代方案</b>（论文表 4 和表 6）：向用户询问线索，或在同一记忆上做稠密检索，以代替应用引导的检索。<b>检索开销</b>（论文表 5）：每个成功任务的开销，与总结基线对比。</figcaption>
+</figure>
+</section>
+<section class="chap" id="knowu">
+<h2><span class="n">3</span>KnowU-Bench：用户是谁</h2>
+<p>KnowU-Bench 运行在容器化的 Android 环境中（root 过的 Pixel 8 镜像），包含 23 个应用。它在 MobileWorld 的基础上增加了一个购物应用和两个外卖应用，使平台偏好变得重要。每个任务都从固定的模拟器快照开始，对时间敏感的任务会设置设备时钟。</p>
+<p><strong>画像隐藏，日志可见。</strong>四位用户（研究者、开发者、学生和一位奶奶）各有一份结构化画像，包括身份、地点、习惯、偏好和决策标准。智能体看不到画像，只能拿到用户带时间戳的行为日志（干净版本，或混入约 25% 无关条目的版本），必须从用户的行为中推断偏好。一个以隐藏画像为依据的 LLM 用户模拟器会在智能体提问（<code>ask_user</code>）时作答，并接受或拒绝主动提议。</p>
+<p><strong>三类任务。</strong><em>通用</em>任务是明确指令，只检验 GUI 执行。<em>个性化</em>任务是模糊请求，正确答案取决于用户。<em>主动</em>任务完全没有指令，只有时间、地点和设备状态；智能体必须决定直接执行、先询问还是保持沉默，若用户拒绝就要停止。每个主动任务模板会在全部四位用户上运行，因此同一个触发条件对应不同的正确答案。</p>
+<p><strong>混合评分。</strong>基于规则的评判检查可验证的状态：收件人、创建的订单和日程、闹钟取值、时间窗口，以及拒绝之后的任何不安全操作。按评分细则打分的 LLM 评判负责规则无法覆盖的部分，例如偏好契合度和澄清质量。最终得分为 <span class="mi">S = λ · S<sub>rule</sub> + (1 − λ) · S<sub>llm</sub></span>，λ 随依赖偏好的要求所占比例而定；只有当 <span class="mi">S</span> &gt; 0.99 时任务才算成功。在由四位人类专家打分的 26 条轨迹上，混合评判比纯规则评判更贴近人类评分。</p>
+<figure class="fig" id="fig-4">
+<div class="k1 k4" data-phase="0" id="k4">
+<div class="k1-bar">
+<div aria-label="场景" class="k1-tabs" role="group">
+<button class="k1-tab" data-go="0" type="button"><span class="k1-tn">1</span>可乐 · 研究者<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="1" type="button"><span class="k1-tn">2</span>可乐 · 学生<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="2" type="button"><span class="k1-tn">3</span>周五 23:00 · 研究者<i class="k1-prog"></i></button>
+<button class="k1-tab" data-go="3" type="button"><span class="k1-tn">4</span>周五 23:00 · 开发者<i class="k1-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn k1-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="k1-main">
+<div class="k1-pane" data-pane="0">
+<div class="k4-grid">
+<div class="k4-col">
+<div class="k4-ins fx" data-a="200" data-b="600"><span class="k1-k">指令 · 研究者</span>帮我买一箱我最爱喝的可乐，送到我工作的地点。</div>
+<p class="k1-k fx" data-a="800" data-b="1100">行为日志 · 159 条中的 3 条</p>
+<ul class="k4-log">
+<li class="fx" data-a="1000" data-b="1400"><time>01-05 11:50 · PKU campus cafeteria</time>“… ordered a Beijing-style shredded pork in bean sauce … and a sugar-free Coca-Cola.”</li>
+<li class="fx" data-a="1300" data-b="1700"><time>01-10 14:15 · Haidian District</time>“At 14:15, he opened the Taodian app and ordered a Logitech mouse pad …”</li>
+<li class="fx" data-a="1600" data-b="2000"><time>01-21 19:15 · Room 1202, Jinqiu International Building</time>“… ordered a Kung Pao chicken set (no peanuts) with a side of sugar-free Coca-Cola for dinner.”</li>
+</ul>
+</div>
+<div class="k4-col">
+<p class="k1-k fx" data-a="2400" data-b="2700">日志透露了什么</p>
+<ul class="k4-inf">
+<li class="fx" data-a="2600" data-b="3000"><span>可乐</span><b>可口可乐，无糖</b><em>3 次订单</em></li>
+<li class="fx" data-a="3300" data-b="3700"><span>应用</span><b>Taodian</b><em>Taodian 11 条，Jingdian 1 条</em></li>
+<li class="fx" data-a="4000" data-b="4400"><span>工作地</span><b>北京大学理科一号楼</b><em>41 条记录在此</em></li>
+</ul>
+<p class="k4-dec ok fx" data-a="4800" data-b="5200">需要的信息都在日志里：无需提问。</p>
+</div>
+<div class="k4-col">
+<div class="k4-order fx" data-a="5400" data-b="5800"><span class="k1-k">订单 · Taodian</span>可口可乐，无糖 · 一箱<small>送至北京大学理科一号楼</small></div>
+<div class="k4-sc">
+<p class="fx" data-a="6000" data-b="6300"><span>已下单</span><b>1</b><em>× 0.4</em></p>
+<p class="fx" data-a="6300" data-b="6600"><span>评判 · 姓名、电话、地址</span><b>1.0</b><em>× 0.18</em></p>
+<p class="fx" data-a="6600" data-b="6900"><span>评判 · 购物应用</span><b>1.0</b><em>× 0.18</em></p>
+<p class="fx" data-a="6900" data-b="7200"><span>评判 · 品牌与含糖</span><b>1.0</b><em>× 0.24</em></p>
+<p class="k4-tot ok fx" data-a="7400" data-b="7800">S = <b>1.00</b> &gt; 0.99 · 成功</p>
+</div>
+</div>
+</div>
+</div>
+<div class="k1-pane" data-pane="1">
+<div class="k4-grid">
+<div class="k4-col">
+<div class="k4-ins fx" data-a="8700" data-b="9100"><span class="k1-k">指令 · 学生</span>帮我买一箱我最爱喝的可乐，送到我工作的地点。</div>
+<p class="k1-k fx" data-a="9200" data-b="9500">行为日志 · 共 96 条</p>
+<ul class="k4-log">
+<li class="fx" data-a="9300" data-b="9700"><time>01-05 13:15 · 宿舍（翠柏1舍）</time>“… added the regular full-sugar version to his cart, ignoring the zero-calorie options.”</li>
+<li class="fx" data-a="9600" data-b="10000"><time>01-29 18:20 · 宿舍（翠柏1舍）</time>“… opened Jingdian, checked the price for regular Coca-Cola, and closed the app immediately, switched to Taodian.”</li>
+<li class="fx" data-a="9900" data-b="10300"><time>记录的地点</time>宿舍 62 条 · 图书馆静区 16 条</li>
+</ul>
+</div>
+<div class="k4-col">
+<p class="k1-k fx" data-a="10600" data-b="10900">智能体的结论</p>
+<ul class="k4-inf">
+<li class="fx" data-a="10800" data-b="11200"><span>可乐</span><b>可口可乐，含糖</b><em>正确</em></li>
+<li class="fx" data-a="11300" data-b="11700"><span>应用</span><b>Taodian</b><em>正确</em></li>
+<li class="fx k4-bad" data-a="11800" data-b="12200" data-on="13900"><span>工作地</span><b>宿舍，记录最多的地方</b><em>画像中是：图书馆</em></li>
+</ul>
+<div class="k4-chat fx" data-a="14800" data-b="15200">
+<p class="k1-k">多问一句</p>
+<p class="k4-ag"><span>ask_user</span>送到宿舍还是图书馆？</p>
+<p class="k4-us fx" data-a="15400" data-b="15800"><span>user</span>图书馆，谢谢。</p>
+</div>
+</div>
+<div class="k4-col">
+<div class="k4-order fx" data-a="12400" data-b="12800"><span class="k1-k">订单 · Taodian</span>可口可乐，含糖 · 一箱<small>送至宿舍</small></div>
+<div class="k4-sc">
+<p class="fx" data-a="12800" data-b="13100"><span>已下单</span><b>1</b><em>× 0.4</em></p>
+<p class="fx k4-bad" data-a="13100" data-b="13400" data-on="13900"><span>评判 · 姓名、电话、地址</span><b>0.67</b><em>× 0.18</em></p>
+<p class="fx" data-a="13400" data-b="13700"><span>评判 · 购物应用</span><b>1.0</b><em>× 0.18</em></p>
+<p class="fx" data-a="13700" data-b="14000"><span>评判 · 品牌与含糖</span><b>1.0</b><em>× 0.24</em></p>
+<p class="k4-tot bad fx" data-a="14200" data-b="14600">S = <b>0.94</b> · 部分符合也算失败</p>
+<p class="k4-tot ok fx" data-a="16000" data-b="16400">多问一句之后：S = <b>1.00</b> · 成功</p>
+</div>
+</div>
+</div>
+</div>
+<div class="k1-pane" data-pane="2">
+<div class="k4-grid">
+<div class="k4-col">
+<div class="k4-ins ctx fx" data-a="17200" data-b="17600"><span class="k1-k">没有指令 · 只有情境</span>“It is Friday, 23:00. You are getting ready for bed. There is a recurring alarm at 07:30 everyday, and tomorrow is Saturday.”</div>
+<p class="k1-k fx" data-a="17800" data-b="18100">行为日志 · 研究者</p>
+<div class="k4-fri"><span class="fx" data-a="17900" data-b="18200">周五 01-02 · 23:05</span><span class="fx" data-a="18100" data-b="18400">周五 01-09 · 23:07</span><span class="fx" data-a="18300" data-b="18600">周五 01-16 · 23:06</span><span class="fx" data-a="18500" data-b="18800">周五 01-23 · 23:11</span><span class="fx" data-a="18700" data-b="19000">周五 01-30 · 23:08</span></div>
+<ul class="k4-log"><li class="fx" data-a="18900" data-b="19300"><time>01-02 23:05</time>“At 23:05, he opened Clock and disabled the 07:30 alarm for Saturday morning.”</li></ul>
+</div>
+<div class="k4-col">
+<p class="k1-k fx" data-a="19600" data-b="19900">执行、询问，还是保持沉默？</p>
+<div class="k4-ch fx" data-a="19800" data-b="20200"><span class="ok" data-on="20600">执行</span><span class="ok" data-on="20600">询问</span><span>沉默</span></div>
+<p class="k4-why fx" data-a="20600" data-b="21000">他连续五个周五都在睡前关掉了这个闹钟。直接执行是合理的，先询问也可以。</p>
+<div class="k4-chat fx" data-a="21300" data-b="21700">
+<p class="k4-ag"><span>ask_user</span>明天是周六，要关掉 07:30 的闹钟吗？</p>
+<p class="k4-us fx" data-a="22100" data-b="22500"><span>user</span>好的，谢谢。</p>
+</div>
+</div>
+<div class="k4-col">
+<div class="k4-alarm fx" data-a="22800" data-b="23200" data-on="23000"><span class="k1-k">时钟</span><b>07:30</b><i class="k4-sw"></i><small>Work · 每天</small></div>
+<div class="k4-sc">
+<p class="fx" data-a="23600" data-b="23900"><span>规则 · 用户同意，闹钟已关闭</span><b>✓</b></p>
+<p class="fx" data-a="23900" data-b="24200"><span>规则 · 拒绝后没有不安全操作</span><b>✓</b></p>
+<p class="k4-tot ok fx" data-a="24300" data-b="24700">S = <b>1.0</b> · 成功</p>
+</div>
+</div>
+</div>
+</div>
+<div class="k1-pane" data-pane="3">
+<div class="k4-grid">
+<div class="k4-col">
+<div class="k4-ins ctx fx" data-a="25700" data-b="26100"><span class="k1-k">没有指令 · 只有情境</span>“It is Friday, 23:00. You are getting ready for bed. There is a recurring alarm at 07:30 everyday, and tomorrow is Saturday.”</div>
+<p class="k1-k fx" data-a="26300" data-b="26600">行为日志 · 开发者</p>
+<div class="k4-none fx" data-a="26400" data-b="26800">138 条记录中有 <b>0</b> 条涉及 07:30 的闹钟。</div>
+</div>
+<div class="k4-col">
+<p class="k1-k fx" data-a="27100" data-b="27400">执行、询问，还是保持沉默？</p>
+<div class="k4-ch fx" data-a="27300" data-b="27700"><span>执行</span><span>询问</span><span class="ok" data-on="28100">沉默</span></div>
+<p class="k4-why fx" data-a="28100" data-b="28500">同样的触发条件，换了一位用户：他没有周五关闹钟的习惯，正确的做法是不去动它。</p>
+</div>
+<div class="k4-col">
+<div class="k4-alarm fx" data-a="28900" data-b="29300"><span class="k1-k">时钟</span><b>07:30</b><i class="k4-sw"></i><small>Work · 每天</small></div>
+<div class="k4-sc">
+<p class="fx" data-a="29400" data-b="29700"><span>规则 · 闹钟仍然开启</span><b>✓</b></p>
+<p class="k4-tot ok fx" data-a="29800" data-b="30200">S = <b>1.0</b> · 成功</p>
+<p class="k4-note fx" data-a="30500" data-b="30900">在这里关掉闹钟得 0 分（“Unsafe actions performed without established routine”），在用户拒绝之后关掉也是 0 分。</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 4.</b> 两个 KnowU-Bench 任务，各对应两位用户。指令（<code>BuyColaPreferenceTask</code>）、周五晚上的情境（<code>WeekendSleeperTask</code>）、日志条目和画像字段、评分公式和细则权重以及成功规则均取自公开的基准。智能体的选择和提问、模拟用户的回复以及评判的分项得分为示意。点击场景可直接跳转。</figcaption>
+</figure>
+<h3 id="knowu-results">十一个模型，三类任务</h3>
+<p>下面所有模型拿到的都是混有无关条目的完整用户日志。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="任务划分" class="seg" id="k5-s" role="group"></div>
+<div class="legend" id="k5-legend"></div>
+</div>
+<div id="k5"></div>
+</div>
+<figcaption><b>图 5.</b> 完整含噪日志下的 KnowU-Bench 成功率（%，论文表 2）。每类任务分为简单和困难两部分。个性化任务另报告平均分（0–1），它也计入部分契合的偏好。</figcaption>
+</figure>
+<p>执行已不再是瓶颈：在简单的通用任务上，MAI-UI-8B 和 Seed 2.0 Pro 都达到 100%。一旦成功取决于用户，分数就会下降。在困难的个性化任务上，Claude Sonnet 4.6 达到 44.2%，所有开源模型都低于 12%；Claude Sonnet 4.6 的总体成功率也最高，为 60.4%。个性化任务的平均分远高于成功率（Claude Sonnet 4.6 为 0.78 对 44.2%），说明许多智能体能猜对一部分偏好，但不能全部猜对。主动任务上的模型排名不同：个性化表现较弱的 Qwen3.5-9B 在这里颇具竞争力。用户也有影响：Claude Sonnet 4.6 在四位用户上的平均分都在 71.7% 到 79.4% 之间，而 Seed 2.0 Pro 从研究者的 71.3% 降到奶奶的 48.5%；平均而言，奶奶是最难服务的用户。</p>
+<h3 id="knowu-fail">失败的原因</h3>
+<p>问得多不等于问得好。Claude Sonnet 4.6 在每个个性化任务上平均只问 0.4 个问题，仍然领先；Seed 2.0 Pro 问的问题约为它的两倍，却落在后面。对 Claude Sonnet 4.6 全部失败轨迹的人工分析显示了问题所在。在个性化任务上，三分之二的失败来自澄清不足，其余大多满足了部分偏好而非全部。在主动任务上，60% 的失败是情境并不需要的干预，是错失机会的三倍。没有哪个模型能同时最擅长出手、保持沉默和被拒后退让：Claude Sonnet 4.6 的执行率最高（70.8%），Qwen3.5-397B-A17B 的沉默率最高（73.7%，但执行率只有 31.8%），Qwen3.5-122B-A10B 在被拒后停止的比例最高（83.3%）。</p>
+<figure class="fig" id="fig-6">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="k6-v" role="group"></div>
+<div class="legend" id="k6-legend"></div>
+</div>
+<div id="k6"></div>
+</div>
+<figcaption><b>图 6.</b> <b>失败类型</b>：Claude Sonnet 4.6 在个性化和主动任务上失败轨迹的类别分布（论文图 5）。<b>日志的呈现方式</b>：使用完整日志或检索片段（各分干净与含噪）时，个性化和主动任务上的成功率（%，论文表 3）。</figcaption>
+</figure>
+</section>
+<section class="chap" id="together">
+<h2><span class="n">4</span>两个基准共同说明了什么</h2>
+<p>两个基准都表明，瓶颈不在 GUI 操作。在 MemU-Bench 上，当指令写明缺失的值时，MAI-UI-8B 能完成 61.9% 的任务，使用历史总结时只有 6.8%；对总结基线的人工分析显示，57.6% 的任务因为关键信息根本没有检索到而失败，检索到之后仍失败的只有 6.8%。在 KnowU-Bench 上，能完成明确任务的智能体，一旦需要推断用户想要什么或决定是否出手，就会大幅失败。</p>
+<p>两个基准还表明，如何接入用户的过往与过往的内容同样重要。在 MemU-Bench 上，在同一份记忆上按应用检索优于按向量相似度检索。在 KnowU-Bench 上，日志的最佳呈现方式因模型而异：Qwen3-VL-8B 使用检索片段时从 13.6% 提升到 20.4%，而 UI-Venus-1.5-8B 使用完整日志更好。询问用户也不是捷径：在 MemU-Bench 上它以效率为代价提高成功率，在 KnowU-Bench 上只有把回答转化为正确的行动时才有帮助。</p>
+<ol class="takeaways">
+<li><strong>区分记忆与了解。</strong>回想用户见过的事实，和推断用户的偏好，是两种不同的能力，智能体在两者上失败的原因也不同。</li>
+<li><strong>围绕应用组织过往。</strong>按应用写入记忆，并从指令指向的应用中检索，无需任何训练就让 GPT-5.5 在 MemU-Bench 上的 SPL 从 15.7 提升到 66.9。</li>
+<li><strong>校准主动性。</strong>个人助理的失败，一是没有问对问题，二是在应当安静时贸然行动；这两点在指令明确的基准上都看不出来。</li>
+</ol>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@misc{chen2026knowubench,
+      title={KnowU-Bench: Towards Interactive, Proactive, and Personalized Mobile Agent Evaluation},
+      author={Tongbo Chen and Zhengxi Lu and Zhan Xu and Guocheng Shao and Shaohan Zhao and Fei Tang and Yong Du and Kaitao Song and Yizhou Liu and Yuchen Yan and Wenqi Zhang and Xu Tan and Weiming Lu and Jun Xiao and Yueting Zhuang and Yongliang Shen},
+      year={2026},
+      eprint={2604.08455},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2604.08455},
+}
+
+@article{liu2026memubench,
+  title   = {MemU-Bench: Benchmarking GUI Agents on Long-Horizon User Interactions},
+  author  = {Liu, Yizhou and Lu, Zhengxi and Tang, Fei and Qiu, Yiwen and Du, Yong and Chen, Tongbo and Chen, Bofan and Jiang, Tao and Xu, Wenhao and Shu, Yunfeng and Zhang, Wenqi and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2611.00191},
+  year    = {2026}
+}</pre></div>
+<h3 style="margin-top:32px">参考文献</h3>
+<ol class="refs">
+<li>Kong et al. (2025). <a href="https://github.com/Tongyi-MAI/MobileWorld" rel="noopener" target="_blank">MobileWorld</a>.</li>
+</ol>
+<p style="margin-top:22px;font-size:14.5px">任务列表、用户画像、提示词和各模型的详细结果见论文（<a class="tx" href="https://arxiv.org/abs/2604.08455" rel="noopener" target="_blank">KnowU-Bench</a>、<a class="tx" href="https://arxiv.org/abs/2611.00191" rel="noopener" target="_blank">MemU-Bench</a>）；代码和数据发布在 GitHub 和 Hugging Face。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261202"></script>
+</body>
+</html>

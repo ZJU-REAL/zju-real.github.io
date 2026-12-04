@@ -193,7 +193,7 @@ lines = ['# REAL Lab, Zhejiang University', '',
          f'[DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents]({SITE}/blog/drbenchpro/), '
          f'[ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks]({SITE}/blog/ageval/), '
          f'[PaperGym: Rubric-Centered Evolution for Research-Plan Generation]({SITE}/blog/papergym/), '
-         f'[Know You, Remember You: KnowU-Bench and MemU-Bench for Personal Phone Agents]({SITE}/blog/knowu-memu/)',
+         f'[Knowing the User: Memory, Preference and Initiative for Personal Phone Agents]({SITE}/blog/knowu-memu/)',
          f'- [People]({SITE}/people.html) and [Join Us]({SITE}/join.html)',
          f'- Chinese version of the whole site (中文版): {SITE}/zh/', '',
          '## Links', '',

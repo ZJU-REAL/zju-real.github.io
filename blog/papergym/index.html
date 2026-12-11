@@ -12,7 +12,7 @@
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="REAL Lab, Zhejiang University">
-<meta property="og:title" content="PaperGym: Rubric-Centered Evolution for Research-Plan Generation">
+<meta property="og:title" content="PaperGym: Turning Papers into Training Environments for Research Planning">
 <meta property="og:description" content="A research plan has no answer key. PaperGym turns each paper into a question and a rubric that do not give each other away, then trains with the rubric twice.">
 <meta property="og:image" content="https://zjureal.com/images/blog/papergym-banner.jpg">
 <meta property="og:url" content="https://zjureal.com/blog/papergym/">
@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="../../styles.css?v=20261205b">
 <link rel="stylesheet" href="../blog.css?v=20261122h">
-<link rel="stylesheet" href="post.css?v=20261201">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"PaperGym: Rubric-Centered Evolution for Research-Plan Generation","datePublished":"2026-12-01","image":"https://zjureal.com/images/blog/papergym-banner.jpg","url":"https://zjureal.com/blog/papergym/","author":[{"@type":"Person","name":"Yuhan Wang"},{"@type":"Person","name":"Zhengxi Lu"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Kaitao Song"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Jun Xiao"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2608.31119"}</script>
+<link rel="stylesheet" href="post.css?v=20261205c">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"PaperGym: Turning Papers into Training Environments for Research Planning","datePublished":"2026-12-01","image":"https://zjureal.com/images/blog/papergym-banner.jpg","url":"https://zjureal.com/blog/papergym/","author":[{"@type":"Person","name":"Yuhan Wang"},{"@type":"Person","name":"Zhengxi Lu"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Kaitao Song"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Jun Xiao"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2608.31119"}</script>
 </head>
 <body id="top">
 
@@ -53,7 +53,7 @@
 
 <header class="post-head">
   <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>December 1, 2026</span><span class="dot"></span><span>AI Scientist · Reinforcement learning</span><span class="dot"></span><span>12 min read</span></p>
-  <h1>PaperGym: Rubric-Centered Evolution for Research-Plan Generation</h1>
+  <h1>PaperGym: Turning Papers into Training Environments for Research Planning</h1>
   <p class="post-dek">A research plan has no answer key, so reinforcement learning has nothing to check it against. Every published paper, though, holds a real problem and the plan that solved it. PaperGym turns each paper into a training environment with a question and a grading rubric that do not give each other away, then uses that rubric twice during training.</p>
   <div class="post-byline">
     <div>
@@ -74,14 +74,13 @@
 <nav class="toc" aria-label="Contents">
   <p class="toc-title">Contents</p>
   <ol>
-    <li><a href="#tldr"><span class="n"></span>TL;DR</a></li>
+    <li><a href="#intro"><span class="n"></span>Overview</a></li>
     <li><a href="#why"><span class="n">1</span>A plan has no answer key</a></li>
-    <li><a href="#build"><span class="n">2</span>One paper, one environment</a></li>
-    <li class="sub"><a href="#leak">Criteria that the question gives away</a></li>
-    <li><a href="#train"><span class="n">3</span>Using the rubric twice</a></li>
-    <li><a href="#results"><span class="n">4</span>Results</a></li>
-    <li class="sub"><a href="#data">Is it the data?</a></li>
-    <li class="sub"><a href="#ablate">What each choice is worth</a></li>
+    <li><a href="#build"><span class="n">2</span>Cutting a paper in two</a></li>
+    <li><a href="#rubric"><span class="n">3</span>Writing the rubric</a></li>
+    <li class="sub"><a href="#leak">Criteria the question gives away</a></li>
+    <li><a href="#train"><span class="n">4</span>Using the rubric twice</a></li>
+    <li><a href="#results"><span class="n">5</span>Results</a></li>
     <li><a href="#cite"><span class="n"></span>Citation</a></li>
   </ol>
 </nav>
@@ -90,26 +89,19 @@
 <details class="toc-inline">
   <summary>Contents</summary>
   <ol>
-    <li><a href="#tldr">TL;DR</a></li>
+    <li><a href="#intro">Overview</a></li>
     <li><a href="#why">A plan has no answer key</a></li>
-    <li><a href="#build">One paper, one environment</a></li>
+    <li><a href="#build">Cutting a paper in two</a></li>
+    <li><a href="#rubric">Writing the rubric</a></li>
     <li><a href="#train">Using the rubric twice</a></li>
     <li><a href="#results">Results</a></li>
     <li><a href="#cite">Citation</a></li>
   </ol>
 </details>
 
-<section class="chap" id="tldr">
-  <h2>TL;DR</h2>
+<section class="chap" id="intro">
   <p class="lede">An AI scientist is only as good as the plans it makes: which hypotheses to test, which method to build, which experiments would convince a reviewer. Reinforcement learning has improved models enormously on math and code, where every answer can be checked. A research plan cannot be checked that way, so it has no training environment: no set of tasks, each paired with a critic.</p>
-  <p>Papers contain both halves. PaperGym splits each paper by its structure: the <strong>question</strong> is written only from the research goal and background, and the <strong>reference answer and grading rubric</strong> only from the method and experiments. Because the two come from different sections, a model cannot earn reward by restating the question. Each instance carries ten binary criteria covering both methodological innovation and experimental design. Training then uses the same rubric <strong>twice</strong>: first as privileged context for a self-distillation teacher, which turns the criteria into token-level guidance, then as the reward for GRPO, which checks complete plans against them.</p>
-  <p><strong>Only 3.7% of PaperGym’s criteria can be inferred from the question alone, against 11.9% to 34.1% in existing datasets. On Qwen3-1.7B, 4B and 8B the two-stage schedule raises the five-benchmark average by 5.6, 5.0 and 4.8 points, more than supervised fine-tuning, either stage alone or the reverse order, and the trained Qwen3-8B scores 73.48 on ResearchQA, above Kimi K2.6.</strong></p>
-  <div class="cards">
-    <a class="card" href="#leak"><p class="card-k">Criteria that can be inferred from the question alone</p><p class="card-t">Questions that do not give the answer away</p><div class="card-chart" data-card="0"></div></a>
-    <a class="card" href="#results"><p class="card-k">Qwen3-8B, average of five benchmarks</p><p class="card-t">Distill first, then reinforce</p><div class="card-chart" data-card="1"></div></a>
-    <a class="card" href="#results"><p class="card-k">ResearchQA score</p><p class="card-t">An 8B model above Kimi K2.6</p><div class="card-chart" data-card="2"></div></a>
-    <a class="card" href="#data"><p class="card-k">Three-way judge preference, same training recipe</p><p class="card-t">The gain comes from the data</p><div class="card-chart" data-card="3"></div></a>
-  </div>
+  <p>Papers contain both halves. PaperGym cuts each paper in two along its structure, so that the <strong>question</strong> and the <strong>grading rubric</strong> come from different sections and cannot give each other away, and then uses that rubric <strong>twice</strong> in training: first as privileged context for a self-distillation teacher, then as the reward for GRPO. Only 3.7% of PaperGym’s criteria can be inferred from the question alone, against 11.9% to 34.1% in existing datasets. On Qwen3-1.7B, 4B and 8B the two-stage schedule raises the five-benchmark average by 5.6, 5.0 and 4.8 points, more than supervised fine-tuning, either stage alone or the reverse order, and the trained Qwen3-8B scores 73.48 on ResearchQA, above Kimi K2.6. Below we follow one paper all the way through.</p>
 </section>
 
 <section class="chap" id="why">
@@ -119,121 +111,145 @@
 </section>
 
 <section class="chap" id="build">
-  <h2><span class="n">2</span>One paper, one environment</h2>
+  <h2><span class="n">2</span>Cutting a paper in two</h2>
   <p><a class="fig-ref" href="#fig-1">Figure 1</a> follows one instance from the released dataset, built from the paper <em>MergeIT: From Selection to Merging for Efficient Instruction Tuning</em> (arXiv 2503.00034), from the paper to a question, a rubric and the training signal.</p>
 
-  <figure class="fig" id="fig-1">
-    <div class="p1" data-phase="0">
-      <div class="p1-bar">
-        <div class="p1-tabs" role="group" aria-label="Stage">
-          <button type="button" class="p1-tab" data-go="0"><span class="p1-tn">1</span>Split the paper<i class="p1-prog"></i></button>
-          <button type="button" class="p1-tab" data-go="1"><span class="p1-tn">2</span>Write the rubric<i class="p1-prog"></i></button>
-          <button type="button" class="p1-tab" data-go="2"><span class="p1-tn">3</span>Distill<i class="p1-prog"></i></button>
-          <button type="button" class="p1-tab" data-go="3"><span class="p1-tn">4</span>Reinforce<i class="p1-prog"></i></button>
+    <figure class="fig" id="fig-1">
+    <div class="cut sc" id="cut" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Read the paper<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Drop the numbers<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Split in two<i class="sc-prog"></i></button>
         </div>
-        <button type="button" class="ctl-btn p1-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
       </div>
-      <div class="p1-main">
-        <div class="p1-pane" data-pane="0">
-          <div class="p1-split">
-            <div class="p1-paper fx" data-a="100" data-b="500">
-              <p class="p1-k">arXiv 2503.00034</p>
-              <p class="p1-title">MergeIT: From Selection to Merging for Efficient Instruction Tuning</p>
-              <ul class="p1-secs">
-                <li class="q fx" data-a="900" data-b="1300">Research goal</li>
-                <li class="q fx" data-a="1200" data-b="1600">Background</li>
-                <li class="a fx" data-a="1500" data-b="1900">Research method</li>
-                <li class="a fx" data-a="1800" data-b="2200">Experimental design</li>
-              </ul>
-              <p class="p1-note fx" data-a="2300" data-b="2700">Four stages extracted section by section, merged per paper; numbers left out.</p>
-            </div>
-            <div class="p1-outs">
-              <div class="p1-out q fx" data-a="3000" data-b="3400"><p class="p1-k">Question · from goal and background</p><p class="p1-txt"><span class="fx-type" data-a="3300" data-b="5600">Instruction tuning of large language models (LLMs) in natural language processing faces critical challenges in optimizing training data quality and diversity while maintaining computational feasibility … necessitating novel strategies that dynamically integrate quality assessment, diversity preservation, and efficient synthesis …</span></p></div>
-              <div class="p1-out a fx" data-a="5800" data-b="6200"><p class="p1-k">Reference answer · from method and experiments</p><p class="p1-txt">MergeIT proposes a two-stage framework … topic-aware filtering by clustering the training dataset … an LLM-based merging strategy, where pairs of instructions within clusters are identified as semantically similar … The experimental design validates MergeIT’s efficacy against conventional filtering baselines (e.g., Alpaca-52k, SuperFiltering, LIMA) …</p></div>
-              <p class="p1-wall fx" data-a="6600" data-b="7000">The two never share a section, so the answer cannot leak into the question.</p>
-            </div>
+      <div class="cut-main sc-main">
+        <div class="paper">
+          <p class="pp-arx">arXiv:2503.00034 · cs.LG</p>
+          <p class="pp-title">MergeIT: From Selection to Merging for Efficient Instruction Tuning</p>
+          <div class="pp-sec q" data-on="1200"><span class="pp-tag fx" data-a="1400" data-b="1800">Research goal</span><p class="pp-h">Abstract</p><i class="ln w9"></i><i class="ln w8"></i><i class="ln w6"></i></div>
+          <div class="pp-sec q" data-on="2400"><span class="pp-tag fx" data-a="2600" data-b="3000">Background</span><p class="pp-h">1 Introduction · 2 Related work</p><i class="ln w9"></i><i class="ln w9"></i><i class="ln w7"></i><i class="ln w8"></i></div>
+          <div class="pp-sec a" data-on="3600"><span class="pp-tag fx" data-a="3800" data-b="4200">Research method</span><p class="pp-h">3 MergeIT</p><i class="ln w9"></i><span class="pp-frag">K-means · all-MiniLM-L6-v2</span><i class="ln w8"></i><span class="pp-frag">facility location · merge pairs above τ</span><i class="ln w6"></i></div>
+          <div class="pp-sec a" data-on="4800"><span class="pp-tag fx" data-a="5000" data-b="5400">Experimental design</span><p class="pp-h">4 Experiments</p><i class="ln w8"></i><span class="pp-frag">Alpaca_52k · SuperFiltering · LIMA</span>
+            <div class="pp-tab"><b>Table 2</b><span>method</span><span>MT-Bench</span><span>AlpacaEval</span><span>MMLU</span>
+              <span>Alpaca-52k</span><em data-on="8000">#.##</em><em data-on="8200">##.#</em><em data-on="8400">##.#</em>
+              <span>LIMA</span><em data-on="8600">#.##</em><em data-on="8800">##.#</em><em data-on="9000">##.#</em>
+              <span>MergeIT</span><em data-on="9200">#.##</em><em data-on="9400">##.#</em><em data-on="9600">##.#</em></div>
           </div>
         </div>
-        <div class="p1-pane" data-pane="1">
-          <div class="p1-rub">
-            <div class="p1-col q">
-              <p class="p1-k">From the question alone · 10</p>
-              <ul class="p1-cands">
-                <li class="fx p1-drop" data-a="8400" data-b="8800">Describes a method for dynamically assessing data quality without relying on fixed scoring thresholds.</li>
-                <li class="fx p1-drop" data-a="8600" data-b="9000">Explicitly mentions handling of inherent biases in curated data (e.g., via reweighting, debiasing, or adversarial methods).</li>
-                <li class="fx p1-drop" data-a="8800" data-b="9200">Evaluates on at least two distinct instruction-tuning datasets to demonstrate generalizability.</li>
-              </ul>
-              <p class="p1-more fx" data-a="9000" data-b="9400">+ 7 more</p>
-            </div>
-            <div class="p1-col a">
-              <p class="p1-k">From the question and the answer · 10</p>
-              <ul class="p1-cands">
-                <li class="fx" data-a="9400" data-b="9800">The solution describes a two-stage framework that first selects representative instructions via clustering and optimization, then merges semantically similar instructions using an LLM-based synthesizer.</li>
-                <li class="fx" data-a="9600" data-b="10000">The solution imposes a quality preservation constraint that requires the merged instruction's quality score to be at least a weighted sum of the original instructions' quality scores.</li>
-                <li class="fx" data-a="9800" data-b="10200">The solution evaluates its method against established baselines such as Alpaca-52k, SuperFiltering, and LIMA on the same dataset.</li>
-              </ul>
-              <p class="p1-more fx" data-a="10000" data-b="10400">+ 7 more</p>
-            </div>
-          </div>
-          <div class="p1-flow">
-            <span class="fx" data-a="10800" data-b="11200"><b>20</b> candidates</span><i class="fx" data-a="11200" data-b="11500"></i>
-            <span class="fx" data-a="11500" data-b="11900"><b>17</b> after merging duplicates</span><i class="fx" data-a="11900" data-b="12200"></i>
-            <span class="fx" data-a="12200" data-b="12600">ranked by importance</span><i class="fx" data-a="12600" data-b="12900"></i>
-            <span class="p1-keep fx" data-a="12900" data-b="13300"><b>10</b> kept</span>
-          </div>
-          <p class="p1-wall fx" data-a="13800" data-b="14200">Here all ten survivors are answer-grounded; question-only criteria, such as the one on inherent biases, are ranked out. Seven general criteria (completeness, specificity, soundness, efficiency, ethics …) are added to every instance.</p>
-        </div>
-        <div class="p1-pane" data-pane="2">
-          <div class="p1-opsd">
-            <div class="p1-who fx" data-a="17300" data-b="17700"><span class="p1-role s">Student</span><span>sees the question</span></div>
-            <div class="p1-who fx" data-a="17600" data-b="18000"><span class="p1-role t">Teacher</span><span>same model, sees the question <b>+ the rubric</b></span><em class="p1-priv">privileged · withheld at inference</em></div>
-            <p class="p1-key fx" data-a="18300" data-b="18700"><i class="s"></i>student’s probability of the next token <i class="t"></i>teacher’s, with the rubric in view</p>
-            <div class="p1-toks" id="p1-toks"></div>
-            <p class="p1-wall fx" data-a="22500" data-b="22900">The student is pulled toward the teacher token by token (Jensen–Shannon divergence) on its own rollouts. The rubric names principles, not one plan, so many good plans stay open.</p>
-          </div>
-        </div>
-        <div class="p1-pane" data-pane="3">
-          <div class="p1-grpo">
-            <p class="p1-k fx" data-a="25300" data-b="25700">8 plans per question (4 shown) · a frozen copy of the model grades each criterion</p>
-            <div class="p1-rolls" id="p1-rolls"></div>
-            <p class="p1-wall fx" data-a="31000" data-b="31400"><span class="mi">r = 0.7 · r<sub>spec</sub> + 0.3 · r<sub>gen</sub></span>; each plan’s advantage is its reward standardized within the group.</p>
-          </div>
+        <div class="cut-out">
+          <div class="qa q fx" data-a="11400" data-b="11900"><p class="qa-k">Question · written from the goal and background only</p><p class="qa-t"><span class="fx-type" data-a="11900" data-b="15600">Instruction tuning of large language models (LLMs) in natural language processing faces critical challenges in optimizing training data quality and diversity while maintaining computational feasibility … necessitating novel strategies that dynamically integrate quality assessment, diversity preservation, and efficient synthesis …</span></p></div>
+          <div class="wall fx" data-a="15900" data-b="16300"><span>the two never share a section</span></div>
+          <div class="qa a fx" data-a="16500" data-b="17000"><p class="qa-k">Reference answer · written from the method and experiments only</p><p class="qa-t">MergeIT proposes a two-stage framework … topic-aware filtering by clustering the training dataset into semantically coherent groups using K-means … an LLM-based merging strategy, where pairs of instructions within clusters are identified as semantically similar via a cosine similarity threshold (τ) … The experimental design validates MergeIT’s efficacy against conventional filtering baselines (e.g., Alpaca-52k, SuperFiltering, LIMA) …</p></div>
+          <p class="cut-hint fx" data-a="6200" data-b="6700" data-x="11000">Four stages are extracted section by section from the LaTeX source and merged into one summary per paper.</p>
+          <p class="cut-hint fx" data-a="7400" data-b="7900" data-x="11000">Concrete numerical results are left out, so nothing can be memorized from them.</p>
         </div>
       </div>
     </div>
-    <figcaption><b>Figure 1.</b> One PaperGym instance (row 34 of the released PaperGym-20k, from arXiv 2503.00034). The question, the reference answer and every criterion shown are quoted from the dataset, shortened where marked with an ellipsis; in this instance all ten final criteria come from the answer-grounded list. The training stages are schematic: the token shading, the rollouts and their verdicts illustrate how OPSD and GRPO use the rubric, not recorded outputs. Click a stage to jump to it.</figcaption>
+    <figcaption><b>Figure 1.</b> One PaperGym instance, row 34 of the released PaperGym-20k, built from arXiv 2503.00034. The question and the reference answer are quoted from the dataset and shortened where marked with an ellipsis; the page, the section layout and the table are drawn for illustration. Click a stage to jump to it.</figcaption>
   </figure>
 
   <p><strong>Split the paper by its structure.</strong> PaperGym starts from the LaTeX source of arXiv papers rather than PDFs. In a map-reduce pass, Qwen3-235B-A22B extracts four stages from every section (research goal, background, research method and experimental design), then merges duplicates into one summary per paper. Concrete numerical results are left out, so the model cannot memorize numbers. The question is written from the goal and background only, and the reference answer from the method and experiments only.</p>
-  <p><strong>Write the rubric from both sides, keep the best ten.</strong> DeepSeek-V4-Flash proposes ten criteria from the question alone and ten from the question together with the reference answer, along two dimensions: methodological innovation and experimental design. The candidates are merged, deduplicated, ranked by importance against the reference answer, and the top ten are kept. Because the reference answer comes from sections the question never saw, the surviving criteria carry content the question cannot reveal. These specialized criteria are joined by a fixed general rubric, adopted from prior work, that checks every plan for completeness, specificity, soundness, efficiency and ethical safety.</p>
+  </section>
+
+<section class="chap" id="rubric">
+  <h2><span class="n">3</span>Writing the rubric</h2>
+  <p>DeepSeek-V4-Flash proposes ten criteria from the question alone and ten from the question together with the reference answer, along two dimensions: methodological innovation and experimental design. The candidates are merged, deduplicated, ranked by importance against the reference answer, and the top ten are kept. Because the reference answer comes from sections the question never saw, the surviving criteria carry content the question cannot reveal. These specialized criteria are joined by a fixed general rubric, adopted from prior work, that checks every plan for completeness, specificity, soundness, efficiency and ethical safety.</p>
+
+    <figure class="fig" id="fig-2">
+    <div class="rb sc" id="rb" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Propose 20<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Merge to 17<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Rank, keep 10<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Add 7 general<i class="sc-prog"></i></button>
+        </div>
+        <span class="rb-count" id="rb-count">0</span>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="rb-main sc-main">
+        <div class="rb-col q"><p class="rb-k">From the question alone</p><div class="rb-list" id="rb-q"></div></div>
+        <div class="rb-col a"><p class="rb-k">From the question and the reference answer</p><div class="rb-list" id="rb-a"></div></div>
+        <div class="rb-gen fx" data-a="18200" data-b="18700"><p class="rb-k">General rubric · the same seven criteria for every instance</p><div class="rb-chips" id="rb-gen"></div></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 2.</b> The rubric of the same instance. All twenty candidates, the seventeen that survive merging and the ten that are kept are quoted from the dataset’s <code>problem_rubrics</code>, <code>solution_rubrics</code>, <code>merged_rubrics</code> and <code>rubrics</code> fields (shortened); which question-only candidate was folded into which answer-grounded one is our reading of the merge. The seven general criteria are the paper’s, applied verbatim to every instance. Click a stage to jump to it.</figcaption>
+  </figure>
+
   <p>Applied to 20,000 papers, this yields <strong>PaperGym-20k</strong>: about half computer science, a quarter physics and a quarter economics. Of the specialized criteria, 63.8% concern the method and 36.2% the experiments. The grading is stable: each of four scoring models gives nearly the same scores across five runs, stronger judges are stricter, and even Qwen3-8B agrees with Kimi K2.6 on almost 80% of binary verdicts.</p>
 
   <h3 id="leak">Criteria that the question gives away</h3>
   <p>To measure leakage, DeepSeek-V4-Flash sees each question with its rubric and marks every criterion that could be inferred from the question alone. In PaperGym-20k that happens for 3.73% of criteria; on the two new benchmarks built the same way, 4.71% and 4.97%. Existing rubric datasets range from 11.90% to 34.10%, three to nine times higher.</p>
 
-  <figure class="fig" id="fig-2">
+  <figure class="fig" id="fig-3">
     <div class="fig-box">
       <div id="p2"></div>
     </div>
-    <figcaption><b>Figure 2.</b> Share of criteria that can be directly inferred from the question alone, judged by DeepSeek-V4-Flash for every criterion of every instance (paper Table 3). Lower is better.</figcaption>
+    <figcaption><b>Figure 3.</b> Share of criteria that can be directly inferred from the question alone, judged by DeepSeek-V4-Flash for every criterion of every instance (paper Table 3). Lower is better.</figcaption>
   </figure>
 </section>
 
 <section class="chap" id="train">
-  <h2><span class="n">3</span>Using the rubric twice</h2>
+  <h2><span class="n">4</span>Using the rubric twice</h2>
   <p>Once a paper is a question with a critic, a policy can be trained on it. PaperGym uses the same rubric in two stages.</p>
   <p><strong>Stage 1: rubric-conditioned self-distillation.</strong> In on-policy self-distillation (OPSD), one model plays two parts. As the student it sees only the question and writes a plan. As the teacher it reads the same partial plan with the rubric added as privileged context, which is withheld at inference. The student is trained to match the teacher token by token, minimizing a Jensen–Shannon divergence along its own rollouts. The rubric describes what a good plan must contain rather than one particular plan, so the teacher keeps many valid continuations open. Conditioning the teacher on the reference answer instead, or on both, works worse.</p>
+
+    <figure class="fig" id="fig-4">
+    <div class="sd sc" id="sd" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Student writes<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Teacher reads with the rubric<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Student moves toward it<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="sd-main sc-main">
+        <div class="sd-left">
+          <div class="sd-who"><span class="role s">Student</span><span>sees the question only</span></div>
+          <div class="sd-who fx" data-a="7600" data-b="8000"><span class="role t">Teacher</span><span>the same model, also given the rubric</span></div>
+          <div class="sd-plan" id="sd-plan"></div>
+          <p class="sd-key"><i class="s"></i>student’s probability of the token it wrote <i class="t"></i>teacher’s, with the rubric in view</p>
+        </div>
+        <div class="sd-rub fx" data-a="7600" data-b="8100">
+          <p class="rb-k">Rubric · privileged, the teacher’s only</p>
+          <ol class="sd-crit" id="sd-crit"></ol>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 4.</b> Stage 1, rubric-conditioned self-distillation, on the same question. One model plays both parts. Highlighted words are where the teacher, reading the rubric, puts much more probability on the student’s own token than the student did; the matching criterion lights up. Training pulls the student toward the teacher along its own rollout (Jensen–Shannon divergence). The plan text and the probabilities are illustrative; the rubric is the instance’s.</figcaption>
+  </figure>
   <p><strong>Stage 2: rubric as reward.</strong> GRPO then samples eight plans per question. A frozen copy of the base model grades each plan criterion by criterion, given the question, the reference answer and the rubric, and returns strict binary verdicts. The reward mixes the share of specialized criteria met and the share of general criteria met,</p>
   <p class="eq"><span class="mi">r = 0.7 · r<sub>spec</sub> + 0.3 · r<sub>gen</sub></span>,</p>
   <p>and each plan’s advantage is its reward standardized within its group. The 4B and 8B models grade themselves; the 1.7B model is graded by the 4B model.</p>
+
+    <figure class="fig" id="fig-5">
+    <div class="gr sc" id="gr" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Sample 8 plans<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Grade every criterion<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Reward and advantage<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="gr-main sc-main">
+        <div class="gr-desk" id="gr-desk"></div>
+        <p class="gr-eq fx" data-a="12200" data-b="12700"><span class="mi">r = 0.7 · r<sub>spec</sub> + 0.3 · r<sub>gen</sub></span>; each plan’s advantage is its reward minus the group mean, divided by the group’s standard deviation.</p>
+      </div>
+    </div>
+    <figcaption><b>Figure 5.</b> Stage 2, GRPO with the rubric as reward. A frozen copy of the base model grades each of eight plans against the ten specialized criteria (squares) and the seven general ones (dots), given the question, the reference answer and the rubric. Plans above the group mean are reinforced, plans below it discouraged. Verdicts are illustrative; the reward and the advantage are computed from them as in the paper.</figcaption>
+  </figure>
   <p><strong>Why this order.</strong> Self-distillation alone improves quickly but then overfits its privileged context and declines. GRPO alone starts from weak, similar rollouts, so its group-relative advantages are mostly noise. Distillation first gives GRPO a broad, rubric-aware starting point. The entropy curves show the pattern: entropy rises during distillation as new knowledge comes in, then falls more sharply during GRPO than when GRPO starts from the base model. Reversing the order loses at every scale.</p>
 </section>
 
 <section class="chap" id="results">
-  <h2><span class="n">4</span>Results</h2>
+  <h2><span class="n">5</span>Results</h2>
   <p>We train Qwen3-1.7B, 4B and 8B on the computer-science part of PaperGym-20k, about 10,000 papers published between 2015 and 2025. Evaluation uses five benchmarks. Two are new and held out, built from papers released after January 2026 in computer science, economics and physics: <strong>PaperGym-Innov</strong> scores the method a plan proposes, and <strong>PaperGym-Design</strong> gives the method and scores the experimental design. Three are external: ResearchQA, ResearchPlanGen-ML and RubricHub Science. DeepSeek-V4-Flash grades every response against the rubric.</p>
 
-  <figure class="fig" id="fig-3">
+  <figure class="fig" id="fig-6">
     <div class="fig-box">
       <div class="ctl-row">
         <div class="seg" id="p3-s" role="group" aria-label="Model size"></div>
@@ -241,13 +257,13 @@
       </div>
       <div id="p3"></div>
     </div>
-    <figcaption><b>Figure 3.</b> Training strategies at each scale (paper Tables 1 and 7). Bars show the average over the five benchmarks; the grid shows each strategy’s change from the untrained model on every benchmark. GRPO→OPSD swaps the two stages with everything else unchanged.</figcaption>
+    <figcaption><b>Figure 6.</b> Training strategies at each scale (paper Tables 1 and 7). Bars show the average over the five benchmarks; the grid shows each strategy’s change from the untrained model on every benchmark. GRPO→OPSD swaps the two stages with everything else unchanged.</figcaption>
   </figure>
 
   <p>The two-stage schedule is best on every benchmark at every scale. Supervised fine-tuning on the reference plans barely helps and even hurts the 8B model (−0.96 on average): imitating one plan narrows the model to a single mode. Distillation alone matches GRPO alone at a fraction of the cost (35.84 against 35.86 at 8B), and together they add 5.56, 5.04 and 4.81 points over the base models. The largest gains are on ResearchQA, where the 1.7B model improves by 10.79 points.</p>
   <p>Against larger models the picture is mixed, and worth stating plainly. The trained Qwen3-8B reaches 73.48 on ResearchQA, above Kimi K2.6 (73.19) and the scientific model S1-VL-RL (72.09), and it clearly beats the specialized models Intern-S1-Mini and Rebicon-Preview on both PaperGym benchmarks. On the five-benchmark average, however, the general-purpose frontier models still lead, from 48.11 to 54.53 against 38.55.</p>
 
-  <figure class="fig" id="fig-4">
+  <figure class="fig" id="fig-7">
     <div class="fig-box">
       <div class="ctl-row">
         <div class="seg" id="p4-b" role="group" aria-label="Benchmark"></div>
@@ -255,14 +271,14 @@
       </div>
       <div id="p4"></div>
     </div>
-    <figcaption><b>Figure 4.</b> The trained Qwen3-8B (OPSD→GRPO) next to its base model, general-purpose models and models trained for scientific tasks, none of which were trained on PaperGym (paper Table 1). DeepSeek-V4-Flash is also the judge for every benchmark.</figcaption>
+    <figcaption><b>Figure 7.</b> The trained Qwen3-8B (OPSD→GRPO) next to its base model, general-purpose models and models trained for scientific tasks, none of which were trained on PaperGym (paper Table 1). DeepSeek-V4-Flash is also the judge for every benchmark.</figcaption>
   </figure>
 
   <h3 id="data">Is it the data?</h3>
   <p>To separate the data from the recipe, three Qwen3-1.7B models were compared on ResearchPlanGen-ML, which none of them trained on: one distilled on PaperGym-20k, one distilled on RubricHub Science with the identical 200-step recipe, and the untrained base. An LLM judge picked the best of the three plans on six criteria. The PaperGym model won 58.1% of the overall comparisons, against 28.2% for the RubricHub model and 13.7% for the base, and it won on every criterion.</p>
   <p>A pairwise comparison also shows what the second stage costs. Against the base model, adding GRPO raised the win rate on novel insight from 63.2% to 80.0% and on goal alignment from 66.0% to 71.1%, but lowered it on scientific soundness (72.0% to 62.1%), execution quality (71.9% to 66.3%) and expected impact (73.5% to 71.6%). Innovation criteria dominate the rubric, and the policy learned to write longer plans that tick more items, a form of reward hacking that the paper reports directly.</p>
 
-  <figure class="fig" id="fig-5">
+  <figure class="fig" id="fig-8">
     <div class="fig-box">
       <div class="ctl-row">
         <div class="seg" id="p5-v" role="group" aria-label="Comparison"></div>
@@ -270,13 +286,13 @@
       </div>
       <div id="p5"></div>
     </div>
-    <figcaption><b>Figure 5.</b> Judge preferences on ResearchPlanGen-ML. <b>Three-way</b>: share of comparisons in which each Qwen3-1.7B model was picked as best (paper Table 2). <b>Pairwise</b>: win, loss and tie rates of a trained model against an opponent, judged by DeepSeek-V4-Flash, Kimi K2.6 and GLM-5.1 (paper Figure 6).</figcaption>
+    <figcaption><b>Figure 8.</b> Judge preferences on ResearchPlanGen-ML. <b>Three-way</b>: share of comparisons in which each Qwen3-1.7B model was picked as best (paper Table 2). <b>Pairwise</b>: win, loss and tie rates of a trained model against an opponent, judged by DeepSeek-V4-Flash, Kimi K2.6 and GLM-5.1 (paper Figure 6).</figcaption>
   </figure>
 
   <h3 id="ablate">What each choice is worth</h3>
   <p>Each design choice was ablated by training Qwen3-1.7B with distillation on the resulting data. Using only question-derived or only answer-grounded criteria both score lower than merging the two, and so does keeping only the innovation dimension. A weaker extraction model costs a little; a weaker rubric writer costs about twice as much, which makes the rubric the bottleneck. For the teacher, the rubric beats the reference answer as privileged context, and adding the answer to the rubric makes things worse. For the reward, a 7 : 3 mix of specialized and general criteria beats 8 : 2 and 6 : 4. Scores also keep rising with data: training Qwen3-4B with GRPO on 0.5k to 15k instances lifts PaperGym-Innov from 16.12 to 19.21 and PaperGym-Design from 13.89 to 16.96.</p>
 
-  <figure class="fig" id="fig-6">
+  <figure class="fig" id="fig-9">
     <div class="fig-box">
       <div class="ctl-row">
         <div class="seg" id="p6-v" role="group" aria-label="Ablation"></div>
@@ -284,7 +300,7 @@
       </div>
       <div id="p6"></div>
     </div>
-    <figcaption><b>Figure 6.</b> Ablations on PaperGym-Innov and PaperGym-Design (paper Tables 4, 5 and 6). <b>Rubric</b> and <b>Teacher context</b>: Qwen3-1.7B after 200 distillation steps. <b>Reward mix</b>: the same model after 100 further GRPO steps with different ratios of specialized to general criteria.</figcaption>
+    <figcaption><b>Figure 9.</b> Ablations on PaperGym-Innov and PaperGym-Design (paper Tables 4, 5 and 6). <b>Rubric</b> and <b>Teacher context</b>: Qwen3-1.7B after 200 distillation steps. <b>Reward mix</b>: the same model after 100 further GRPO steps with different ratios of specialized to general criteria.</figcaption>
   </figure>
 
   <ol class="takeaways">
@@ -342,5 +358,6 @@
 
 <script src="../blog.js?v=20261122b"></script>
 <script src="post.js?v=20261201"></script>
+<script src="scenes.js?v=20261205c"></script>
 </body>
 </html>

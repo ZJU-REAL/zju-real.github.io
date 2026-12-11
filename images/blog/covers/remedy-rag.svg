@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A thick ink line crosses a torn paper card into a dot and branches three ways; two dashed branches stop short at open rings, and one carries on to the far edge">
+  <rect width="600" height="400" fill="#f4f3ee"/>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M150 100 L452 92 L460 310 L144 318 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M150 100 L452 92 L454 140 L148 146 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round">
+    <path class="m" pathLength="1" d="M60 222 L250 210" stroke-width="12"/>
+    <path class="x1" d="M250 210 C300 176 326 146 350 128" stroke-width="8" stroke-dasharray="2 16"/>
+    <path class="x2" d="M250 210 C316 224 360 248 402 262" stroke-width="8" stroke-dasharray="2 16"/>
+    <path class="s" pathLength="1" d="M250 210 C330 200 420 152 545 140" stroke-width="11"/>
+  </g>
+  <circle class="h" opacity="0" cx="250" cy="210" r="30" fill="none" stroke="#141414" stroke-width="3"/>
+  <g fill="#141414">
+    <circle class="d0" cx="60" cy="222" r="14"/>
+    <circle class="d1" cx="250" cy="210" r="16"/>
+    <circle class="r1" cx="350" cy="128" r="12" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="r2" cx="402" cy="262" r="12" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="d2" cx="545" cy="140" r="14"/>
+  </g>
+</svg>

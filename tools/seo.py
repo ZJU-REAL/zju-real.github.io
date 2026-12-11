@@ -35,6 +35,7 @@ PAGES = [('index.html', '', 1.0), ('about.html', 'about.html', .8), ('research.h
          ('blog/ageval/index.html', 'blog/ageval/', .8),
          ('blog/papergym/index.html', 'blog/papergym/', .8),
          ('blog/knowu-memu/index.html', 'blog/knowu-memu/', .8),
+         ('blog/remedy-rag/index.html', 'blog/remedy-rag/', .8),
          ('people.html', 'people.html', .7), ('join.html', 'join.html', .7)]
 
 
@@ -193,7 +194,8 @@ lines = ['# REAL Lab, Zhejiang University', '',
          f'[DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents]({SITE}/blog/drbenchpro/), '
          f'[ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks]({SITE}/blog/ageval/), '
          f'[PaperGym: Turning Papers into Training Environments for Research Planning]({SITE}/blog/papergym/), '
-         f'[Knowing the User: Memory, Preference and Initiative for Personal Phone Agents]({SITE}/blog/knowu-memu/)',
+         f'[Knowing the User: Memory, Preference and Initiative for Personal Phone Agents]({SITE}/blog/knowu-memu/), '
+         f'[Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG]({SITE}/blog/remedy-rag/)',
          f'- [People]({SITE}/people.html) and [Join Us]({SITE}/join.html)',
          f'- Chinese version of the whole site (中文版): {SITE}/zh/', '',
          '## Links', '',

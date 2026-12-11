@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG · REAL Lab Blog</title>
+<meta name="description" content="Remedy-RAG turns past agentic RAG runs into reusable workflows, tests each one against doing nothing under the evidence conditions where it would be used, and deploys only the assignments with a certified positive gain. A frozen Qwen3-8B reaches 50.8 macro F1 with 80.1% less offline compute than the strongest trained baseline.">
+<link rel="canonical" href="https://zjureal.com/blog/remedy-rag/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/remedy-rag/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/remedy-rag/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/remedy-rag/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG">
+<meta property="og:description" content="The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there.">
+<meta property="og:image" content="https://zjureal.com/images/blog/covers/remedy-rag.svg">
+<meta property="og:url" content="https://zjureal.com/blog/remedy-rag/">
+<meta property="article:published_time" content="2026-12-10">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261205b">
+<link rel="stylesheet" href="../blog.css?v=20261122h">
+<link rel="stylesheet" href="post.css?v=20261210">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG", "datePublished": "2026-12-10", "image": "https://zjureal.com/images/blog/covers/remedy-rag.svg", "url": "https://zjureal.com/blog/remedy-rag/", "author": [{"@type": "Person", "name": "Hua Ye"}, {"@type": "Person", "name": "Yuqin Dai"}, {"@type": "Person", "name": "Canran Xiao"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": "https://arxiv.org/abs/2612.11788", "description": "The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there."}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/remedy-rag/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>December 10, 2026</span><span class="dot"></span><span>Agentic RAG · Self-evolving agents</span><span class="dot"></span><span>12 min read</span></p>
+  <h1>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h1>
+  <p class="post-dek">An agentic RAG system leaves behind thousands of runs, and with them a lot of advice on how to repair bad evidence. Reusing that advice everywhere makes some answers worse: the repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs which workflows exist, tests each against doing nothing under the evidence conditions where it would be used, and deploys it only where the gain is certified.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors" data-people="../../people.html" data-pubs="../../publications.html" data-self="Not Every Workflow Helps"><span class="au">Hua Ye</span><sup>1*</sup>, <span class="au">Yuqin Dai</span><sup>2*</sup>, <span class="au">Canran Xiao</span><sup>3</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+      <p class="post-affil"><sup>1</sup>Zhejiang University &nbsp; <sup>2</sup>Tsinghua University &nbsp; <sup>3</sup>Sun Yat-sen University &nbsp;·&nbsp; *Equal contribution &nbsp;†Corresponding author</p>
+    </div>
+    <div class="post-links">
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2612.11788" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Paper</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/Remedy-RAG" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a>
+    </div>
+  </div>
+  <figure class="post-cover"><img src="../../images/blog/covers/remedy-rag-animated.svg" alt="Animated drawing: a thick ink line crosses a torn paper card into a dot and branches three ways; two dashed branches stop short at open rings, and one carries on to the far edge" width="600" height="400"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#intro"><span class="n"></span>Advice from past runs</a></li>
+    <li><a href="#reversal"><span class="n">1</span>The same repair, two outcomes</a></li>
+    <li><a href="#loop"><span class="n">2</span>Why the agent cannot tell</a></li>
+    <li><a href="#credit"><span class="n">3</span>Success is not credit</a></li>
+    <li><a href="#discover"><span class="n">4</span>Discover</a></li>
+    <li><a href="#verify"><span class="n">5</span>Verify</a></li>
+    <li><a href="#assemble"><span class="n">6</span>Assemble</a></li>
+    <li><a href="#results"><span class="n">7</span>Results</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#intro">Advice from past runs</a></li>
+    <li><a href="#reversal">The same repair, two outcomes</a></li>
+    <li><a href="#loop">Why the agent cannot tell</a></li>
+    <li><a href="#credit">Success is not credit</a></li>
+    <li><a href="#discover">Discover</a></li>
+    <li><a href="#verify">Verify</a></li>
+    <li><a href="#assemble">Assemble</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="intro">
+  <p class="lede">Ask a retrieval agent “Who is the father of the director of Red 2?” and its first search comes back half right. The top passage says the film had “Dean Parisot directing”. The next two are about fathers, but of Peter Michael Hamel and of Tom Brooke: they match the words “father” and “director” and describe the wrong people. The passage that answers the question, which says Dean Parisot was born to Ellen James and Aldo Parisot, sits at rank 10 and never reaches the agent.</p>
+  <p>An agent that has seen many questions like this knows the repair: keep the director it already found, and ask the missing question about him. Agentic RAG systems run into such failures every day, and their logs fill up with repairs that worked. Turning those logs into reusable workflows is far cheaper than training a new search policy with reinforcement learning, and it needs no engineer to review cases by hand. It also has a catch. A repair that worked on yesterday’s questions is not a repair that works on every question, and an agent that applies it everywhere can end up worse than one that applies nothing.</p>
+  <p><strong>Remedy-RAG</strong> treats that catch as the central problem. It <em>discovers</em> candidate workflows from past runs, <em>verifies</em> each against no intervention under the evidence conditions where it would be applied, and <em>assembles</em> only the certified assignments into a map. At test time, one retrieval and one lookup decide whether the agent gets a workflow or is left alone.</p>
+</section>
+
+<section class="chap" id="reversal">
+  <h2><span class="n">1</span>The same repair, two outcomes</h2>
+  <p>Take the repair from the Red 2 question, which the paper calls <em>multi-hop completion</em>: decompose the question into hops, retrieve each missing relation from the entity already resolved, verify the chain, then answer. Now give it a question whose first retrieval already contains the answer. The workflow still asks it to look for a hop that is missing, so it invents one, and the extra search brings back a different film with a different director.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="rv sc" id="rv" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>A hop is missing<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>The answer is already there<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>All eight evidence states<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="rv-main sc-main">
+        <div class="rv-lanes">
+          <div class="lane a">
+            <p class="lane-q fx" data-a="200" data-b="600"><b class="qtag">A</b>Who is the father of the director of Red 2?</p>
+            <p class="k fx" data-a="600" data-b="900">First retrieval · top 3</p>
+            <div class="slip fx" data-a="800" data-b="1200"><span class="sl-t">Red 2 <i>0.842</i></span>… with <mark class="ok" data-on="2200">Dean Parisot directing</mark> …</div>
+            <div class="slip fx" data-a="1100" data-b="1500"><span class="sl-t">Peter Hamel <i>0.781</i></span>… <mark class="bad" data-on="2700">father of Peter Michael Hamel</mark> …</div>
+            <div class="slip fx" data-a="1400" data-b="1800"><span class="sl-t">Paul Brooke <i>0.771</i></span>… <mark class="bad" data-on="2900">father of Tom Brooke</mark> …</div>
+            <p class="note fx" data-a="3100" data-b="3500">director found, father missing</p>
+            <p class="wf mh fx" data-a="3700" data-b="4100">Multi-hop completion</p>
+            <ol class="steps">
+              <li class="fx" data-a="4300" data-b="4700"><code>decompose</code> director of Red 2 → Dean Parisot <b class="y">✓</b> · father of Dean Parisot → ?</li>
+              <li class="fx" data-a="5200" data-b="5500"><code>retrieve</code> “<span class="fx-type" data-a="5400" data-b="6400">Who is Dean Parisot’s father?</span>”</li>
+            </ol>
+            <div class="slip new fx" data-a="6600" data-b="7000"><span class="sl-t">Dean Parisot <i>0.847</i></span>… born to Ellen James and <mark class="ok" data-on="7000">Aldo Parisot</mark> …</div>
+            <ol class="steps">
+              <li class="fx" data-a="7400" data-b="7800"><code>verify</code> Red 2 → Dean Parisot → Aldo Parisot</li>
+            </ol>
+            <p class="ans good fx" data-a="8000" data-b="8400">Answer: Aldo Parisot <b>✓</b></p>
+            <p class="ghost fx" data-a="8500" data-b="8900">Without the workflow, the agent searches with the original question again, and passages about other people’s fathers come back.</p>
+          </div>
+          <div class="lane b">
+            <p class="lane-q fx" data-a="9200" data-b="9600"><b class="qtag">B</b>Who directed Red 2?</p>
+            <p class="k fx" data-a="9600" data-b="9900">First retrieval · top 3</p>
+            <div class="slip fx" data-a="9800" data-b="10200"><span class="sl-t">Red 2 <i>0.861</i></span>… with <mark class="ok" data-on="11000">Dean Parisot directing</mark> …</div>
+            <div class="slip fx" data-a="10100" data-b="10500"><span class="sl-t">Dean Parisot <i>0.802</i></span>… American director of Galaxy Quest and Red 2 …</div>
+            <div class="slip fx" data-a="10400" data-b="10800"><span class="sl-t">Red 2 (cast) <i>0.774</i></span>… Bruce Willis, John Malkovich, Helen Mirren …</div>
+            <p class="note fx" data-a="11400" data-b="11800">the answer is already in hand</p>
+            <p class="wf mh fx" data-a="12000" data-b="12400">Multi-hop completion</p>
+            <ol class="steps">
+              <li class="fx" data-a="12600" data-b="13000"><code>decompose</code> director of Red 2 → Dean Parisot <b class="y">✓</b> · a second hop, invented: who directed Red?</li>
+              <li class="fx" data-a="13500" data-b="13800"><code>retrieve</code> “<span class="fx-type" data-a="13700" data-b="14500">director of the film Red</span>”</li>
+            </ol>
+            <div class="slip junk fx" data-a="14800" data-b="15200"><span class="sl-t">Red (2010 film) <i>0.836</i></span>… <mark class="bad" data-on="15200">directed by Robert Schwentke</mark> …</div>
+            <ol class="steps">
+              <li class="fx" data-a="15600" data-b="16000"><code>verify</code> two directors now disagree</li>
+            </ol>
+            <p class="ans badx fx" data-a="16300" data-b="16700">Answer: Robert Schwentke <b>✗</b></p>
+            <p class="ghost fx" data-a="16900" data-b="17300">Without the workflow, the agent answers Dean Parisot from the first passage in one step.</p>
+          </div>
+        </div>
+        <div class="rv-strip fx" data-a="18600" data-b="19100">
+          <p class="k">Multi-hop completion vs. no workflow · paired utility gain in each evidence state</p>
+          <div class="rv-bars" id="rv-bars"></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> One workflow, two questions. Question A, its first three passages and the routed trace follow the paper’s case study (Appendix C.9). Question B and its passages are written for illustration. The bars are the paper’s: the mean paired gain of multi-hop completion over no intervention in each of the eight evidence states the method learns (Section 5), measured on 4,000 questions. Question A falls in R5, where the gain is largest; question B falls in R1, where the workflow does most harm. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The paper calls this <strong>Workflow Reversal</strong>: a fixed workflow’s gain over no intervention changes sign with the evidence state. Multi-hop completion gains +0.272 in utility where coverage is thin and the model is unsure, and loses 0.310 where the evidence already covers the question and the model is confident. The same holds for single operations. Retrieving more helps by +0.186 when a required relation is missing and hurts by 0.147 when the answer is buried under passages about another entity; denoising flips both signs. Averaged over all questions, every one of these repairs looks moderately useful, and the average hides the questions it breaks.</p>
+</section>
+
+<section class="chap" id="loop">
+  <h2><span class="n">2</span>Why the agent cannot tell</h2>
+  <p>If the executor could tell which situation it was in, it could pick the right repair itself. It cannot do this reliably. Its own signals, which are answer confidence, entropy, verbalized confidence, a self-reported sufficiency judgment and a hidden-state probe, predict whether it will be <em>correct</em> fairly well (AUC 0.746). They predict <em>what is wrong with the evidence</em> barely better than chance: 0.601 for telling a missing hop from a noise-dominated retrieval, against 0.861 for three simple measurements of the passages themselves. A larger probe, hidden-state access and Qwen3-32B all narrow this gap without closing it. The model knows when it is in trouble, not why.</p>
+  <p>Given a library of workflows and left to choose, the executor picks retrieval at 67.2% of decision steps whatever the deficiency. When coverage is the problem this is reasonable. When the passages are dominated by noise, each new search brings more of the same noise.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="lp sc" id="lp" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Low coverage<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Noise-dominated<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Why the loop wins<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="lp-main sc-main">
+        <div class="lp-row" id="lp-a">
+          <div class="lp-ev">
+            <p class="lane-q"><b class="qtag">A</b>Who is the father of the director of Red 2?</p>
+            <div class="tray" id="lp-tray-a">
+              <div class="slip sm"><span class="sl-t">Red 2</span>… with Dean Parisot directing …</div>
+              <div class="slip sm"><span class="sl-t">Peter Hamel</span>… father of Peter Michael Hamel …</div>
+              <div class="slip sm"><span class="sl-t">Paul Brooke</span>… father of Tom Brooke …</div>
+            </div>
+          </div>
+          <div class="lp-st">
+            <div class="gz" data-g="snr"><span>Relevance</span><i><b></b></i><em></em></div>
+            <div class="gz" data-g="cov"><span>Coverage</span><i><b></b></i><em></em></div>
+            <div class="gz" data-g="con"><span>Contradiction</span><i><b></b></i><em></em></div>
+            <div class="lp-foot"><span class="coins" aria-label="retrieval budget"><i></i><i></i><i></i></span><span class="badge-r" id="lp-ra">R5</span></div>
+            <p class="lp-say" id="lp-sa"></p>
+          </div>
+        </div>
+        <div class="lp-row" id="lp-b">
+          <div class="lp-ev">
+            <p class="lane-q"><b class="qtag">C</b>Which university does Michael I. Jordan, the machine-learning researcher, teach at?</p>
+            <div class="tray" id="lp-tray-b">
+              <div class="slip sm junk"><span class="sl-t">Michael Jordan</span>… played college basketball at the University of North Carolina …</div>
+              <div class="slip sm junk"><span class="sl-t">Michael Jordan</span>… six NBA championships with the Chicago Bulls …</div>
+              <div class="slip sm keep"><span class="sl-t">Michael I. Jordan</span>… professor at the University of California, Berkeley …</div>
+            </div>
+          </div>
+          <div class="lp-st">
+            <div class="gz" data-g="snr"><span>Relevance</span><i><b></b></i><em></em></div>
+            <div class="gz" data-g="cov"><span>Coverage</span><i><b></b></i><em></em></div>
+            <div class="gz" data-g="con"><span>Contradiction</span><i><b></b></i><em></em></div>
+            <div class="lp-foot"><span class="coins" aria-label="retrieval budget"><i></i><i></i><i></i></span><span class="badge-r" id="lp-rb">R6</span></div>
+            <p class="lp-say" id="lp-sb"></p>
+          </div>
+        </div>
+        <div class="lp-why fx" data-a="16300" data-b="16800">
+          <p class="k">Chance of landing back in the same state after one more retrieval</p>
+          <div class="pbar"><span>Low coverage</span><i><b style="--w:.312"></b><u></u></i><em>31.2%</em><small>expected retrievals to leave: 1.5</small></div>
+          <div class="pbar n"><span>Noise-dominated</span><i><b style="--w:.684"></b><u></u></i><em>68.4%</em><small>expected retrievals to leave: 3.2</small></div>
+          <p class="lp-eq">With three retrievals left, any state that recurs with probability above <b>2/3</b> (the dashed line) is expected to use up the whole budget before it is left.</p>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 2.</b> The Noise Amplification Loop. Question A starts with thin coverage, and one more retrieval fetches the missing relation. Question C starts with the answer present but outranked by passages about a different Michael Jordan; each retrieval adds another passage of the same pattern, so relevance falls, contradiction rises and the state does not change. Questions, passages and gauge levels are illustrative; the direction of each change follows the paper’s mean per-retrieval shifts (coverage +0.213 vs. +0.008, relevance +0.041 vs. −0.079, contradiction +0.011 vs. +0.062). The re-entry rates and the 2/3 threshold are the paper’s. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The paper formalizes this with a two-state Markov model. If each retrieval costs χ and the agent re-enters the same deficient state with probability <span class="mi">p</span>, it expects to spend χ/(1−<span class="mi">p</span>) before leaving, which exceeds a remaining budget <span class="mi">B</span> exactly when <span class="mi">p</span> &gt; 1 − χ/<span class="mi">B</span>. With three retrievals left after the first search, the threshold is 2/3. Noise-dominated states re-enter at 68.4%, just above it; low-coverage states at 31.2%. In the logs, noise-dominated runs re-enter 1.9 times on average, more than the 1.47 the finite-budget model predicts. Repeated retrieval without a diagnosis is a loop that spends the budget and leaves the deficiency in place.</p>
+</section>
+
+<section class="chap" id="credit">
+  <h2><span class="n">3</span>Success is not credit</h2>
+  <p>Systems that keep procedural memory usually decide what to keep by outcome: a workflow that often appears in successful runs is promoted. In retrieval this credits the workflow with the evidence it happened to start from. A workflow used where the passages are already sufficient succeeds nearly every time, and would have succeeded without it.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="cr sc" id="cr" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>An easy state<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>A hard state<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Two rankings<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="cr-main sc-main">
+        <div class="ledger" id="cr-l">
+          <p class="wf lc">Lightweight confirmation</p>
+          <p class="lg-st">in R1: evidence covers the question, model confident</p>
+          <div class="lg-row"><span>with the workflow</span><span class="runs" data-runs="1111" data-t="600"></span></div>
+          <div class="lg-row"><span>no workflow, same start</span><span class="runs" data-runs="1111" data-t="2600"></span></div>
+          <p class="lg-out fx" data-a="4600" data-b="5000">success <b>100%</b> · paired gain <b>+0.010</b></p>
+        </div>
+        <div class="ledger" id="cr-r">
+          <p class="wf mh">Multi-hop completion</p>
+          <p class="lg-st">in R5: thin coverage, model unsure</p>
+          <div class="lg-row"><span>with the workflow</span><span class="runs" data-runs="1110" data-t="7100"></span></div>
+          <div class="lg-row"><span>no workflow, same start</span><span class="runs" data-runs="1000" data-t="9100"></span></div>
+          <p class="lg-out fx" data-a="11100" data-b="11500">success <b>75%</b> · paired gain <b>+0.205</b></p>
+        </div>
+        <div class="cr-rank fx" data-a="13300" data-b="13800">
+          <div class="rk"><p class="k">Ranked by trajectory success</p><ol><li><i class="dot lc"></i>Lightweight confirmation <em>100%</em></li><li><i class="dot mh"></i>Multi-hop completion <em>75%</em></li></ol></div>
+          <div class="rk flip"><p class="k">Ranked by gain over no workflow</p><ol><li><i class="dot mh"></i>Multi-hop completion <em>+0.205</em></li><li><i class="dot lc"></i>Lightweight confirmation <em>+0.010</em></li></ol></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 3.</b> Paired runs separate a workflow’s contribution from its starting point. Each question is run four times with the workflow and four times without it, from the same retrieved passages and with the same budget. The run outcomes are illustrative; the paired gains are the paper’s independent certification estimates for these two region–workflow pairs (Table 11). Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>Across the region–workflow pairs in the discovered library, the Spearman correlation between trajectory success and paired gain is 0.02 (95% interval −0.34 to 0.59). Success correlates instead with how often the region succeeds without any workflow (0.67). An independently hand-designed library of six workflows shows the same split. Ranking by outcome favors workflows that happen to be used on easy questions.</p>
+  <p>Together the three findings set the requirement for reuse. A workflow is not useful or harmful in general; it is useful in some evidence states and harmful in others. The agent cannot reliably tell which state it is in, and outcomes cannot tell which workflow helped. The gain has to be measured directly, against doing nothing, state by state.</p>
+</section>
+
+<section class="chap" id="discover">
+  <h2><span class="n">4</span>Discover: advice from old runs</h2>
+  <p>Discover turns raw traces into candidate workflows. The same frozen Qwen3-8B that serves as the executor reads each run of the bare protocol, successful or failed, together with the reference answer and evaluation feedback, and writes one reusable recommendation. Everything specific to the question is removed: entities, answers, retrieved facts, dataset names and evidence scores. The recommendations are embedded with a frozen encoder and clustered, and each cluster is synthesized into one workflow.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="ds sc" id="ds" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Read a run<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Strip the specifics<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Cluster<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Write five workflows<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="ds-main sc-main">
+        <div class="ds-top">
+          <div class="trace">
+            <p class="k">Past run · bare protocol</p>
+            <p class="tr-q">Who is the father of the director of Red 2?</p>
+            <ol class="tr-steps">
+              <li class="fx" data-a="500" data-b="800"><code>retrieve</code> top 3: Red 2 · Peter Hamel · Paul Brooke</li>
+              <li class="fx" data-a="1300" data-b="1600"><code>retrieve</code> “father of the director of Red 2”</li>
+              <li class="fx" data-a="2100" data-b="2400"><code>retrieve</code> “Red 2 director father”</li>
+              <li class="fx" data-a="2900" data-b="3200"><code>answer</code> Peter Hamel</li>
+            </ol>
+            <p class="tr-out fx" data-a="3700" data-b="4100"><span class="badx">✗ F1 0.00</span> reference: Aldo Parisot</p>
+          </div>
+          <div class="rec fx" data-a="6200" data-b="6600">
+            <p class="k">Recommendation · written by the executor model</p>
+            <p class="rec-t"><span class="fx-type" data-a="6600" data-b="8600">Once the first hop resolves an entity, retrieve the next relation for</span> <s class="strike" data-on="9000"><span class="fx" data-a="8600" data-b="8800">Dean Parisot</span></s> <span class="repl fx" data-a="9300" data-b="9700">that entity</span> <span class="fx-type" data-a="8800" data-b="9300">instead of</span> <span class="fx-type" data-a="9700" data-b="10300">repeating the full question.</span></p>
+            <p class="rec-rm fx" data-a="9500" data-b="9900">removed: entities · answers · retrieved facts · dataset names · evidence scores</p>
+          </div>
+        </div>
+        <div class="ds-bot" id="ds-bot"></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 4.</b> From traces to a workflow library. The failed run and the recommendations are illustrative; the five workflows, their permitted actions and their guidance are the paper’s (Table 5, shortened). Each workflow exposes only its selected operations from the eight-operation registry and suggests how to use them; the executor still chooses the order and when to stop. Labels such as “query repair” were added afterwards for reading and play no part in routing. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The library is deliberately small (five workflows from 2,000 discovery questions), and each workflow is advice rather than a script. A workflow narrows the operations available and says when each is worth using; the bare protocol, by contrast, offers all eight with default instructions. That bare protocol is also the control for everything that follows. Discover proposes where a workflow might be useful, but that proposal is not trusted: deciding where it is actually deployed is the job of Verify.</p>
+</section>
+
+<section class="chap" id="verify">
+  <h2><span class="n">5</span>Verify: test against doing nothing</h2>
+  <h3>Reading the evidence</h3>
+  <p>Verify first needs a description of the evidence that does not depend on the answer. After the first top-3 retrieval, four probes summarize the state. <strong>Relevance</strong> is a signal-to-noise ratio of the retrieval scores, calibrated to a percentile. <strong>Coverage</strong> estimates whether the passages support an answer without unsupported assumptions. <strong>Contradiction</strong> scores the most relevant pair of passages that make incompatible claims. <strong>Confidence</strong> measures how sure the executor is with no passages at all. Coverage and contradiction come from a small DeBERTa-v3 encoder distilled from the executor’s own yes/no judgments; none of the probes uses reference answers.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="pr sc" id="pr" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Retrieve once<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Four probes<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Walk the tree<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="pr-main sc-main">
+        <div class="pr-top">
+          <div class="pr-ev">
+            <p class="lane-q"><b class="qtag">A</b>Who is the father of the director of Red 2?</p>
+            <div class="slip sm fx" data-a="300" data-b="700"><span class="sl-t">1 · Red 2 <i>0.842</i></span>… with Dean Parisot directing …</div>
+            <div class="slip sm fx" data-a="600" data-b="1000"><span class="sl-t">2 · Peter Hamel <i>0.781</i></span>… father of Peter Michael Hamel …</div>
+            <div class="slip sm fx" data-a="900" data-b="1300"><span class="sl-t">3 · Paul Brooke <i>0.771</i></span>… father of Tom Brooke …</div>
+            <div class="slip sm miss fx" data-a="1800" data-b="2300"><span class="sl-t">10 · Dean Parisot <i>0.726</i></span>… born to Ellen James and Aldo Parisot … <em>not retrieved</em></div>
+          </div>
+          <div class="pr-g">
+            <div class="pg fx" data-a="4700" data-b="5000"><span class="pg-n">Relevance</span><span class="pg-v" data-v="0.60" data-t="4800"></span><i><b data-v="0.60" data-t="4800"></b></i><small>percentile of the retrieval signal-to-noise ratio</small></div>
+            <div class="pg fx" data-a="5900" data-b="6200"><span class="pg-n">Coverage</span><span class="pg-v" data-v="0.27" data-t="6000"></span><i><b data-v="0.27" data-t="6000"></b></i><small>do the passages support an answer?</small></div>
+            <div class="pg fx" data-a="7100" data-b="7400"><span class="pg-n">Contradiction</span><span class="pg-v" data-v="0.09" data-t="7200"></span><i><b data-v="0.09" data-t="7200"></b></i><small>do two relevant passages disagree?</small></div>
+            <div class="pg fx" data-a="8300" data-b="8600"><span class="pg-n">Confidence</span><span class="pg-v" data-v="0.33" data-t="8400"></span><i><b data-v="0.33" data-t="8400"></b></i><small>closed-book: would the model answer without them?</small></div>
+          </div>
+        </div>
+        <div class="tree fx" id="tree" data-a="10100" data-b="10500">
+          <svg class="tree-e" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true" id="tree-e"></svg>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 5.</b> The probe for question A and the learned policy tree. Passages, scores, probe values and the route to R5 are the paper’s (Appendix C.9); thresholds are the frozen splits of Table 6. Each leaf is an evidence state; the descriptions under the leaves paraphrase its conditions. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <h3>Measuring gain in pairs</h3>
+  <p>To measure a workflow’s gain, Verify runs it against no intervention from the same starting point: the same question, the same initial passages, the same retriever, operations, decoding settings and budget. The only difference is that one arm gets the workflow’s guidance and operations, and the other gets the bare instructions and the full registry. Each run is scored by utility <span class="mi">U</span> = F1 − λ·cost, so a workflow that reaches the same answer with more searching is not counted as a win.</p>
+  <p>On 4,000 tree-growing questions, each question is assigned one workflow at random and run four times in each arm. A shallow policy tree (depth three, at least 120 questions per leaf) then splits the four probe scores so that each leaf’s best workflow gains as much as possible. Each leaf provisionally picks its highest-gain workflow. The provisional choices are then frozen and tested on 2,000 different questions, under a bound that holds for all eight leaves at once.</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="vf sc" id="vf" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Paired gains<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Pick per state<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Certify on new questions<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="vf-main sc-main">
+        <p class="vf-pair fx" data-a="200" data-b="600"><span class="arm w">workflow arm</span> and <span class="arm n">no-workflow arm</span> start from the same question, the same three passages and the same budget</p>
+        <div class="vf-grid" id="vf-grid"></div>
+        <div class="vf-cert fx" id="vf-cert" data-a="10600" data-b="11000"></div>
+        <p class="vf-eq fx" data-a="11000" data-b="11400">lower bound = estimate − 2.49 × standard error, simultaneous 95% over the eight leaves; a leaf is deployed only if its bound is above zero</p>
+      </div>
+    </div>
+    <figcaption><b>Figure 6.</b> Verification, all numbers from the paper. Stage 1: paired utility gain of each of the five candidates over no intervention in each evidence state, on the 4,000 growing questions (Figure 8 of the paper). Stage 2: each state provisionally takes its largest positive gain. Stage 3: the frozen choices are re-estimated on 2,000 disjoint certification questions (Table 11); the dot is the estimate and the bar extends down to the simultaneous lower bound. R1 and R4 fall below zero and return no intervention. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>Six of the eight leaves are certified, with lower bounds from 0.077 to 0.163. The two that fail are instructive. In R1 the evidence already covers the question and the model is confident; lightweight confirmation gains +0.010, within noise. In R4 coverage is thin but the model is confident; query repair has a positive estimate (+0.045) but its bound is −0.022, and on held-out questions it turns out to lose 0.079. A separate 95% bound for each leaf would have admitted R4. The simultaneous bound, which accounts for testing eight choices at once, keeps it out.</p>
+</section>
+
+<section class="chap" id="assemble">
+  <h2><span class="n">6</span>Assemble: one probe, one lookup</h2>
+  <p>Assemble stores the certified assignments in a workflow map that lives outside the executor. Nothing about the executor changes. For a new question the system retrieves once, computes the four probes, looks up the leaf, and either attaches that leaf’s workflow or leaves the agent with the bare protocol. The choice stays fixed until the run ends.</p>
+
+  <figure class="fig" id="fig-7">
+    <div class="mp sc" id="mp" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>One question<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Many questions<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Stronger executors<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="mp-main sc-main">
+        <div class="mp-left">
+          <div class="ticket" id="mp-tk">
+            <p class="k">Incoming question</p>
+            <p class="tk-q" id="mp-q"></p>
+            <div class="tk-probe" id="mp-pb"></div>
+            <p class="tk-go" id="mp-go"></p>
+          </div>
+          <div class="mp-run fx" data-a="3900" data-b="4300" data-x="6200">
+            <p class="wf mh">Multi-hop completion</p>
+            <p class="mp-ops"><code>decompose</code><code>retrieve</code><code>verify</code><code>answer</code><code>abstain</code></p>
+            <p class="mp-g">Decompose at most three unresolved hops; retrieve each missing relation conditioned on its verified bridge entity; answer from the completed chain or abstain at the first unrecoverable hop.</p>
+          </div>
+          <div class="mp-ex" id="mp-ex">
+            <p class="k">Share of questions by what the map returns</p>
+            <div id="mp-exb"></div>
+            <p class="mp-exn">The same 8B-built map, with no target-side rediscovery, reverification or tuning; only the confidence probe is recomputed for each executor.</p>
+          </div>
+        </div>
+        <div class="mp-map" id="mp-map"></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 7.</b> The deployed map. Question A’s probe and route are the paper’s; the other questions and their probe values are illustrative, chosen to land in each state by the thresholds of Table 6. The share of test questions in each state (NQ, HotpotQA and 2WikiMultiHopQA) and the shares for the three executors are the paper’s (Tables 6 and 36). Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>About a quarter of questions (24.3%) get no workflow at all. That is part of the method, not a gap in coverage: these are the states where no candidate cleared the bound. When the same map is reused with stronger executors, the share grows, because their closed-book confidence is higher (0.41 for Qwen3-8B, 0.53 for Qwen3-32B, 0.60 for GPT-5.4) and more questions fall into states that are confident enough to be left alone. The evidence-gated share stays at 47.5%, since the passages and their probes do not change.</p>
+  <p>The map can also serve as a training environment. Training the executor with GRPO under the fixed map, where all rollouts of a question share its evidence and assigned workflow, raises workflow adherence from 91.4% to 96.8% and the share of evidence-dependent stops from 79.6% to 87.1%. The paired gains used to build the map are never used as rewards.</p>
+</section>
+
+<section class="chap" id="results">
+  <h2><span class="n">7</span>Results</h2>
+  <p>All methods share the Qwen3-8B backbone, action space, retriever, top-3 evidence, decoding and budgets. With the executor frozen, Remedy-RAG reaches <strong>50.8 macro F1</strong> over NQ, HotpotQA, 2WikiMultiHopQA, TriviaQA and MuSiQue, 10.9 points above the bare protocol and above the strongest trained baseline, CW-GRPO (49.7). It gets there with 27.8 GPU-hours of offline adaptation instead of 139.8 (80.1% less) and 8,000 labeled questions instead of 25,600. The seed-averaged gain over CW-GRPO is +1.56 F1 (95% interval 0.73 to 2.41). Three independently rebuilt pipelines reach 50.8, 51.5 and 51.0. Training the executor under the map raises the score to 53.3.</p>
+
+  <figure class="fig" id="fig-8">
+    <div class="fig-box rs">
+      <div class="ctl-row">
+        <div class="seg" id="rs-v" role="group" aria-label="View">
+          <button type="button" data-v="0" aria-pressed="true">Accuracy and compute</button>
+          <button type="button" data-v="1" aria-pressed="false">Who picks the workflow</button>
+          <button type="button" data-v="2" aria-pressed="false">Other executors</button>
+        </div>
+      </div>
+      <div id="rs"></div>
+    </div>
+    <figcaption><b>Figure 8.</b> <b>Accuracy and compute</b>: macro F1 over five general-domain benchmarks against one-time adaptation cost, all with Qwen3-8B (paper Tables 1 and 10); filled points are ours. <b>Who picks the workflow</b>: mean F1 on NQ, HotpotQA and 2WikiMultiHopQA when the same candidates are admitted by different rules (paper Table 2). <b>Other executors</b>: the map built with Qwen3-8B, reused on larger executors without any target-side construction, against each executor’s bare protocol (paper Table 35).</figcaption>
+  </figure>
+
+  <p>The ablations show where the gain comes from. Deploying the single best workflow everywhere reaches 0.470 F1. Admitting that same workflow only in the evidence states where it helps raises this to 0.503, the largest single step. Picking a workflow per state adds more (0.512 with point estimates), and certification, which turns R1 and R4 back to no intervention, gives 0.528. Rules that choose without the evidence state stay below: reuse by question similarity 0.478, by past success 0.470, and letting the executor choose 0.496. Refitting the map without the coverage probe or without the relevance probe costs the most utility (1.78 and 1.32 points).</p>
+  <p>The map also travels. On OTT-QA (tables) and MedHop (biomedicine), neither used in construction, the trained variant beats CW-GRPO by 5.3 and 4.1 F1. Reused unchanged on Qwen3-32B and GPT-5.4, the map improves each over its bare protocol by 6.2 and 5.3 F1 while cutting cost by 29.3% and 34.9%. Recertifying only the admission step on 2,000 GPT-5.4 questions raises its macro F1 from 60.1 to 61.2; rebuilding everything with 8,000 questions gives 61.8. In practice, the workflows and the tree can be reused as they are, and the certificates should be redone when the executor or the domain changes.</p>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@article{ye2026remedyrag,
+  title   = {Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG},
+  author  = {Ye, Hua and Dai, Yuqin and Xiao, Canran and Xiao, Jun and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2612.11788},
+  year    = {2026}
+}</pre></div>
+  <p style="margin-top:22px;font-size:14.5px">Prompts, the workflow schema, tree and certification settings, cost accounting, and the full set of controls are in the <a class="tx" href="https://arxiv.org/abs/2612.11788" target="_blank" rel="noopener">paper</a>. Code: <a class="tx" href="https://github.com/ZJU-REAL/Remedy-RAG" target="_blank" rel="noopener">ZJU-REAL/Remedy-RAG</a>.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261210"></script>
+</body>
+</html>

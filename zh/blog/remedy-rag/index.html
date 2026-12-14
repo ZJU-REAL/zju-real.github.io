@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261205b" rel="stylesheet"/>
 <link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
-<link href="../../../blog/remedy-rag/post.css?v=20261210" rel="stylesheet"/>
+<link href="../../../blog/remedy-rag/post.css?v=20261212" rel="stylesheet"/>
 
 </head>
 <body id="top">
@@ -58,10 +58,7 @@
 <p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="Not Every Workflow Helps"><span class="au">Hua Ye</span><sup>1*</sup>, <span class="au">Yuqin Dai</span><sup>2*</sup>, <span class="au">Canran Xiao</span><sup>3</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
 <p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>清华大学 <sup>3</sup>中山大学 · *共同第一作者 †通讯作者</p>
 </div>
-<div class="post-links">
-<a class="pill-btn solid" href="https://arxiv.org/abs/2612.11788" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>Paper</a>
-<a class="pill-btn" href="https://github.com/ZJU-REAL/Remedy-RAG" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>Code</a>
-</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2612.11788" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/Remedy-RAG" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a></div>
 </div>
 <figure class="post-cover"><img alt="动画插图：一条粗墨线穿过一张撕开的纸片，到达一个圆点后分成三支；两支虚线在空心圆环处停下，只有一支继续延伸到远端" height="400" src="../../../images/blog/covers/remedy-rag-animated.svg" width="600"/></figure>
 </header>
@@ -70,13 +67,15 @@
 <p class="toc-title">目录</p>
 <ol>
 <li><a href="#intro"><span class="n"></span>来自过往运行的经验</a></li>
-<li><a href="#reversal"><span class="n">1</span>同一个修复，两种结果</a></li>
-<li><a href="#loop"><span class="n">2</span>为什么智能体自己分辨不出</a></li>
-<li><a href="#credit"><span class="n">3</span>成功不等于贡献</a></li>
-<li><a href="#discover"><span class="n">4</span>发现</a></li>
-<li><a href="#verify"><span class="n">5</span>验证</a></li>
-<li><a href="#assemble"><span class="n">6</span>组装</a></li>
-<li><a href="#results"><span class="n">7</span>实验结果</a></li>
+<li><a href="#phenomena"><span class="n">1</span>复用工作流时会出什么问题</a></li>
+<li class="sub"><a href="#reversal">工作流反转</a></li>
+<li class="sub"><a href="#loop">噪声放大循环</a></li>
+<li class="sub"><a href="#credit">成功错配</a></li>
+<li class="sub"><a href="#principles">设计准则</a></li>
+<li><a href="#discover"><span class="n">2</span>发现</a></li>
+<li><a href="#verify"><span class="n">3</span>验证</a></li>
+<li><a href="#assemble"><span class="n">4</span>组装</a></li>
+<li><a href="#results"><span class="n">5</span>实验结果</a></li>
 <li><a href="#cite"><span class="n"></span>引用</a></li>
 </ol>
 </nav>
@@ -85,9 +84,7 @@
 <summary>目录</summary>
 <ol>
 <li><a href="#intro">来自过往运行的经验</a></li>
-<li><a href="#reversal">同一个修复，两种结果</a></li>
-<li><a href="#loop">为什么智能体自己分辨不出</a></li>
-<li><a href="#credit">成功不等于贡献</a></li>
+<li><a href="#phenomena">复用工作流时会出什么问题</a></li>
 <li><a href="#discover">发现</a></li>
 <li><a href="#verify">验证</a></li>
 <li><a href="#assemble">组装</a></li>
@@ -100,8 +97,10 @@
 <p>见过许多类似问题的智能体知道该怎么修：保留已经找到的导演，再针对他去问缺失的那个问题。智能体 RAG 系统每天都会遇到这类失败，日志里积累了大量奏效的修复。把这些日志变成可复用的工作流，比用强化学习训练新的检索策略便宜得多，也不需要工程师逐个案例人工审查。但这里有个问题：对昨天的问题有效的修复，并不对每个问题都有效；处处套用它的智能体，最后可能比什么都不用的智能体还差。</p>
 <p><strong>Remedy-RAG</strong> 把这个问题当作核心。它从过去的运行中<em>发现</em>候选工作流，在每个工作流将被使用的证据条件下<em>验证</em>它是否优于不干预，并只把经过认证的分配<em>组装</em>成一张映射表。测试时，一次检索加一次查表，决定智能体是得到一个工作流，还是保持原样。</p>
 </section>
-<section class="chap" id="reversal">
-<h2><span class="n">1</span>同一个修复，两种结果</h2>
+<section class="chap" id="phenomena">
+<h2><span class="n">1</span>复用工作流时会出什么问题</h2>
+<p>在提出方法之前，论文先审视了工作流复用本身。所有比较都是配对的：同一个问题和同一次初始检索被分成两次运行，使用相同的执行器、检索器、预算和解码种子，一次带工作流，一次不带。审视得到三种现象，每一种都排除了一种常见的“何时复用工作流”的判断方式。</p>
+<h3 id="reversal"><span class="n">1.1</span>工作流反转：同一个修复，两种结果</h3>
 <p>以 Red 2 问题中的修复为例，论文称之为<em>多跳补全</em>（multi-hop completion）：把问题分解成若干跳，从已解析的实体出发检索每个缺失的关系，验证推理链，然后作答。现在换一个问题，它的第一次检索已经包含答案。工作流仍然要求它寻找缺失的一跳，于是它凭空造出一跳，多出来的检索带回了另一部电影和另一位导演。</p>
 <figure class="fig" id="fig-1">
 <div class="rv sc" data-phase="0" id="rv">
@@ -160,12 +159,10 @@
 </div>
 </div>
 </div>
-<figcaption><b>图 1.</b> 同一个工作流，两个问题。问题 A、它的前三个段落以及路由后的轨迹来自论文的案例研究（附录 C.9）。问题 B 及其段落为示意而编写。柱状图来自论文：多跳补全相对不干预、在方法学到的八个证据状态中的平均配对增益（第 5 节），在 4,000 个问题上测得。问题 A 落在 R5，增益最大；问题 B 落在 R1，该工作流在这里危害最大。点击阶段可直接跳转。</figcaption>
+<figcaption><b>图 1.</b> 同一个工作流，两个问题。问题 A、它的前三个段落以及路由后的轨迹来自论文的案例研究（附录 C.9）。问题 B 及其段落为示意而编写。柱状图来自论文：多跳补全相对不干预、在方法学到的八个证据状态中的平均配对增益（第 3 节），在 4,000 个问题上测得。问题 A 落在 R5，增益最大；问题 B 落在 R1，该工作流在这里危害最大。点击阶段可直接跳转。</figcaption>
 </figure>
 <p>论文把这种现象称为<strong>工作流反转</strong>（Workflow Reversal）：固定工作流相对不干预的增益，会随证据状态改变符号。在覆盖不足、模型没把握的状态下，多跳补全带来 +0.272 的效用增益；在证据已覆盖问题、模型有把握的状态下，它反而损失 0.310。单个操作也是如此：缺少必要关系时，多检索一次带来 +0.186；答案被关于其他实体的段落淹没时，它造成 0.147 的损失；去噪则在两处都正好反号。对所有问题取平均，这些修复看起来都还算有用，而平均值掩盖了被它们弄坏的那些问题。</p>
-</section>
-<section class="chap" id="loop">
-<h2><span class="n">2</span>为什么智能体自己分辨不出</h2>
+<h3 id="loop"><span class="n">1.2</span>噪声放大循环：智能体分辨不出问题出在哪里</h3>
 <p>如果执行器能判断自己处于哪种情况，它就能自己选对修复方法。但它做不到这一点。它自身的信号，包括答案置信度、熵、口头置信度、自报的证据充分性判断以及隐藏状态探针，能较好地预测自己是否会<em>答对</em>（AUC 0.746）；但预测<em>证据出了什么问题</em>时，几乎不比随机好：区分缺失一跳和噪声主导的检索，AUC 只有 0.601，而直接测量段落本身的三个简单指标能达到 0.861。更大的探针、访问隐藏状态以及换用 Qwen3-32B，都只能缩小而无法消除这一差距。模型知道自己遇到了麻烦，却不知道原因。</p>
 <p>给它一个工作流库并让它自己选，执行器在 67.2% 的决策步骤中选择检索，与证据缺陷的类型无关。覆盖不足时这是合理的；段落被噪声主导时，每次新检索只会带回更多同样的噪声。</p>
 <figure class="fig" id="fig-2">
@@ -224,9 +221,7 @@
 <figcaption><b>图 2.</b> 噪声放大循环（Noise Amplification Loop）。问题 A 起始时覆盖不足，再检索一次就取回了缺失的关系。问题 C 起始时答案已在段落中，但被关于另一个 Michael Jordan 的段落压在下面；每次检索都会再加入一篇同样模式的段落，于是相关性下降、冲突上升，状态始终不变。问题、段落和仪表读数均为示意；每项变化的方向依据论文中每次检索的平均变化（覆盖度 +0.213 vs. +0.008，相关性 +0.041 vs. −0.079，冲突度 +0.011 vs. +0.062）。重入率和 2/3 阈值来自论文。点击阶段可直接跳转。</figcaption>
 </figure>
 <p>论文用一个两状态马尔可夫模型刻画了这一点。如果每次检索的代价是 χ，智能体以概率 <span class="mi">p</span> 重新进入同一个有缺陷的状态，那么它在离开之前预计要花费 χ/(1−<span class="mi">p</span>)；当且仅当 <span class="mi">p</span> &gt; 1 − χ/<span class="mi">B</span> 时，这一代价超过剩余预算 <span class="mi">B</span>。第一次检索之后还剩三次检索，阈值即为 2/3。噪声主导状态的重入率为 68.4%，刚好高于阈值；覆盖不足状态为 31.2%。在日志中，噪声主导的运行平均重入 1.9 次，多于有限预算模型预测的 1.47 次。不先诊断就反复检索，只会陷入一个耗尽预算、缺陷却依然存在的循环。</p>
-</section>
-<section class="chap" id="credit">
-<h2><span class="n">3</span>成功不等于贡献</h2>
+<h3 id="credit"><span class="n">1.3</span>成功错配：成功不等于贡献</h3>
 <p>保留程序性记忆的系统，通常按结果决定保留什么：经常出现在成功运行中的工作流会被提升。在检索中，这等于把起始证据的功劳记在了工作流头上。在段落本已充分的地方使用的工作流几乎每次都成功，而没有它也一样会成功。</p>
 <figure class="fig" id="fig-3">
 <div class="cr sc" data-phase="0" id="cr">
@@ -262,10 +257,18 @@
 <figcaption><b>图 3.</b> 配对运行把工作流的贡献与它的起点区分开。每个问题从相同的检索段落出发、在相同预算下，使用工作流运行四次、不使用工作流运行四次。各次运行的结果为示意；配对增益是论文对这两个区域–工作流组合的独立认证估计（表 11）。点击阶段可直接跳转。</figcaption>
 </figure>
 <p>在发现得到的工作流库中，各区域–工作流组合的轨迹成功率与配对增益之间的 Spearman 相关系数为 0.02（95% 区间 −0.34 到 0.59）。成功率反而与该区域不用任何工作流时的成功率相关（0.67）。一个独立人工设计的六工作流库也表现出同样的分离。按结果排序，会偏向那些恰好被用在简单问题上的工作流。</p>
-<p>三项发现合在一起，确立了复用的要求。工作流并不存在笼统的有用或有害：它在某些证据状态下有用，在另一些状态下有害。智能体无法可靠地判断自己处于哪个状态，结果也无法说明是哪个工作流起了作用。增益必须逐个状态、对照不干预直接测量。</p>
-</section>
+<h3 id="principles">设计准则</h3>
+<p>每种现象都排除了一条捷径，也各自留下一条复用准则。</p>
+<div class="finding principles">
+<ol>
+<li><b>以证据为条件，而不是看平均值。</b>工作流是否有帮助，取决于第一次检索返回了什么；因此复用的单位是“某个证据状态下的工作流”，而不是工作流本身。<span class="src">工作流反转</span></li>
+<li><b>从段落本身诊断，而不是依赖执行器。</b>执行器的置信度只能说明出了问题，却说不清是什么问题；应直接测量段落的相关性、覆盖度和冲突度，不要把再检索一次当作默认的修复。<span class="src">噪声放大循环</span></li>
+<li><b>按相对不干预的增益为工作流记功。</b>让同一个问题从同一份证据出发，带与不带工作流各运行一次；只有当这一增益在未参与挑选的问题上依然为正时，才部署它。<span class="src">成功错配</span></li>
+</ol>
+</div>
+<p>Remedy-RAG 依次落实这三条准则：发现阶段从过去的运行中提出候选工作流，验证阶段逐个状态将其与不干预对照测量，并在新问题上认证结果，组装阶段只部署经过认证的部分。</p></section>
 <section class="chap" id="discover">
-<h2><span class="n">4</span>发现：从旧运行中提炼经验</h2>
+<h2><span class="n">2</span>发现：从旧运行中提炼经验</h2>
 <p>发现阶段把原始轨迹转化为候选工作流。同一个冻结的 Qwen3-8B（也就是执行器本身）阅读基础协议下的每次运行，无论成功还是失败，连同参考答案和评测反馈，写出一条可复用的建议。所有与具体问题相关的内容都被移除：实体、答案、检索到的事实、数据集名称和证据分数。这些建议经冻结的编码器嵌入后聚类，每个簇再合成为一个工作流。</p>
 <figure class="fig" id="fig-4">
 <div class="ds sc" data-phase="0" id="ds">
@@ -305,8 +308,8 @@
 <p>工作流库刻意保持很小（2,000 个发现问题得到五个工作流），每个工作流都是建议而非脚本。工作流收窄可用的操作，并说明每个操作何时值得使用；相比之下，基础协议用默认指令开放全部八个操作。这个基础协议也是后续所有比较的对照组。发现阶段提出工作流可能在哪里有用，但这一提议并不被直接信任：决定它实际部署在哪里，是验证阶段的工作。</p>
 </section>
 <section class="chap" id="verify">
-<h2><span class="n">5</span>验证：与不干预对照</h2>
-<h3>读取证据</h3>
+<h2><span class="n">3</span>验证：与不干预对照</h2>
+<h3><span class="n">3.1</span>读取证据</h3>
 <p>验证首先需要一种不依赖答案的证据描述。在第一次 top-3 检索之后，四个探针概括当前状态。<strong>相关性</strong>是检索分数的信噪比，校准为百分位。<strong>覆盖度</strong>估计这些段落能否在不依赖无据假设的情况下支持一个答案。<strong>冲突度</strong>对最相关的一对作出互斥陈述的段落打分。<strong>置信度</strong>衡量执行器在完全不看段落时有多大把握。覆盖度和冲突度来自一个小型 DeBERTa-v3 编码器，它从执行器自身的是/否判断蒸馏而来；所有探针都不使用参考答案。</p>
 <figure class="fig" id="fig-5">
 <div class="pr sc" data-phase="0" id="pr">
@@ -341,7 +344,7 @@
 </div>
 <figcaption><b>图 5.</b> 问题 A 的探针与学到的策略树。段落、分数、探针值以及通往 R5 的路径来自论文（附录 C.9）；阈值是表 6 中冻结的划分。每个叶子是一个证据状态；叶子下方的描述是对其条件的转述。点击阶段可直接跳转。</figcaption>
 </figure>
-<h3>成对测量增益</h3>
+<h3><span class="n">3.2</span>成对测量增益</h3>
 <p>为测量一个工作流的增益，验证阶段让它从相同起点与不干预对照运行：相同的问题、相同的初始段落、相同的检索器、操作、解码设置和预算。唯一的区别是，一组得到工作流的指导和操作，另一组得到基础指令和完整注册表。每次运行按效用 <span class="mi">U</span> = F1 − λ·cost 打分，因此多检索几次才得到同样答案的工作流不算赢。</p>
 <p>在 4,000 个建树问题上，每个问题随机分配一个工作流，两组各运行四次。随后一棵浅层策略树（深度三、每个叶子至少 120 个问题）在四个探针分数上做划分，使每个叶子中最佳工作流的增益尽可能大。每个叶子暂定选择增益最高的工作流。这些暂定选择随后被冻结，并在另外 2,000 个问题上检验，所用的界对全部八个叶子同时成立。</p>
 <figure class="fig" id="fig-6">
@@ -366,7 +369,7 @@
 <p>八个叶子中有六个通过认证，下界在 0.077 到 0.163 之间。未通过的两个很能说明问题。在 R1，证据已覆盖问题且模型有把握；轻量确认的增益为 +0.010，在噪声范围之内。在 R4，覆盖不足但模型有把握；查询修复的估计值为正（+0.045），但下界为 −0.022，而在留出问题上它实际损失 0.079。如果对每个叶子单独使用 95% 界，R4 会被接纳；同时下界考虑到一次检验了八个选择，把它挡在了外面。</p>
 </section>
 <section class="chap" id="assemble">
-<h2><span class="n">6</span>组装：一次探测，一次查表</h2>
+<h2><span class="n">4</span>组装：一次探测，一次查表</h2>
 <p>组装阶段把经过认证的分配存入一张位于执行器之外的工作流映射表，执行器本身没有任何改变。对于新问题，系统检索一次，计算四个探针，查到对应叶子，然后要么附上该叶子的工作流，要么让智能体保持基础协议。这一选择在整个运行结束前保持不变。</p>
 <figure class="fig" id="fig-7">
 <div class="mp sc" data-phase="0" id="mp">
@@ -406,7 +409,7 @@
 <p>映射表还可以用作训练环境。在固定映射下用 GRPO 训练执行器（同一问题的所有 rollout 共享其证据和所分配的工作流），工作流遵循率从 91.4% 提高到 96.8%，依据证据停止的比例从 79.6% 提高到 87.1%。构建映射时使用的配对增益从不作为奖励。</p>
 </section>
 <section class="chap" id="results">
-<h2><span class="n">7</span>实验结果</h2>
+<h2><span class="n">5</span>实验结果</h2>
 <p>所有方法共享 Qwen3-8B 骨干模型、动作空间、检索器、top-3 证据、解码设置和预算。在执行器冻结的情况下，Remedy-RAG 在 NQ、HotpotQA、2WikiMultiHopQA、TriviaQA 和 MuSiQue 上达到 <strong>50.8 宏平均 F1</strong>，比基础协议高 10.9 分，也高于最强的训练基线 CW-GRPO（49.7）。它只用了 27.8 GPU 小时的离线适配，而不是 139.8（少 80.1%），并且只用 8,000 个标注问题，而不是 25,600 个。相对 CW-GRPO 的多种子平均增益为 +1.56 F1（95% 区间 0.73 到 2.41）。三条独立重建的流水线分别达到 50.8、51.5 和 51.0。在映射表下训练执行器后，分数提升到 53.3。</p>
 <figure class="fig" id="fig-8">
 <div class="fig-box rs">

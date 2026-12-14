@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
 <link rel="stylesheet" href="../../styles.css?v=20261205b">
 <link rel="stylesheet" href="../blog.css?v=20261122h">
-<link rel="stylesheet" href="post.css?v=20261210">
+<link rel="stylesheet" href="post.css?v=20261212">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG", "datePublished": "2026-12-10", "image": "https://zjureal.com/images/blog/covers/remedy-rag.svg", "url": "https://zjureal.com/blog/remedy-rag/", "author": [{"@type": "Person", "name": "Hua Ye"}, {"@type": "Person", "name": "Yuqin Dai"}, {"@type": "Person", "name": "Canran Xiao"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": "https://arxiv.org/abs/2612.11788", "description": "The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there."}</script>
 </head>
 <body id="top">
@@ -73,13 +73,15 @@
   <p class="toc-title">Contents</p>
   <ol>
     <li><a href="#intro"><span class="n"></span>Advice from past runs</a></li>
-    <li><a href="#reversal"><span class="n">1</span>The same repair, two outcomes</a></li>
-    <li><a href="#loop"><span class="n">2</span>Why the agent cannot tell</a></li>
-    <li><a href="#credit"><span class="n">3</span>Success is not credit</a></li>
-    <li><a href="#discover"><span class="n">4</span>Discover</a></li>
-    <li><a href="#verify"><span class="n">5</span>Verify</a></li>
-    <li><a href="#assemble"><span class="n">6</span>Assemble</a></li>
-    <li><a href="#results"><span class="n">7</span>Results</a></li>
+    <li><a href="#phenomena"><span class="n">1</span>Where workflow reuse goes wrong</a></li>
+    <li class="sub"><a href="#reversal">Workflow Reversal</a></li>
+    <li class="sub"><a href="#loop">Noise Amplification Loop</a></li>
+    <li class="sub"><a href="#credit">Success Mismatch</a></li>
+    <li class="sub"><a href="#principles">Design principles</a></li>
+    <li><a href="#discover"><span class="n">2</span>Discover</a></li>
+    <li><a href="#verify"><span class="n">3</span>Verify</a></li>
+    <li><a href="#assemble"><span class="n">4</span>Assemble</a></li>
+    <li><a href="#results"><span class="n">5</span>Results</a></li>
     <li><a href="#cite"><span class="n"></span>Citation</a></li>
   </ol>
 </nav>
@@ -89,9 +91,7 @@
   <summary>Contents</summary>
   <ol>
     <li><a href="#intro">Advice from past runs</a></li>
-    <li><a href="#reversal">The same repair, two outcomes</a></li>
-    <li><a href="#loop">Why the agent cannot tell</a></li>
-    <li><a href="#credit">Success is not credit</a></li>
+    <li><a href="#phenomena">Where workflow reuse goes wrong</a></li>
     <li><a href="#discover">Discover</a></li>
     <li><a href="#verify">Verify</a></li>
     <li><a href="#assemble">Assemble</a></li>
@@ -106,8 +106,11 @@
   <p><strong>Remedy-RAG</strong> treats that catch as the central problem. It <em>discovers</em> candidate workflows from past runs, <em>verifies</em> each against no intervention under the evidence conditions where it would be applied, and <em>assembles</em> only the certified assignments into a map. At test time, one retrieval and one lookup decide whether the agent gets a workflow or is left alone.</p>
 </section>
 
-<section class="chap" id="reversal">
-  <h2><span class="n">1</span>The same repair, two outcomes</h2>
+<section class="chap" id="phenomena">
+  <h2><span class="n">1</span>Where workflow reuse goes wrong</h2>
+  <p>Before proposing anything, the paper audits workflow reuse itself. Every comparison is a paired one: the same question and the same first retrieval are branched into two runs with the same executor, retriever, budget and decoding seeds, one with the workflow and one without. Three phenomena come out of this audit, and each one rules out a common way of deciding when to reuse a workflow.</p>
+
+  <h3 id="reversal"><span class="n">1.1</span>Workflow Reversal: the same repair, two outcomes</h3>
   <p>Take the repair from the Red 2 question, which the paper calls <em>multi-hop completion</em>: decompose the question into hops, retrieve each missing relation from the entity already resolved, verify the chain, then answer. Now give it a question whose first retrieval already contains the answer. The workflow still asks it to look for a hop that is missing, so it invents one, and the extra search brings back a different film with a different director.</p>
 
   <figure class="fig" id="fig-1">
@@ -167,14 +170,12 @@
         </div>
       </div>
     </div>
-    <figcaption><b>Figure 1.</b> One workflow, two questions. Question A, its first three passages and the routed trace follow the paper’s case study (Appendix C.9). Question B and its passages are written for illustration. The bars are the paper’s: the mean paired gain of multi-hop completion over no intervention in each of the eight evidence states the method learns (Section 5), measured on 4,000 questions. Question A falls in R5, where the gain is largest; question B falls in R1, where the workflow does most harm. Click a stage to jump to it.</figcaption>
+    <figcaption><b>Figure 1.</b> One workflow, two questions. Question A, its first three passages and the routed trace follow the paper’s case study (Appendix C.9). Question B and its passages are written for illustration. The bars are the paper’s: the mean paired gain of multi-hop completion over no intervention in each of the eight evidence states the method learns (Section 3), measured on 4,000 questions. Question A falls in R5, where the gain is largest; question B falls in R1, where the workflow does most harm. Click a stage to jump to it.</figcaption>
   </figure>
 
   <p>The paper calls this <strong>Workflow Reversal</strong>: a fixed workflow’s gain over no intervention changes sign with the evidence state. Multi-hop completion gains +0.272 in utility where coverage is thin and the model is unsure, and loses 0.310 where the evidence already covers the question and the model is confident. The same holds for single operations. Retrieving more helps by +0.186 when a required relation is missing and hurts by 0.147 when the answer is buried under passages about another entity; denoising flips both signs. Averaged over all questions, every one of these repairs looks moderately useful, and the average hides the questions it breaks.</p>
-</section>
 
-<section class="chap" id="loop">
-  <h2><span class="n">2</span>Why the agent cannot tell</h2>
+  <h3 id="loop"><span class="n">1.2</span>Noise Amplification Loop: the agent cannot tell what is wrong</h3>
   <p>If the executor could tell which situation it was in, it could pick the right repair itself. It cannot do this reliably. Its own signals, which are answer confidence, entropy, verbalized confidence, a self-reported sufficiency judgment and a hidden-state probe, predict whether it will be <em>correct</em> fairly well (AUC 0.746). They predict <em>what is wrong with the evidence</em> barely better than chance: 0.601 for telling a missing hop from a noise-dominated retrieval, against 0.861 for three simple measurements of the passages themselves. A larger probe, hidden-state access and Qwen3-32B all narrow this gap without closing it. The model knows when it is in trouble, not why.</p>
   <p>Given a library of workflows and left to choose, the executor picks retrieval at 67.2% of decision steps whatever the deficiency. When coverage is the problem this is reasonable. When the passages are dominated by noise, each new search brings more of the same noise.</p>
 
@@ -235,10 +236,8 @@
   </figure>
 
   <p>The paper formalizes this with a two-state Markov model. If each retrieval costs χ and the agent re-enters the same deficient state with probability <span class="mi">p</span>, it expects to spend χ/(1−<span class="mi">p</span>) before leaving, which exceeds a remaining budget <span class="mi">B</span> exactly when <span class="mi">p</span> &gt; 1 − χ/<span class="mi">B</span>. With three retrievals left after the first search, the threshold is 2/3. Noise-dominated states re-enter at 68.4%, just above it; low-coverage states at 31.2%. In the logs, noise-dominated runs re-enter 1.9 times on average, more than the 1.47 the finite-budget model predicts. Repeated retrieval without a diagnosis is a loop that spends the budget and leaves the deficiency in place.</p>
-</section>
 
-<section class="chap" id="credit">
-  <h2><span class="n">3</span>Success is not credit</h2>
+  <h3 id="credit"><span class="n">1.3</span>Success Mismatch: success is not credit</h3>
   <p>Systems that keep procedural memory usually decide what to keep by outcome: a workflow that often appears in successful runs is promoted. In retrieval this credits the workflow with the evidence it happened to start from. A workflow used where the passages are already sufficient succeeds nearly every time, and would have succeeded without it.</p>
 
   <figure class="fig" id="fig-3">
@@ -276,11 +275,19 @@
   </figure>
 
   <p>Across the region–workflow pairs in the discovered library, the Spearman correlation between trajectory success and paired gain is 0.02 (95% interval −0.34 to 0.59). Success correlates instead with how often the region succeeds without any workflow (0.67). An independently hand-designed library of six workflows shows the same split. Ranking by outcome favors workflows that happen to be used on easy questions.</p>
-  <p>Together the three findings set the requirement for reuse. A workflow is not useful or harmful in general; it is useful in some evidence states and harmful in others. The agent cannot reliably tell which state it is in, and outcomes cannot tell which workflow helped. The gain has to be measured directly, against doing nothing, state by state.</p>
-</section>
+  <h3 id="principles">Design principles</h3>
+  <p>Each phenomenon rules out one shortcut, and each leaves behind a rule for reuse.</p>
+  <div class="finding principles">
+    <ol>
+      <li><b>Condition on the evidence, not on the average.</b> Whether a workflow helps depends on what the first retrieval returned, so the unit of reuse is a workflow in an evidence state, not a workflow on its own. <span class="src">Workflow Reversal</span></li>
+      <li><b>Diagnose from the passages, not from the executor.</b> The executor’s confidence says that something is wrong but not what; measure the relevance, coverage and contradiction of the passages directly, and do not let another search be the default repair. <span class="src">Noise Amplification Loop</span></li>
+      <li><b>Credit a workflow by its gain over doing nothing.</b> Run the same question from the same evidence with and without the workflow, and deploy it only where that gain stays positive on questions that were not used to choose it. <span class="src">Success Mismatch</span></li>
+    </ol>
+  </div>
+  <p>Remedy-RAG follows these rules in order. Discover proposes candidate workflows from past runs, Verify measures each one against no intervention state by state and certifies the result on fresh questions, and Assemble deploys only what was certified.</p></section>
 
 <section class="chap" id="discover">
-  <h2><span class="n">4</span>Discover: advice from old runs</h2>
+  <h2><span class="n">2</span>Discover: advice from old runs</h2>
   <p>Discover turns raw traces into candidate workflows. The same frozen Qwen3-8B that serves as the executor reads each run of the bare protocol, successful or failed, together with the reference answer and evaluation feedback, and writes one reusable recommendation. Everything specific to the question is removed: entities, answers, retrieved facts, dataset names and evidence scores. The recommendations are embedded with a frozen encoder and clustered, and each cluster is synthesized into one workflow.</p>
 
   <figure class="fig" id="fig-4">
@@ -323,8 +330,8 @@
 </section>
 
 <section class="chap" id="verify">
-  <h2><span class="n">5</span>Verify: test against doing nothing</h2>
-  <h3>Reading the evidence</h3>
+  <h2><span class="n">3</span>Verify: test against doing nothing</h2>
+  <h3><span class="n">3.1</span>Reading the evidence</h3>
   <p>Verify first needs a description of the evidence that does not depend on the answer. After the first top-3 retrieval, four probes summarize the state. <strong>Relevance</strong> is a signal-to-noise ratio of the retrieval scores, calibrated to a percentile. <strong>Coverage</strong> estimates whether the passages support an answer without unsupported assumptions. <strong>Contradiction</strong> scores the most relevant pair of passages that make incompatible claims. <strong>Confidence</strong> measures how sure the executor is with no passages at all. Coverage and contradiction come from a small DeBERTa-v3 encoder distilled from the executor’s own yes/no judgments; none of the probes uses reference answers.</p>
 
   <figure class="fig" id="fig-5">
@@ -361,7 +368,7 @@
     <figcaption><b>Figure 5.</b> The probe for question A and the learned policy tree. Passages, scores, probe values and the route to R5 are the paper’s (Appendix C.9); thresholds are the frozen splits of Table 6. Each leaf is an evidence state; the descriptions under the leaves paraphrase its conditions. Click a stage to jump to it.</figcaption>
   </figure>
 
-  <h3>Measuring gain in pairs</h3>
+  <h3><span class="n">3.2</span>Measuring gain in pairs</h3>
   <p>To measure a workflow’s gain, Verify runs it against no intervention from the same starting point: the same question, the same initial passages, the same retriever, operations, decoding settings and budget. The only difference is that one arm gets the workflow’s guidance and operations, and the other gets the bare instructions and the full registry. Each run is scored by utility <span class="mi">U</span> = F1 − λ·cost, so a workflow that reaches the same answer with more searching is not counted as a win.</p>
   <p>On 4,000 tree-growing questions, each question is assigned one workflow at random and run four times in each arm. A shallow policy tree (depth three, at least 120 questions per leaf) then splits the four probe scores so that each leaf’s best workflow gains as much as possible. Each leaf provisionally picks its highest-gain workflow. The provisional choices are then frozen and tested on 2,000 different questions, under a bound that holds for all eight leaves at once.</p>
 
@@ -389,7 +396,7 @@
 </section>
 
 <section class="chap" id="assemble">
-  <h2><span class="n">6</span>Assemble: one probe, one lookup</h2>
+  <h2><span class="n">4</span>Assemble: one probe, one lookup</h2>
   <p>Assemble stores the certified assignments in a workflow map that lives outside the executor. Nothing about the executor changes. For a new question the system retrieves once, computes the four probes, looks up the leaf, and either attaches that leaf’s workflow or leaves the agent with the bare protocol. The choice stays fixed until the run ends.</p>
 
   <figure class="fig" id="fig-7">
@@ -432,7 +439,7 @@
 </section>
 
 <section class="chap" id="results">
-  <h2><span class="n">7</span>Results</h2>
+  <h2><span class="n">5</span>Results</h2>
   <p>All methods share the Qwen3-8B backbone, action space, retriever, top-3 evidence, decoding and budgets. With the executor frozen, Remedy-RAG reaches <strong>50.8 macro F1</strong> over NQ, HotpotQA, 2WikiMultiHopQA, TriviaQA and MuSiQue, 10.9 points above the bare protocol and above the strongest trained baseline, CW-GRPO (49.7). It gets there with 27.8 GPU-hours of offline adaptation instead of 139.8 (80.1% less) and 8,000 labeled questions instead of 25,600. The seed-averaged gain over CW-GRPO is +1.56 F1 (95% interval 0.73 to 2.41). Three independently rebuilt pipelines reach 50.8, 51.5 and 51.0. Training the executor under the map raises the score to 53.3.</p>
 
   <figure class="fig" id="fig-8">

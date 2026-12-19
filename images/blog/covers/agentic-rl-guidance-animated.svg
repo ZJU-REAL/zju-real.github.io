@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Animated: a thick ink line runs across a torn paper card toward a dot at the far edge; three small dots light up along the way, and a short dashed segment joins the line at its start">
+  <style>
+    .x { opacity: 0; animation: x 10s ease infinite; }
+    @keyframes x { 0%, 3% { opacity: 0; } 9%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d0 { opacity: 0; animation: d0 10s ease infinite; }
+    @keyframes d0 { 0%, 1% { opacity: 0; } 4%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .m { stroke-dasharray: 1; stroke-dashoffset: 1; animation: m 10s cubic-bezier(.4,.1,.3,1) infinite; }
+    @keyframes m { 0%, 10% { stroke-dashoffset: 1; } 62%, 90% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 1; } }
+    .p1, .p2, .p3 { opacity: 0; animation: p 10s ease infinite; }
+    @keyframes p { 0%, 8% { opacity: 0; } 12%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .q1 { opacity: 0; animation: q1 10s ease infinite; } @keyframes q1 { 0%, 24% { opacity: 0; } 27%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .q2 { opacity: 0; animation: q2 10s ease infinite; } @keyframes q2 { 0%, 38% { opacity: 0; } 41%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .q3 { opacity: 0; animation: q3 10s ease infinite; } @keyframes q3 { 0%, 52% { opacity: 0; } 55%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .h { opacity: 0; }
+    .h1 { animation: h1 10s ease-out infinite; } @keyframes h1 { 0%, 25% { opacity: 0; } 28% { opacity: .5; } 40%, 100% { opacity: 0; } }
+    .h2 { animation: h2 10s ease-out infinite; } @keyframes h2 { 0%, 39% { opacity: 0; } 42% { opacity: .5; } 54%, 100% { opacity: 0; } }
+    .h3 { animation: h3 10s ease-out infinite; } @keyframes h3 { 0%, 53% { opacity: 0; } 56% { opacity: .5; } 68%, 100% { opacity: 0; } }
+    .d2 { opacity: 0; animation: d2 10s ease infinite; }
+    @keyframes d2 { 0%, 61% { opacity: 0; } 65%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .m { animation: none; stroke-dashoffset: 0; }
+      .x, .d0, .p1, .p2, .p3, .q1, .q2, .q3, .d2 { animation: none; opacity: 1; }
+      .h1, .h2, .h3 { animation: none; opacity: 0; }
+    }
+  </style>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M146 96 L456 90 L462 314 L140 320 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M146 96 L456 90 L458 140 L144 146 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round">
+    <path class="x" d="M58 262 L150 244" stroke-width="9" stroke-dasharray="3 15"/>
+    <path class="m" pathLength="1" d="M150 244 C210 232 236 214 270 204 C310 192 336 200 372 178 C408 156 470 150 548 138" stroke-width="12"/>
+  </g>
+  <circle class="h h1" cx="234" cy="219" r="24" fill="none" stroke="#141414" stroke-width="3"/>
+  <circle class="h h2" cx="330" cy="194" r="24" fill="none" stroke="#141414" stroke-width="3"/>
+  <circle class="h h3" cx="430" cy="154" r="24" fill="none" stroke="#141414" stroke-width="3"/>
+  <g fill="#141414">
+    <circle class="d0" cx="58" cy="262" r="13"/>
+    <circle class="p1" cx="234" cy="219" r="11" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="p2" cx="330" cy="194" r="11" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="p3" cx="430" cy="154" r="11" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="q1" cx="234" cy="219" r="6"/>
+    <circle class="q2" cx="330" cy="194" r="6"/>
+    <circle class="q3" cx="430" cy="154" r="6"/>
+    <circle class="d2" cx="548" cy="138" r="15"/>
+  </g>
+</svg>

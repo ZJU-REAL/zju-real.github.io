@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes · REAL Lab Blog</title>
+<meta name="description" content="Agent skills are usually Markdown files written in advance and pasted into the prompt unchanged. Skill0 trains skills into the weights and then removes them, SkillRise trains the agent to write skills for the next task, ViSkill turns skills into images for agents that see, and EvoSkill-GUI repairs skill files at deployment without training.">
+<link rel="canonical" href="https://zjureal.com/blog/agent-skills/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/agent-skills/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/agent-skills/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/agent-skills/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes">
+<meta property="og:description" content="Four papers on agent skills, each changing one default of the skill file: Skill0 (into the weights), SkillRise (written by the agent for the next task), ViSkill (drawn as images) and EvoSkill-GUI (repaired at deployment).">
+<meta property="og:image" content="https://zjureal.com/images/blog/agent-skills-banner.jpg">
+<meta property="og:url" content="https://zjureal.com/blog/agent-skills/">
+<meta property="article:published_time" content="2026-10-08">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
+<link rel="stylesheet" href="post.css?v=20261220">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes", "datePublished": "2026-10-08", "image": "https://zjureal.com/images/blog/agent-skills-banner.jpg", "url": "https://zjureal.com/blog/agent-skills/", "author": [{"@type": "Person", "name": "Zhengxi Lu"}, {"@type": "Person", "name": "Zhiyuan Yao"}, {"@type": "Person", "name": "Hongxing Li"}, {"@type": "Person", "name": "Bofan Chen"}, {"@type": "Person", "name": "Boxuan Zhang"}, {"@type": "Person", "name": "Jinyang Wu"}, {"@type": "Person", "name": "Yuxin Chen"}, {"@type": "Person", "name": "Dingming Li"}, {"@type": "Person", "name": "Yixin Li"}, {"@type": "Person", "name": "Fei Tang"}, {"@type": "Person", "name": "Chengcheng Han"}, {"@type": "Person", "name": "Zishan Xu"}, {"@type": "Person", "name": "Yueqing Sun"}, {"@type": "Person", "name": "Yifu Guo"}, {"@type": "Person", "name": "Yuquan Lu"}, {"@type": "Person", "name": "Zhengzhou Cai"}, {"@type": "Person", "name": "Kangning Zhang"}, {"@type": "Person", "name": "Zhuowen Han"}, {"@type": "Person", "name": "Zi-Han Wang"}, {"@type": "Person", "name": "Ziang Ye"}, {"@type": "Person", "name": "Yong Du"}, {"@type": "Person", "name": "Tongbo Chen"}, {"@type": "Person", "name": "Qi Gu"}, {"@type": "Person", "name": "Xunliang Cai"}, {"@type": "Person", "name": "Weiwen Liu"}, {"@type": "Person", "name": "Wenqi Zhang"}, {"@type": "Person", "name": "Weiming Lu"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yueting Zhuang"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": ["https://arxiv.org/abs/2604.02268", "https://arxiv.org/abs/2607.26784", "https://arxiv.org/abs/2610.12403", "https://arxiv.org/abs/2609.17653"], "description": "Four papers on agent skills, each changing one default of the skill file: where it lives, who writes it, what it looks like and when it changes."}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/agent-skills/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>October 8, 2026</span><span class="dot"></span><span>Self-evolving agents</span><span class="dot"></span><span>16 min read</span></p>
+  <h1>Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes</h1>
+  <p class="post-dek">An agent skill is usually a Markdown file: written in advance, retrieved by matching its text, and pasted into the prompt unchanged for as long as the agent runs. Four of our papers each change one of these defaults. Skill0 trains with skills in the prompt and removes them, so they end up in the weights. SkillRise trains the agent to write its own skill for the next task. ViSkill draws skills as images for agents that see. EvoSkill-GUI lets a deployed GUI agent repair the one file of a skill that failed, without any training.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors" data-people="../../people.html" data-pubs="../../publications.html" data-self="Rethinking the Agent Skill"><span class="au">Zhengxi Lu</span><sup>1,2</sup>, <span class="au">Zhiyuan Yao</span><sup>1,2</sup>, <span class="au">Hongxing Li</span><sup>1</sup>, <span class="au">Bofan Chen</span><sup>1*</sup>, <span class="au">Boxuan Zhang</span><sup>1,6*</sup>, <span class="au">Jinyang Wu</span><sup>3</sup>, <span class="au">Yuxin Chen</span><sup>4</sup>, <span class="au">Dingming Li</span><sup>1</sup>, <span class="au">Yixin Li</span><sup>1</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Chengcheng Han</span><sup>2</sup>, <span class="au">Zishan Xu</span><sup>5</sup>, <span class="au">Yueqing Sun</span><sup>2</sup>, <span class="au">Yifu Guo</span>, <span class="au">Yuquan Lu</span><sup>2</sup>, <span class="au">Zhengzhou Cai</span><sup>2</sup>, <span class="au">Kangning Zhang</span><sup>5</sup>, <span class="au">Zhuowen Han</span><sup>2</sup>, <span class="au">Zi-Han Wang</span><sup>2</sup>, <span class="au">Ziang Ye</span><sup>2</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Tongbo Chen</span><sup>1</sup>, <span class="au">Qi Gu</span><sup>2†</sup>, <span class="au">Xunliang Cai</span><sup>2</sup>, <span class="au">Weiwen Liu</span><sup>5</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+      <p class="post-affil"><sup>1</sup>Zhejiang University &nbsp; <sup>2</sup>Meituan &nbsp; <sup>3</sup>Tsinghua University &nbsp; <sup>4</sup>National University of Singapore &nbsp; <sup>5</sup>Shanghai Jiao Tong University &nbsp; <sup>6</sup>UESTC &nbsp;·&nbsp; First authors: Zhengxi Lu (Skill0), Zhiyuan Yao (SkillRise), Hongxing Li (ViSkill), Bofan Chen and Boxuan Zhang (EvoSkill-GUI, *equal contribution) &nbsp;†Corresponding author</p>
+    </div>
+    <div class="post-links">
+      <a class="pill-btn solid" href="https://aclanthology.org/2026.findings-emnlp.215/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Skill0</a>
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2607.26784" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>SkillRise</a>
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2610.12403" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>ViSkill</a>
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2609.17653" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>EvoSkill-GUI</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/SkillZero" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Skill0 code</a>
+      <a class="pill-btn" href="https://github.com/Within-yao/SkillRise" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>SkillRise code</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/ViSkill" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>ViSkill code</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/EvoSkill-GUI" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>EvoSkill-GUI code</a>
+      <a class="pill-btn" href="https://zju-real.github.io/EvoSkill-GUI/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>EvoSkill-GUI page</a>
+    </div>
+  </div>
+  <figure class="post-banner"><img src="../../images/blog/agent-skills-banner.jpg" style="aspect-ratio:1800/495" alt="Watercolour scene along one workbench: a skill note dissolving into a robot, a robot writing its own note for the next task, a camera-eyed robot holding a picture card of a box-pushing puzzle, and a robot beside a phone patching one page of a skill booklet" width="1800" height="495"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#intro"><span class="n"></span>One skill file</a></li>
+    <li><a href="#lives"><span class="n">1</span>Where it lives</a></li>
+    <li><a href="#writes"><span class="n">2</span>Who writes it</a></li>
+    <li><a href="#looks"><span class="n">3</span>What it looks like</a></li>
+    <li><a href="#changes"><span class="n">4</span>When it changes</a></li>
+    <li><a href="#answers"><span class="n"></span>Four answers</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#intro">One skill file</a></li>
+    <li><a href="#lives">Where it lives</a></li>
+    <li><a href="#writes">Who writes it</a></li>
+    <li><a href="#looks">What it looks like</a></li>
+    <li><a href="#changes">When it changes</a></li>
+    <li><a href="#answers">Four answers</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="intro">
+  <p class="lede">Here is one skill from the library our ALFWorld agents train with, the file <code>heat.md</code>: <em>“Open Then Heat: upon reaching the microwave with the target in hand, always open the door, place the object inside, and execute the heat action before leaving.”</em> In today’s agent frameworks a skill like this is a Markdown file. Someone writes it in advance, a retriever matches it to the task by its text, and it is pasted into the prompt, unchanged, at every step the agent takes.</p>
+  <p>The four papers in this post write the agent the same way, as a policy that acts on its history and a skill, <span class="mi">π</span>(<span class="mi">a</span> | <span class="mi">h</span>, <span class="mi">S</span>). They keep that form and ask four questions about <span class="mi">S</span>. <strong>Where should it live?</strong> Skill0 keeps it in the prompt only while training and removes it by the end, so the agent runs with the skill in its weights. <strong>Who writes it?</strong> SkillRise trains the policy to write its own skill document, one task at a time, and grades each version by how the next tasks go. <strong>What should it look like?</strong> ViSkill makes it a picture, for agents that see their environment. <strong>When can it change?</strong> EvoSkill-GUI turns it into a folder of files that a deployed GUI agent edits after each failure, with its weights frozen.</p>
+  <p>Read in this order, the papers move from inside an RL training run out to deployment, and from text games to Sokoban boards, a robot arm and real phone and desktop apps. Each paper takes on the default that breaks first in its own setting.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="ov sc" id="ov" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Where it lives<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Who writes it<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>What it looks like<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>When it changes<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="ov-main sc-main">
+        <div class="ov-stage" id="ov-stage">
+          <div class="ov-pol">
+            <p class="k">Policy <span class="mi">π</span><sub>θ</sub></p>
+            <div class="ov-chip"><div class="ov-w" id="ov-w"></div><span class="ov-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>
+            <p class="ov-ps" id="ov-ps"></p>
+          </div>
+          <div class="ov-ctx">
+            <div class="ov-f ov-f1 fx" data-a="0" data-b="300" data-x="8700">
+              <p class="k">Skill in the prompt · Skill0</p>
+              <div class="ov-files" id="ov-files"><span class="ov-fc" data-g="1">general.md</span><span class="ov-fc" data-g="1">pick_and_place.md</span><span class="ov-fc" data-g="2">look_at_obj_in_light.md</span><span class="ov-fc" data-g="2">clean.md</span><span class="ov-fc" data-g="1">cool.md</span></div>
+              <div class="ov-card ov-md" id="ov-md" data-g="2"><p class="ov-fn">skills/ALFWorld/heat.md</p><p class="ov-tx"><code class="q"><b>Open Then Heat:</b> Upon reaching the microwave with the target in hand, always open the door, place the object inside, and execute the heat action before leaving.</code></p></div>
+              <p class="ov-bud">Skill files in the prompt: <span class="ov-bn"><b class="fx" data-a="0" data-b="200" data-x="2900">6</b><b class="fx" data-a="3300" data-b="3500" data-x="5900">3</b><b class="fx" data-a="6300" data-b="6500" data-x="8700">0</b></span></p>
+            </div>
+            <div class="ov-f ov-f2 fx" data-a="9000" data-b="9300" data-x="17700">
+              <p class="k">Skill written by the policy · SkillRise</p>
+              <div class="ov-seq">
+                <span class="ov-t" data-on="9000"><b>Task 1</b><code class="q">put two spraybottle in cabinet</code><em class="no fx" data-a="10200" data-b="10500">✗</em></span>
+                <span class="ov-t" data-on="14200"><b>Task 2</b><code class="q">put two peppershaker in cabinet</code><em class="ok fx" data-a="16000" data-b="16300">✓</em></span>
+              </div>
+              <div class="ov-card ov-doc" id="ov-doc"><p class="ov-fn">skill document · <span class="ov-vs"><span class="ov-v fx" data-a="9000" data-b="9200" data-x="10800">empty</span><span class="ov-v fx" data-a="11000" data-b="11200">v1</span></span></p><p class="ov-tx dim"><code class="q">(1)–(5) Go to the target object, take it, go to the receptacle, open it if closed, move the object in.</code></p><p class="ov-tx add"><code class="q"><span class="fx-type" data-a="11400" data-b="13600">(6) If multiple instances of the target object are present, repeat steps 1–5 for each instance.</span></code></p></div>
+            </div>
+            <div class="ov-f ov-f3 fx" data-a="18000" data-b="18300" data-x="26700">
+              <p class="k">Skill as a picture · ViSkill</p>
+              <div class="ov-flip" id="ov-flip">
+                <div class="ov-card ov-txt"><p class="ov-fn">text-centric skill</p><p class="ov-tx"><code class="q"><b>Description:</b> Player above box; target down-right behind a central wall.</code></p><p class="ov-tx"><code class="q"><b>Strategy:</b> Push down, move around left, then push right.</code></p></div>
+                <div class="ov-card ov-img"><p class="ov-fn">visual skill card</p><div class="ov-frames" id="ov-frames"></div><p class="ov-tx sm">Annotated trajectory + rendered strategy, in one image</p></div>
+              </div>
+            </div>
+            <div class="ov-f ov-f4 fx" data-a="27000" data-b="27300" data-x="35800">
+              <p class="k">Skill as an editable folder · EvoSkill-GUI</p>
+              <div class="ov-card ov-pkg">
+                <p class="ov-fn">skill_package/ · Mattermost: reply in thread</p>
+                <ul class="ov-tree">
+                  <li>meta_info.json</li>
+                  <li>docs/plan.md</li>
+                  <li class="ed" data-on="31800"><code class="q">docs/backup.md</code><span class="ov-add fx" data-a="31800" data-b="32200">+ Alternate controls for Reply / 3-dot menu</span></li>
+                  <li class="ed" data-on="30600"><code class="q">docs/recover.md</code><span class="ov-add fx" data-a="30600" data-b="31000">+ If no ‘Replying to…’ indicator, abort and retry</span></li>
+                  <li>a11y_utils/</li>
+                  <li class="ed" data-on="33000"><code class="q">failure_examples/</code><span class="ov-add fx" data-a="33000" data-b="33400">+ Records “posted standalone message” case</span></li>
+                </ul>
+              </div>
+              <p class="ov-run"><span class="r1 fx" data-a="27600" data-b="27900">Rollout ✗ posted a standalone message</span><span class="r2 fx" data-a="29200" data-b="29500">Same model, isolated critic: which step failed and why</span><span class="r3 fx" data-a="34000" data-b="34300">Rollout ✓ reply is threaded</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="ov-track" id="ov-track">
+          <i class="ov-line"></i><i class="ov-mark" id="ov-mark"></i>
+          <span class="ov-st" data-on="0"><b>Skill0</b>ALFWorld · Search-QA</span>
+          <span class="ov-st" data-on="9000"><b>SkillRise</b>ALFWorld · WebShop · ScienceWorld</span>
+          <span class="ov-st" data-on="18000"><b>ViSkill</b>Sokoban · FrozenLake · robot arm</span>
+          <span class="ov-st" data-on="27000"><b>EvoSkill-GUI</b>phones · desktops</span>
+          <span class="ov-end l">inside RL training</span><span class="ov-end r">at deployment, no training</span>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> One skill, four answers. Each tab follows a skill through one paper: <code>heat.md</code> from the SkillBank used by Skill0, with Skill0’s ALFWorld budget of six, three and then no files; the skill document SkillRise writes after failing to put two spray bottles away (paper Figure 11); the Sokoban skill from ViSkill’s Figure 1; and the Mattermost skill package from EvoSkill-GUI’s Figure 1. Skill texts are quoted from the papers. The weight grid, the flying ink and the timing are schematic. Click a stage to jump to it.</figcaption>
+  </figure>
+</section>
+
+<section class="chap" id="lives">
+  <h2><span class="n">1</span>Where it lives: into the weights</h2>
+  <p>Pasting skills into the prompt works, and it has become the standard way to extend an agent. Skill0 starts from three things it costs. A retriever matches skills by text, so some of what it injects is irrelevant or misleading. Skill text is paid for in tokens at every step of every episode. And a model that follows a skill in its prompt is executing the skill, not learning it: take the prompt away and the competence goes with it.</p>
+  <p>Skill0 makes taking the prompt away the goal of training. The paper’s motto is “skills at training, zero at inference.” Skills are grouped offline into one Markdown file per task category, such as <code>skills/ALFWorld/heat.md</code> or <code>skills/Search/multi_hop_reasoning.md</code>, plus a general file for each environment. During RL rollouts, the active files are rendered together with the interaction history into one compact image, which the vision-language policy reads; the policy also chooses how strongly to compress that image at the next step. The reward is task success, plus a term that favors stronger compression on successful episodes.</p>
+  <p>A curriculum decides what to take away, and when. Training runs in three stages under a skill budget that falls linearly, six files, then three, then none on ALFWorld. Every 10 training steps, each file is tested on its own validation sub-task twice, with the file and without it. The difference, Δ<sub><span class="mi">k</span></sub>, is how much the current policy still gains from that file. Files with Δ<sub><span class="mi">k</span></sub> ≤ 0 are dropped, the rest are ranked, and the top files that fit the budget stay in the prompt. In the last stage nothing is left, and the agent acts zero-shot.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="s0 sc" id="s0" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Render skills with history<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Score each file<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Withdraw: 6 → 3 → 0<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Zero skills at inference<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="s0-main sc-main">
+        <div class="s0-bank">
+          <p class="k">SkillBank · one file per category</p>
+          <div id="s0-files"></div>
+          <p class="s0-note fx" data-a="7300" data-b="7700">Validated every 10 training steps on each file’s own sub-task: Δ = accuracy with the file − without it</p>
+        </div>
+        <div class="s0-ctx">
+          <p class="k">Rendered context · one image per step</p>
+          <div class="s0-img" id="s0-img"></div>
+          <div class="s0-tok"><span>Context tokens per step</span><i><b id="s0-tokb"></b></i><em id="s0-tokv"></em></div>
+        </div>
+        <div class="s0-agent">
+          <p class="k">Agent · ALFWorld</p>
+          <p class="s0-task"><code class="q">Your task is to: heat some egg and put it in countertop.</code></p>
+          <div class="s0-acts" id="s0-acts"></div>
+          <div class="s0-wt"><p class="k">Policy weights</p><div class="s0-w" id="s0-w"></div></div>
+        </div>
+      </div>
+      <div class="s0-stages" id="s0-stages"></div>
+    </div>
+    <figcaption><b>Figure 2.</b> Skill0 on one ALFWorld category. The six file names, the budget of six, three and zero files, the validation every 10 steps and the color coding of the rendered image (task in black, observations in blue, actions in red) follow the paper; the skill lines quote its SkillBank. The task instance, the actions, the Δ values and the token meter are illustrative, except the final 0.38k tokens per step, which is Skill0’s average on ALFWorld with Qwen2.5-VL-3B. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The helpfulness of skills follows the same arc on every ALFWorld sub-task. It starts low, while the policy has not yet learned to use the skills; rises as the policy learns to ground its actions in them; and falls back toward zero as the budget shrinks and the policy no longer needs them. The skills work as scaffolding: needed while the behavior is built, removed once it stands.</p>
+  <p>With its skills gone, Skill0 on Qwen2.5-VL-3B solves 87.9% of ALFWorld tasks and averages 40.8% over seven search-based QA datasets, 9.7 and 6.6 points above AgentOCR, the RL baseline that reads the same kind of rendered image without skills. It also beats SkillRL, which keeps its skills in the prompt at test time (82.4% and 38.9%), while reading 0.38k context tokens per step on ALFWorld against SkillRL’s 2.21k. With the 7B model it reaches 89.8% and 44.4%, on par with SkillRL on ALFWorld.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="c1-v" role="group" aria-label="View"></div>
+        <div class="legend" id="c1-legend"></div>
+      </div>
+      <div id="c1"></div>
+    </div>
+    <figcaption><b>Figure 3.</b> Skill0 results with Qwen2.5-(VL)-3B (paper Tables 1, 2 and 4). <b>ALFWorld</b> and <b>Search-QA</b>: success rate (%) against context tokens per step (thousands); methods marked “skills in prompt” read skills at test time, the others do not. <b>Remove the skills</b>: ALFWorld success when the same trained model is tested with its skills and without them, for Skill0 and for curricula with parts removed.</figcaption>
+  </figure>
+
+  <p>Withdrawal is what makes this work. Keep all six files for the whole run, a budget of six at every stage, and the model does as well as Skill0 while the skills are present (85.9%) but falls to 72.6% when they are removed, and on heating tasks from 95.2% to 25.8%. It had learned to read the heating skill, not to heat. Choosing which files to keep at random instead of by helpfulness drops the skill-free score to 62.9%. Skill0 itself scores higher without its skills than with them, 87.9% against 86.3%.</p>
+  <p>Skill0 decides when a skill should leave the prompt. It does not decide where the skill comes from. Its SkillBank is taken from SkillRL, whose skills were distilled from trajectories by a teacher model, and the paper notes that a new domain needs a new bank and a new grouping. The same bank is internalized by another route in our SDAR and RetireOPD papers, where the skill-conditioned model teaches its skill-free self token by token (<a class="tx" href="../sdar-retireopd/">companion post</a>). The next paper asks whether the agent can write its skills itself.</p>
+</section>
+
+<section class="chap" id="writes">
+  <h2><span class="n">2</span>Who writes it: the agent, for the next task</h2>
+  <p>Agents rarely meet a task alone. An ALFWorld agent that has to put two spray bottles in a cabinet will soon be asked to put two pepper shakers there. Standard agentic RL treats the two as independent episodes and throws away what the first one taught. Methods that do learn from experience either retry the same task, so what they learn stays tied to one instance, or keep an external skill bank with separate stages for extraction, retrieval and use, so when the agent fails it is hard to tell whether the skill was at fault.</p>
+  <p>SkillRise puts related tasks in a row and trains one policy to do two jobs along it. Tasks from one family are grouped and ordered from simple to hard; WebShop requests, for example, are ordered by how many attributes and options they specify. Each trial starts with an empty skill document. The policy solves task <span class="mi">i</span> with the current document, then switches roles and rewrites the whole document from what it just saw: it keeps what still helps, adds the procedure or failure the trajectory revealed, and removes instance details. The curation prompt puts it bluntly: “ABSTRACT, do not memorize.” Only the revised document goes on to task <span class="mi">i</span> + 1. The trajectories do not, so the document is the only channel between tasks.</p>
+  <p>The two jobs are rewarded on different clocks. Solving task <span class="mi">i</span> earns that task’s own reward. Rewriting the document after task <span class="mi">i</span> earns the discounted rewards of the tasks after it, <span class="mi">γ</span>·<span class="mi">r</span><sub><span class="mi">i</span>+1</sub> + <span class="mi">γ</span>²·<span class="mi">r</span><sub><span class="mi">i</span>+2</sub> + …, with <span class="mi">γ</span> = 0.6. Advantages are computed among the eight trials of the same sequence, at the same position and in the same role, so a curation return is never compared with a solving return.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="sr sc" id="sr" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Task 1: solve<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Curate the document<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Task 2: solve with it<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Credit, task by task<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="sr-main sc-main" id="sr-main">
+        <div class="sr-seq">
+          <div class="sr-task" id="sr-t1"><p class="k">Task 1</p><p class="sr-tt"><code class="q">put two spraybottle in cabinet</code></p><span class="sr-res no fx" data-a="6000" data-b="6300">✗ failed</span></div>
+          <div class="sr-gap"><span class="sr-docchip fx" data-a="12600" data-b="13000" id="sr-d1">S<sub>1</sub></span></div>
+          <div class="sr-task" id="sr-t2"><p class="k">Task 2</p><p class="sr-tt"><code class="q">put two peppershaker in cabinet</code></p><span class="sr-res ok fx" data-a="20600" data-b="20900">✓ succeeded</span></div>
+          <div class="sr-gap"><span class="sr-docchip fx" data-a="22400" data-b="22800" id="sr-d2">S<sub>2</sub></span></div>
+          <div class="sr-task ghost" id="sr-t3"><p class="k">Task 3</p><p class="sr-tt">a harder task of the same family</p><span class="sr-res un fx" data-a="22800" data-b="23100">r<sub>3</sub></span></div>
+        </div>
+        <div class="sr-panes">
+          <div class="sr-env">
+            <p class="k"><span class="sr-role solve">Solve</span> Trajectory · selected actions</p>
+            <div class="sr-logs">
+              <div class="sr-log fx" data-a="0" data-b="300" data-x="13300" id="sr-l1">
+                <p data-on="300"><code class="q">go to countertop 1</code></p>
+                <p data-on="800"><code class="q">take spraybottle 1 from countertop 1</code></p>
+                <p data-on="1300"><code class="q">go to cabinet 1</code></p>
+                <p data-on="1800"><code class="q">open cabinet 1</code></p>
+                <p data-on="2300"><code class="q">move spraybottle 1 to cabinet 1</code> <i># first instance placed</i></p>
+                <p data-on="2900"><code class="q">go to shelf 1</code></p>
+                <p data-on="3400"><code class="q">go to cabinet 2</code></p>
+                <p data-on="3900"><code class="q">go to countertop 1</code></p>
+                <p data-on="4400" class="bad"><code class="q">(none)</code> <i># no valid action</i></p>
+                <p data-on="4900"><code class="q">go to shelf 1</code></p>
+              </div>
+              <div class="sr-log fx" data-a="13600" data-b="13900" id="sr-l2">
+                <p data-on="13900"><code class="q">go to diningtable 1</code></p>
+                <p data-on="14500"><code class="q">go to diningtable 2</code></p>
+                <p data-on="15100"><code class="q">take peppershaker 1 from diningtable 2</code></p>
+                <p data-on="15700"><code class="q">go to cabinet 1</code></p>
+                <p data-on="16300"><code class="q">move peppershaker 1 to cabinet 1</code> <i># first instance</i></p>
+                <p data-on="17100" class="key"><code class="q">go to diningtable 2</code></p>
+                <p data-on="17700" class="key"><code class="q">take peppershaker 2 from diningtable 2</code></p>
+                <p data-on="18300"><code class="q">go to cabinet 1</code></p>
+                <p data-on="19000" class="good"><code class="q">move peppershaker 2 to cabinet 1</code> <i># second instance; success</i></p>
+              </div>
+            </div>
+          </div>
+          <div class="sr-doc">
+            <p class="k"><span class="sr-role cur">Curate</span> Skill document · same policy</p>
+            <div class="sr-docs">
+              <div class="sr-empty fx" data-a="0" data-b="300" data-x="7000"><span class="mi">S</span><sub>0</sub> = ∅<br><small>Every trial starts with an empty document</small></div>
+              <div class="sr-v1 fx" data-a="7200" data-b="7600">
+                <p class="sr-dh">## Workflow <small>skill v1 · excerpt</small></p>
+                <p data-on="7600"><code class="q">(1) Go to the location where the target object is currently situated.</code></p>
+                <p data-on="7900"><code class="q">(2) Take the target object from the location.</code></p>
+                <p data-on="8200"><code class="q">(3) Go to the receptacle where the object should be placed.</code></p>
+                <p data-on="8500"><code class="q">(4) Open the receptacle if it is closed.</code></p>
+                <p data-on="8800"><code class="q">(5) Move the target object to the receptacle.</code></p>
+                <p class="sr-new" id="sr-new"><code class="q"><span class="fx-type" data-a="9400" data-b="12200">(6) If multiple instances of the target object are present, repeat steps 1–5 for each instance.</span></code> <em class="fx" data-a="12200" data-b="12500">← new general rule</em></p>
+              </div>
+            </div>
+            <p class="sr-rule fx" data-a="7000" data-b="7400" data-x="13300">Curation rules: <b>ABSTRACT, do not memorize.</b> If the attempt failed, extract the failure point as a concrete pitfall.</p>
+          </div>
+        </div>
+        <div class="sr-credit" id="sr-credit"></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 4.</b> SkillRise on the paper’s first case study (Figure 11): a training rollout with three related ALFWorld tasks. Actions, the document excerpt and the curation rule are the paper’s; comments after <code>#</code> are the authors’ annotations. The third task, its reward and the eight trial returns in the last stage are illustrative. The credit rule and <span class="mi">γ</span> = 0.6 are the paper’s. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>In the first task the agent puts one spray bottle away and gives up. The rewritten document gains a sixth step, repeat the procedure for each instance, phrased for “the target object” rather than for spray bottles. The next task, with two pepper shakers, follows it and succeeds. The paper’s second case learns from a success instead: a task that needed a closed microwave opened adds “if it is closed, open it” to an existing placement workflow.</p>
+  <p>On Qwen3-4B, SkillRise reaches 85.9% on ALFWorld, 84.4% on WebShop and 54.6% on ScienceWorld, ahead of the strongest baseline, GiGPO, by 2.3, 7.1 and 8.5 points, with each task attempted once. Two results show the gain comes from carrying skills across tasks. Cut the same 128 held-out ALFWorld tasks into longer sequences, and success rises from 83.6% with two tasks per sequence to 87.5% with six, while GRPO, GiGPO and LaMer do not improve; the margin over the best of them widens from 3.9 to 8.6 points. And a curation policy trained across distinct tasks also helps when the same task is retried: SkillRise has the best Pass@3 on all three benchmarks, ahead of LaMer, which is trained for retries.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="c2-v" role="group" aria-label="View"></div>
+        <div class="legend" id="c2-legend"></div>
+      </div>
+      <div id="c2"></div>
+    </div>
+    <figcaption><b>Figure 5.</b> SkillRise results with Qwen3-4B (paper Tables 1 and 2, Figure 4). <b>One attempt</b>: Pass@1 success (%) on 128 held-out tasks per benchmark. <b>Retries</b>: Pass@1 to Pass@3 when the same task is retried, with SkillRise carrying its document forward. <b>Pipeline cost</b>: ALFWorld success and end-to-end running time relative to SkillRise on the same GPUs; SkillRL is the paper’s reproduction with Gemini-2.5-Pro as teacher.</figcaption>
+  </figure>
+
+  <p>It is also cheaper than a skill pipeline. On ALFWorld, RetroAgent, which stores, retrieves and scores reflections, matches SkillRise’s 85.9% with 6.0 times the running time. SkillRL, with a teacher model, a skill bank, cold-start fine-tuning and retrieval, reaches 73.4% with 4.3 times. Removing the curation step from SkillRise, with the same task sequences and budget, leaves it about three points lower at the end of training.</p>
+  <p>SkillRise’s document is text, which suits ALFWorld: the environment is described in text, and so is the rule “open the receptacle if it is closed.” The agent in the next paper sees its environment as pixels.</p>
+</section>
+
+<section class="chap" id="looks">
+  <h2><span class="n">3</span>What it looks like: a picture of the solution</h2>
+  <p>Take a Sokoban board. A text skill for it reads like the one in ViSkill’s Figure 1: <em>“Player above box; target down-right behind a central wall. Strategy: Push down, move around left, then push right.”</em> A vision-language agent has to map that sentence back onto the board, and the sentence has already dropped most of the geometry: how far, which wall, where to stand before pushing. The paper calls this the representation gap. It names a learning gap too: the methods that do bring images into skills build and update their libraries separately from training the policy.</p>
+  <p>ViSkill stores each skill as one image, a skill card. The card holds the frames of a successful episode, annotated with the actions and the path taken, and a short strategy written by the policy itself, rendered as text on the same image. Retrieval looks at the board, not the instruction, because every Sokoban instruction is the same sentence. A feature extractor turns the starting layout into a geometric descriptor (where the box is relative to the player, where the target is relative to the box, which walls are nearby), and each card is scored as <span class="mi">q</span> = 0.9 · similarity + 0.1 · utility, where utility is a running average of how often the card has led to success. The best card is used only if <span class="mi">q</span> ≥ 0.8, and it is placed in the model’s context as an image.</p>
+  <p>The card also shapes the reward. A failed episode earns partial credit for how far along the card’s path it got, always less than the reward for success, so the policy learns from near misses. After a successful episode, the trajectory is considered for the library. It must be no longer than the shortest solution, the quality gate, and no existing card may already cover the layout (best match <span class="mi">q</span> &lt; 0.9), the novelty gate. The policy writes the strategy for the new card, and when the library is full the card with the lowest utility × log(uses + 1) is evicted. The library grows while PPO trains the policy.</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="vs sc" id="vs" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Text or picture<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Retrieve by geometry<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Play with the card<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Distill a new card<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="vs-main sc-main">
+        <div class="vs-left">
+          <p class="k">Sokoban · the board the agent sees</p>
+          <div class="vs-board" id="vs-board"></div>
+          <div class="vs-under">
+          <div class="vs-desc fx" data-a="7800" data-b="8200" data-x="15500">
+            <span data-on="8200">player → box: <b>down 1</b></span>
+            <span data-on="8700">box → target: <b>down 1, right 2</b></span>
+            <span data-on="9200">wall: <b>right of the box</b></span>
+          </div>
+          <div class="vs-turns fx" data-a="15800" data-b="16100" id="vs-turns">
+            <p data-on="16400"><b>Turn 1</b> &lt;answer&gt;Down, Left, Down&lt;/answer&gt;</p>
+            <p data-on="19400"><b>Turn 2</b> &lt;answer&gt;Right, Right&lt;/answer&gt;</p>
+          </div>
+          </div>
+        </div>
+        <div class="vs-side">
+          <div class="vs-p vs-p1 fx" data-a="0" data-b="300" data-x="7500">
+            <div class="vs-two">
+              <div class="vs-tcard" data-on="600"><p class="k">Text-centric skill</p><p><code class="q"><b>Description:</b> Player above box; target down-right behind a central wall.</code></p><p><code class="q"><b>Strategy:</b> Push down, move around left, then push right.</code></p><span class="vs-tag bad" data-on="3200">lossy spatial abstraction</span></div>
+              <div class="vs-vcard" data-on="2000"><p class="k">Visual skill card</p><div class="vs-frames" id="vs-cardA"></div><p class="vs-strat"><code class="q">When the box is right above the target row, push it down first, step around on the left, then push it right onto the target.</code></p><span class="vs-tag good" data-on="4400">faithful visual grounding</span></div>
+            </div>
+          </div>
+          <div class="vs-p vs-p2 fx" data-a="7800" data-b="8100" data-x="15500">
+            <p class="k">Skill library · scored for this board</p>
+            <div class="vs-lib" id="vs-lib"></div>
+            <p class="vs-f"><span class="mi">q</span> = 0.9 · similarity + 0.1 · utility &nbsp;·&nbsp; use the best card if <span class="mi">q</span> ≥ 0.8</p>
+          </div>
+          <div class="vs-p vs-p3 fx" data-a="15800" data-b="16100" data-x="23500">
+            <p class="k">What the VLM reads</p>
+            <div class="vs-prompt">
+              <p class="pl"><code class="q">[SYSTEM] You are a Sokoban solver. …</code></p>
+              <p class="pl"><code class="q">[Skill Reference]: The following shows a successful solution for a similar task. Use it as guidance for your approach.</code></p>
+              <div class="vs-slot" id="vs-slot"></div>
+              <p class="pl"><code class="q">[Initial Observation]: &lt;image&gt; Decide your next action(s).</code></p>
+            </div>
+            <p class="vs-upd fx" data-a="21600" data-b="22000">Box on target, <span class="mi">y</span> = 1 &nbsp;→&nbsp; utility of the card: 0.70 → 0.9 × 0.70 + 0.1 × 1 = <b>0.73</b></p>
+            <p class="vs-upd sm fx" data-a="22300" data-b="22700">A failed episode that followed the card part of the way would still earn <span class="mi">r</span><sub>env</sub> + 0.8 · <span class="mi">r</span><sub>skill</sub>.</p>
+          </div>
+          <div class="vs-p vs-p4 fx" data-a="23800" data-b="24100">
+            <p class="k">Should this episode become a card?</p>
+            <p class="vs-gate" data-on="24300"><span>Quality</span><em>5 moves ≤ shortest solution, 5</em><b>✓</b></p>
+            <p class="vs-gate" data-on="25000"><span>Novelty</span><em>best match <span class="mi">q</span> = 0.86 &lt; 0.9</em><b>✓</b></p>
+            <p class="vs-wr"><span class="k">The policy writes the strategy</span><span class="fx-type" data-a="25800" data-b="28600">&lt;strategy&gt;Box directly below me, target down-right past a wall: push down once, step left and down, then push right twice.&lt;/strategy&gt;</span></p>
+            <div class="vs-new" id="vs-new"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 6.</b> ViSkill on one Sokoban board. The two skill descriptions in stage 1 and the labels under them quote the paper’s Figure 1; the prompt lines, the retrieval rule and thresholds, the utility update (<span class="mi">β</span> = 0.1), the reward weight 0.8 and the two gates follow the paper. The board, the library cards and their scores, and the strategy text written by the policy are illustrative. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>With a 3B backbone, Qwen2.5-VL-3B, ViSkill reaches an overall success rate of 0.89 across Sokoban, FrozenLake and PrimitiveSkill, a set of five robot-arm manipulation tasks, and 0.91 when the library starts from a few seed cards. That is above GPT-5 (0.70) and o3 (0.69), and above the strongest RL baselines on the same backbone, VAGEN (0.80) and AtlasVA (0.87).</p>
+  <p>The form of the skill matters. In the same pipeline, text skills reach 0.63 on Sokoban and 0.59 on FrozenLake, against 0.82 and 0.84 for cards. Rendering the same text into an image, the way Skill0 feeds its skills to the model, recovers only part of the gap (0.68 and 0.62): a picture of words is not a picture of the board. Cards stay ahead even when shrunk to a fifth of their size, where they use fewer tokens than the text skills.</p>
+
+  <figure class="fig" id="fig-7">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="c3-v" role="group" aria-label="View"></div>
+        <div class="legend" id="c3-legend"></div>
+      </div>
+      <div id="c3"></div>
+    </div>
+    <figcaption><b>Figure 7.</b> ViSkill results (paper Tables 1 to 3, Figure 8). <b>Overall</b>: success rate averaged over Sokoban, FrozenLake and PrimitiveSkill; VAGEN, AtlasVA and ViSkill share the Qwen2.5-VL-3B backbone. <b>Skill form</b>: the same pipeline with skills stored as text, as text rendered into an image, or as visual cards. <b>Policy and library</b>: the untrained base model without skills, the base model with a library collected without training or with training, and the full method.</figcaption>
+  </figure>
+
+  <p>Neither half works alone. Keep retrieval and distillation but switch off training, and success falls to 0.29 on Sokoban and 0.33 on FrozenLake. The library is also better when a learning policy builds it: given to the untrained base model, cards collected during joint training lift it from 0.14 to 0.41 on Sokoban, against 0.29 for cards collected without training. As the library covers more layouts, retrieval finds a card for nearly every episode and new admissions taper off.</p>
+  <p>Skill0, SkillRise and ViSkill all change skills inside an RL training run, on 3B and 4B open models. Many agents that run on phones and desktops are large models behind an API, or released checkpoints that will not be retrained, and the interfaces they operate keep changing under them.</p>
+</section>
+
+<section class="chap" id="changes">
+  <h2><span class="n">4</span>When it changes: after every failure, at deployment</h2>
+  <p>Take the task in EvoSkill-GUI’s Figure 1: <em>“I just got our OSWorld eval SR result (35.5). Reply to my own earlier message in AI-Research on mattermost with the result.”</em> A skill for it can be written in advance: find the message, long-press it, tap Reply, type 35.5, send. On a real phone a pop-up appears, the menu moves, the reply field never opens, and the agent posts a standalone message to the channel instead. The paper lists four barriers for skills here. A single long skill file mixes plans, element locators and recovery rules, so one part is hard to fix. Interfaces change between runs. Reflection by a separate, stronger model adds cost and is only loosely tied to the skill. And lessons stay inside individual trajectories.</p>
+  <p>EvoSkill-GUI makes the skill a small folder instead of a file. <code>meta_info.json</code> holds retrieval metadata: intent, app, platform, keywords, arguments, usage history and whether the skill has been verified. <code>docs/plan.md</code> says what to do, <code>docs/backup.md</code> how else to find each element, <code>docs/recover.md</code> what to do when the screen is not what the plan expected, <code>a11y_utils/</code> reads the accessibility tree, and <code>failure_examples/</code> keeps evidence of past mistakes. The agent can touch the folder only through six tools: read, write, append, list, search and create_failure.</p>
+  <p>Around the folder runs a reflect–revise–reuse loop, with the same model in every role. During a rollout, the executor may edit the plan when the screen contradicts it, before one mismatch turns into a failed task. After a failed rollout, the same backbone runs as a critic in a separate session that sees only the instruction, the screenshots and the actions: not the skill, not the executor’s reasoning, not the answer. It reports where the episode went wrong, why, and what to change. The executor then edits the files responsible and records the failure. Each task gets at most three rollouts. Skills that succeed or have been revised enter the library, and new tasks retrieve them by their metadata.</p>
+
+  <figure class="fig" id="fig-8">
+    <div class="eg sc" id="eg" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Round 1 fails<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Isolated critic<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Edit two files<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Round 2 fails<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="4"><span class="sc-tn">5</span>Round 3 succeeds<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="eg-main sc-main">
+        <div class="eg-left">
+          <p class="eg-q"><b>CheckCartPriceTask</b> Find the three most expensive items in the cart and report their total price.</p>
+          <div class="eg-phone">
+            <div class="eg-sbar"><span>9:41</span><span>TaoDian</span></div>
+            <div class="eg-app"><span>Cart</span><b>20 items</b></div>
+            <div class="eg-view" id="eg-view"><div class="eg-list" id="eg-list"></div><i class="eg-hand" id="eg-hand"></i></div>
+            <div class="eg-ans" id="eg-ans"></div>
+          </div>
+          <p class="eg-cnt" id="eg-cnt"></p>
+        </div>
+        <div class="eg-right">
+          <div class="eg-pkg">
+            <p class="k">skill_package/</p>
+            <ul class="eg-tree">
+              <li>meta_info.json</li>
+              <li class="d">docs/</li>
+              <li class="f" data-on="15600" id="eg-fp">plan.md</li>
+              <li class="f" data-on="19000" id="eg-fb">backup.md</li>
+              <li class="f">recover.md</li>
+              <li class="d">a11y_utils/</li>
+              <li class="d"><code class="q">failure_examples/</code></li>
+              <li class="f">failure_001.md</li>
+              <li class="f nw fx" data-a="27600" data-b="28000" data-on="27600">failure_002.md</li>
+            </ul>
+          </div>
+          <div class="eg-panels">
+            <div class="eg-pn eg-plan0 fx" data-a="0" data-b="300" data-x="7700">
+              <p class="k">docs/plan.md · as retrieved</p>
+              <p><code class="q">1. Open the cart.</code></p><p><code class="q">2. Scroll through the items and note the most expensive ones.</code></p><p><code class="q">3. Add the top three prices and answer.</code></p>
+            </div>
+            <div class="eg-pn eg-critic fx" data-a="8000" data-b="8300" data-x="14700">
+              <p class="k">Critic · same backbone, separate session</p>
+              <div class="eg-sees"><span class="y">instruction</span><span class="y">screenshots</span><span class="y">actions</span><span class="n">skill package</span><span class="n">executor’s reasoning</span><span class="n">ground truth</span></div>
+              <p class="eg-dg"><b>Failure type:</b> <code class="q"><span class="fx-type" data-a="9400" data-b="10600">incomplete traversal.</span></code></p>
+              <p class="eg-dg"><b>Root cause:</b> <code class="q"><span class="fx-type" data-a="10800" data-b="12400">scrolling is performed, but completeness is never verified.</span></code></p>
+              <p class="eg-dg"><b>Required correction:</b> <code class="q"><span class="fx-type" data-a="12600" data-b="14400">count unique items and stop only after end-of-list or total count is confirmed.</span></code></p>
+            </div>
+            <div class="eg-pn eg-edit fx" data-a="15000" data-b="15300" data-x="22700">
+              <p class="k">docs/plan.md</p>
+              <p class="add" data-on="15600"><code class="q">+ Read cart header and store TOTAL_ITEMS = 20.</code></p>
+              <p class="add" data-on="16100"><code class="q">+ Initialize SEEN_ITEMS and TOP_PRICES.</code></p>
+              <p class="add" data-on="16600"><code class="q">+ Add scroll-and-scan loop.</code></p>
+              <p class="add" data-on="17100"><code class="q">+ Stop only if end-of-list is verified OR len(SEEN_ITEMS) == TOTAL_ITEMS.</code></p>
+              <p class="add" data-on="17600"><code class="q">+ Answer only after traversal completeness is verified.</code></p>
+              <p class="k sp"><code class="q">docs/backup.md</code></p>
+              <p class="add" data-on="19000"><code class="q">+ Add visual end-of-list markers.</code></p>
+              <p class="add" data-on="19400"><code class="q">+ Add accessibility end-of-list cues.</code></p>
+              <p class="add" data-on="19800"><code class="q">+ Add OCR fallback for “no more”.</code></p>
+              <p class="add" data-on="20200"><code class="q">+ Add cycle detection for repeated visible items.</code></p>
+            </div>
+            <div class="eg-pn eg-fail fx" data-a="23000" data-b="23300" data-x="31700">
+              <p class="k">Round 2 · critic again: premature answer before complete traversal</p>
+              <p class="k sp">failure_examples/failure_002.md</p>
+              <p class="add" data-on="27800"><code class="q">+ Wrong answer: 2657.</code></p>
+              <p class="add" data-on="28200"><code class="q">+ Ground truth: 13186.</code></p>
+              <p class="add" data-on="28600"><code class="q">+ Diagnosis: answer was computed from visible items only.</code></p>
+              <p class="add" data-on="29000"><code class="q">+ Evidence: about 13 unique items observed, but cart has 20 items.</code></p>
+              <p class="add" data-on="29400"><code class="q">+ Rule: do not answer until all items are counted or end-of-list is verified.</code></p>
+            </div>
+            <div class="eg-pn eg-done fx" data-a="32000" data-b="32300">
+              <p class="k">Round 3 · the revised package at work</p>
+              <p class="chk" data-on="32700">plan.md: read the cart header, TOTAL_ITEMS = 20</p>
+              <p class="chk" data-on="33500">plan.md: scroll-and-scan loop, tracking SEEN_ITEMS and TOP_PRICES</p>
+              <p class="chk" data-on="37500">New top prices found: ¥8999, ¥2888</p>
+              <p class="chk" data-on="38300">backup.md: end-of-list marker seen</p>
+              <p class="chk" data-on="38600">failure_002.md: all 20 items counted before answering</p>
+              <p class="chk" data-on="38900">Answer 13186 in 11 steps</p>
+              <p class="eg-sum" data-on="39500">Partial scan shortcut → systematic traversal with failure memory.</p>
+            </div>
+          </div>
+          <div class="eg-rounds">
+            <p class="eg-rh"><span>Round</span><span>Score</span><span>Steps</span><span>Answer</span></p>
+            <p class="eg-r" data-on="6800"><span>1</span><span>0.0</span><span>25</span><span class="no">2657</span></p>
+            <p class="eg-r" data-on="27000"><span>2</span><span>0.0</span><span>28</span><span class="no">2657</span></p>
+            <p class="eg-r" data-on="39000"><span>3</span><span>1.0</span><span>11</span><span class="ok">13186</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 8.</b> EvoSkill-GUI on CheckCartPriceTask, the paper’s second case study (Appendix A.6.2 and A.6.4). The critic’s diagnosis, every added line and the round table (answer, score, steps; ground truth 13186) are quoted from the paper, and so are the two items the first scans missed, ¥8999 and ¥2888. The other item names and prices, the initial plan and the scrolling motion are illustrative. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The cart case shows why the skill has more than one file. The first edit, to <code>plan.md</code>, is the right one, and the agent still repeats the shortcut it has learned. The second writes the mistake down as evidence, with the wrong answer, the true total and how many items had actually been seen, and the third rollout scans the whole cart and reports 13186 in 11 steps. Which file to edit follows from the failure. In the paper’s repairability analysis, revising <code>plan.md</code> fixed 16 of 23 plan-level errors, <code>backup.md</code> fixed 6 of 12 grounding errors, and <code>recover.md</code> fixed 1 of 4 missing contingencies.</p>
+  <p>Without any training, EvoSkill-GUI improves every backbone it was tried with. On MobileWorld’s GUI-only tasks it lifts Qwen3.6-Plus from 53.3% to 69.5%, Claude-Sonnet-4.6 from 57.1% to 67.6%, Qwen3.6-35B-A3B from 32.4% to 44.8% and MAI-UI-8B from 29.5% to 37.1%. On OSWorld-Verified desktop tasks it lifts GUI-Owl-1.5-8B from 46.7% to 54.8% and Qwen3-VL-8B-Instruct from 23.8% to 34.3%. The extra rollouts alone do not explain the gain: three independent attempts by Qwen3.6-Plus reach 62.8% with 103.00M tokens, and three evolution rounds reach 69.5% with 94.75M.</p>
+
+  <figure class="fig" id="fig-9">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="c4-v" role="group" aria-label="View"></div>
+        <div class="legend" id="c4-legend"></div>
+      </div>
+      <div id="c4"></div>
+    </div>
+    <figcaption><b>Figure 9.</b> EvoSkill-GUI results (paper Figure 3, Tables 1, 3, 4, 9 and 13, Figures 5 and 6). <b>Six backbones</b>: success rate (%) of each base model and with EvoSkill-GUI, on MobileWorld (GUI-only) and OSWorld-Verified. <b>Ablations</b>: MobileWorld with Qwen3.6-Plus. <b>Which file fixes what</b>: failed executions recovered by revising the file that matches the failure type, one dot per failure. <b>Rounds</b>: Qwen3.6-Plus on MobileWorld over five evolution rounds.</figcaption>
+  </figure>
+
+  <p>Each design choice counts. When the critic is not isolated from the executor’s session, success drops from 69.52% to 60.95%; isolation keeps it from inheriting the executor’s mistaken plan. Without in-rollout edits success is 62.86%, and with one long skill file instead of the folder, 66.67%. For reuse, scoring skills by their metadata finds the right package in all 12 MobileWorld reuse cases, while matching the full text of the skills finds it in one. On AndroidWorld’s 116 tasks followed by 116 related variants, the library grows from 9 skills at task 10 to 69 by task 110 and 98 at the end, and on the second half, where every task reuses the evolved library, success rises from 55.2% to 61.2%.</p>
+</section>
+
+<section class="chap" id="answers">
+  <h2>Four answers</h2>
+  <p>Together, the four papers treat the skill file as a set of choices rather than a fixture. When tasks come from a fixed family and the model can be trained, a skill can be scaffolding that is taken away once the policy has absorbed it, and the agent then runs on 0.38k tokens per step. When related tasks keep arriving, the agent can be trained to write the skill itself and graded by what the next task makes of it. When the agent sees its world, the skill can be a picture of the solution, retrieved by the shape of the board. When the model cannot be trained and the interface keeps moving, the skill can be a folder that the agent repairs, one file at a time, from its own failures.</p>
+  <p>Each paper takes up one of these questions, so they are four separate answers, not stages of one system. What they share is the shape of the problem: a skill has a place, an author, a form and a lifetime, and each can be learned or revised instead of fixed in advance. Code is open for all four, including the SkillBank and training scripts for Skill0, the task sequences for SkillRise, trained Sokoban and FrozenLake models for ViSkill, and the MobileWorld integration for EvoSkill-GUI.</p>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@inproceedings{lu2026skill0,
+  title     = {Skill0: In-Context Agentic Reinforcement Learning for Skill Internalization},
+  author    = {Lu, Zhengxi and Yao, Zhiyuan and Wu, Jinyang and Han, Chengcheng and Gu, Qi and Cai, Xunliang and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2026},
+  year      = {2026},
+  url       = {https://aclanthology.org/2026.findings-emnlp.215/}
+}
+
+@article{yao2026skillrise,
+  title   = {SkillRise: Agentic Reinforcement Learning for Cross-Task Skill Evolution},
+  author  = {Yao, Zhiyuan and Chen, Yuxin and Lu, Zhengxi and Xu, Zishan and Sun, Yueqing and Guo, Yifu and Lu, Yuquan and Cai, Zhengzhou and Zhang, Kangning and Han, Zhuowen and Wang, Zi-Han and Ye, Ziang and Gu, Qi and Cai, Xunliang and Liu, Weiwen and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2607.26784},
+  year    = {2026}
+}
+
+@article{li2026viskill,
+  title   = {ViSkill: Reinforcing VLM Agents with Evolving Visual-Native Skills},
+  author  = {Li, Hongxing and Li, Dingming and Li, Yixin and Du, Yong and Zhang, Wenqi and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2610.12403},
+  year    = {2026}
+}
+
+@article{chen2026evoskillgui,
+  title   = {Reflect, Revise, Reuse: Training-Free Skill Evolution for GUI Agents},
+  author  = {Chen, Bofan and Zhang, Boxuan and Tang, Fei and Lu, Zhengxi and Du, Yong and Chen, Tongbo and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2609.17653},
+  year    = {2026}
+}</pre></div>
+  <p style="margin-top:22px;font-size:14.5px">Papers: <a class="tx" href="https://aclanthology.org/2026.findings-emnlp.215/" target="_blank" rel="noopener">Skill0</a> (EMNLP 2026 Findings; <a class="tx" href="https://arxiv.org/abs/2604.02268" target="_blank" rel="noopener">arXiv</a>), <a class="tx" href="https://arxiv.org/abs/2607.26784" target="_blank" rel="noopener">SkillRise</a>, <a class="tx" href="https://arxiv.org/abs/2610.12403" target="_blank" rel="noopener">ViSkill</a>, <a class="tx" href="https://arxiv.org/abs/2609.17653" target="_blank" rel="noopener">EvoSkill-GUI</a> (<a class="tx" href="https://zju-real.github.io/EvoSkill-GUI/" target="_blank" rel="noopener">project page</a>). Code: <a class="tx" href="https://github.com/ZJU-REAL/SkillZero" target="_blank" rel="noopener">ZJU-REAL/SkillZero</a>, <a class="tx" href="https://github.com/Within-yao/SkillRise" target="_blank" rel="noopener">Within-yao/SkillRise</a>, <a class="tx" href="https://github.com/ZJU-REAL/ViSkill" target="_blank" rel="noopener">ZJU-REAL/ViSkill</a>, <a class="tx" href="https://github.com/ZJU-REAL/EvoSkill-GUI" target="_blank" rel="noopener">ZJU-REAL/EvoSkill-GUI</a>. Prompts, proofs, full tables and more case studies are in the papers’ appendices.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261220"></script>
+</body>
+</html>

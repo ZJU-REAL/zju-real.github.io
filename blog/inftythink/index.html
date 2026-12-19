@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Think, Summarize, Continue: Reasoning Past the Context Window · REAL Lab Blog</title>
+<meta name="description" content="InftyThink turns one long chain of thought into short rounds joined by summaries, so a model can reason past its context window at bounded cost. InftyThink+ trains that loop with reinforcement learning, lifting AIME24 accuracy on a 1.5B model from 29.5% to 50.9% at lower latency than long chain-of-thought RL.">
+<link rel="canonical" href="https://zjureal.com/blog/inftythink/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/inftythink/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/inftythink/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/inftythink/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="Think, Summarize, Continue: Reasoning Past the Context Window">
+<meta property="og:description" content="Reasoning models think in one long breath until the context runs out. InftyThink breaks it into rounds joined by summaries; InftyThink+ learns, by reinforcement learning, when to summarize, what to keep and how to continue.">
+<meta property="og:image" content="https://zjureal.com/images/blog/inftythink-banner.jpg">
+<meta property="og:url" content="https://zjureal.com/blog/inftythink/">
+<meta property="article:published_time" content="2026-02-06">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
+<link rel="stylesheet" href="post.css?v=20261220">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Think, Summarize, Continue: Reasoning Past the Context Window", "datePublished": "2026-02-06", "image": "https://zjureal.com/images/blog/inftythink-banner.jpg", "url": "https://zjureal.com/blog/inftythink/", "author": [{"@type": "Person", "name": "Yuchen Yan"}, {"@type": "Person", "name": "Yang Liu"}, {"@type": "Person", "name": "Liang Jiang"}, {"@type": "Person", "name": "Jin Jiang"}, {"@type": "Person", "name": "Mengdi Zhang"}, {"@type": "Person", "name": "Shuaicheng Li"}, {"@type": "Person", "name": "Zujie Wen"}, {"@type": "Person", "name": "Zhiqiang Zhang"}, {"@type": "Person", "name": "Jun Zhou"}, {"@type": "Person", "name": "Jian Shao"}, {"@type": "Person", "name": "Yueting Zhuang"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": ["https://arxiv.org/abs/2503.06692", "https://arxiv.org/abs/2602.06960"], "description": "Reasoning models think in one long breath until the context runs out. InftyThink breaks it into rounds joined by summaries; InftyThink+ learns, by reinforcement learning, when to summarize, what to keep and how to continue."}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/inftythink/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>February 6, 2026</span><span class="dot"></span><span>Reasoning · Reinforcement learning</span><span class="dot"></span><span>14 min read</span></p>
+  <h1>Think, Summarize, Continue: Reasoning Past the Context Window</h1>
+  <p class="post-dek">Reasoning models think in one long breath. Every new token attends to every token before it, and the thought ends when the context runs out. InftyThink breaks that breath into short rounds joined by summaries, so the context rises and falls in a sawtooth instead of growing without bound. InftyThink+ then trains the loop with reinforcement learning, so the model itself decides when to summarize, what to keep and how to carry on.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors" data-people="../../people.html" data-pubs="../../publications.html" data-self="InftyThink"><span class="au">Yuchen Yan</span><sup>1,2,3*</sup>, <span class="au">Yang Liu</span><sup>2</sup>, <span class="au">Liang Jiang</span><sup>3</sup>, <span class="au">Jin Jiang</span><sup>2,4</sup>, <span class="au">Mengdi Zhang</span><sup>2</sup>, <span class="au">Shuaicheng Li</span><sup>3</sup>, <span class="au">Zujie Wen</span><sup>3</sup>, <span class="au">Zhiqiang Zhang</span><sup>3</sup>, <span class="au">Jun Zhou</span><sup>3</sup>, <span class="au">Jian Shao</span><sup>1†</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+      <p class="post-affil"><sup>1</sup>Zhejiang University &nbsp; <sup>2</sup>Meituan &nbsp; <sup>3</sup>Ant Group &nbsp; <sup>4</sup>Peking University &nbsp;·&nbsp; *Internships at Meituan (InftyThink) and Ant Group (InftyThink+) &nbsp;†Corresponding authors: Yongliang Shen (both papers), Jian Shao (InftyThink+)</p>
+    </div>
+    <div class="post-links">
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2503.06692" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>InftyThink · ICLR 2026</a>
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2602.06960" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>InftyThink+ · ICML 2026</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/InftyThink" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>InftyThink code</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/InftyThink-Plus" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>InftyThink+ code</a>
+    </div>
+  </div>
+  <figure class="post-banner"><img src="../../images/blog/inftythink-banner.jpg" style="aspect-ratio:1800/466" alt="Watercolour scene: a robot at a desk writes one page at a time, crumples finished pages into a basket and pins short summary cards on a line above, while another robot in the background is buried under one endless scroll" width="1800" height="466"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#intro"><span class="n"></span>Four rounds for one walk</a></li>
+    <li><a href="#breath"><span class="n"></span>One long breath</a></li>
+    <li><a href="#loop"><span class="n"></span>Think, summarize, start again</a></li>
+    <li><a href="#data"><span class="n"></span>Teaching the format</a></li>
+    <li><a href="#sft"><span class="n"></span>What the loop buys</a></li>
+    <li><a href="#shape"><span class="n"></span>The shape, not the decisions</a></li>
+    <li><a href="#rl"><span class="n"></span>Learning the loop from its outcome</a></li>
+    <li><a href="#results"><span class="n"></span>Deeper and faster</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#intro">Four rounds for one walk</a></li>
+    <li><a href="#breath">One long breath</a></li>
+    <li><a href="#loop">Think, summarize, start again</a></li>
+    <li><a href="#data">Teaching the format</a></li>
+    <li><a href="#sft">What the loop buys</a></li>
+    <li><a href="#shape">The shape, not the decisions</a></li>
+    <li><a href="#rl">Learning the loop from its outcome</a></li>
+    <li><a href="#results">Deeper and faster</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="intro">
+  <p class="lede">One AIME 2024 problem is about a walk. Aya walks 9 kilometers every morning and stops at a coffee shop for <span class="mi">t</span> minutes. At <span class="mi">s</span> km/h the outing takes 4 hours; at <span class="mi">s</span> + 2 km/h it takes 2 hours and 24 minutes. How long does it take at <span class="mi">s</span> + ½? A Qwen2.5-Math-7B model fine-tuned on long chains of thought solves it by thinking for 13,172 tokens and then writing a 911-token answer: 204 minutes. Each of those tokens is produced while attending to every token before it, so by the end the model is looking back over fourteen thousand of its own.</p>
+  <p>The same base model trained the InftyThink way also answers 204, but in four rounds. It reasons for about four thousand tokens, writes a short list of what it has established, and starts again from the question and that list alone. After three such restarts it finishes in a fourth round of 2,459 tokens. No round ever holds more than 4,810 tokens in its context besides the question.</p>
+  <p>This post follows that loop through two papers. <strong>InftyThink</strong> (ICLR 2026) shows that long reasoning does not have to live in one context, and teaches the round-and-summary format by rewriting existing long traces. <strong>InftyThink+</strong> (ICML 2026) shows that the format alone is not enough. When to summarize, what to keep and how to carry on are decisions whose effects only appear at the final answer, and it learns them with reinforcement learning.</p>
+</section>
+
+<section class="chap" id="breath">
+  <h2>One long breath</h2>
+  <p>Models in the style of DeepSeek-R1 reason in a single pass: a long trace between <code>&lt;think&gt;</code> and <code>&lt;/think&gt;</code>, then a conclusion. Making that trace longer is how they got good, and it is also where three costs come from.</p>
+  <p>The first is compute. Attention in a decoder grows quadratically with sequence length, so each extra token late in a long trace costs more than the one before. The second is a hard ceiling. When a problem needs more thought than the maximum length allows, generation is cut off before any answer appears. With a 16k-token limit, 32% of the AIME24 runs of a long-CoT Qwen2.5-Math-1.5B were still thinking when they were cut off, and doubling the limit to 32k still left 10% of MATH500 runs unfinished. Many base models were pretrained on 4k to 8k windows, while only 54% of the OpenR1-Math training traces fit in 4k tokens. The third cost appears even before the limit. On DeepSeek-R1-Distill-Qwen-1.5B, raising the limit from 48k to 64k tokens barely changes how many problems are finished: the extra room goes to repetitive deliberation, as early information is lost in the middle of a very long context.</p>
+  <p>Earlier work mostly made the single chain shorter: pruning tokens, compressing steps into latent vectors, or penalizing length during RL. The chain is still one chain, and it still has to fit. Both papers start from a different question: does the thinking have to happen in one context at all?</p>
+</section>
+
+<section class="chap" id="loop">
+  <h2>Think, summarize, start again</h2>
+  <p>InftyThink splits reasoning into rounds. In the first round the model reasons for a while and then, instead of concluding, writes a summary of where it stands. Every later round sees only the question and the previous summary, reasons further, and writes a new summary. When the model decides it is done, it writes a conclusion instead of a summary, and the loop stops:</p>
+  <div class="fmt">
+    <span><span class="t-in">Q</span> <span class="t-rp">&lt;think&gt; RP<sub>1</sub> &lt;/think&gt;</span> <span class="t-sm">&lt;summary&gt; S<sub>1</sub> &lt;/summary&gt;</span><small>round 1</small></span>
+    <span><span class="t-in">Q &lt;history&gt; S<sub>i−1</sub> &lt;/history&gt;</span> <span class="t-rp">&lt;think&gt; RP<sub>i</sub> &lt;/think&gt;</span> <span class="t-sm">&lt;summary&gt; S<sub>i</sub> &lt;/summary&gt;</span><small>round i</small></span>
+    <span><span class="t-in">Q &lt;history&gt; S<sub>n−1</sub> &lt;/history&gt;</span> <span class="t-rp">&lt;think&gt; RP<sub>n</sub> &lt;/think&gt;</span> <span class="t-cc">conclusion</span><small>last round</small></span>
+  </div>
+  <p>Grey parts are the prompt; coloured parts are what the model writes. Nothing else is carried over: the reasoning of the previous round is dropped once its summary exists. A problem that is easy enough is solved in one round with no summary, which is exactly the usual format. A cap on the number of rounds (10 at evaluation) guards against loops, but trained models stop on their own.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="cw sc" id="cw" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>One long chain<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Round 1<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Rounds 2 and 3<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Round 4<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="4"><span class="sc-tn">5</span>The bill<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="cw-main sc-main">
+        <div class="cw-q"><span class="qtag">Q</span><p><b>AIME 2024</b>Every morning Aya goes for a 9-kilometer-long walk and stops at a coffee shop afterwards. When she walks at a constant speed of s kilometers per hour, the walk takes her 4 hours, including t minutes spent in the coffee shop. When she walks s+2 kilometers per hour, the walk takes her 2 hours and 24 minutes, including t minutes spent in the coffee shop. Suppose Aya walks at s+1/2 kilometers per hour. Find the number of minutes the walk takes her, including the t minutes spent in the coffee shop.</p></div>
+        <div class="cw-mid">
+          <div class="cw-boxw" id="cw-boxw">
+            <div class="cw-head"><span class="cw-lab" id="cw-lab">Context window</span><span class="cw-ct"><b id="cw-n">0</b> tokens in context</span></div>
+            <div class="cw-box" id="cw-box"><div class="cw-cap" id="cw-cap"></div></div>
+            <p class="key"><span><i class="q"></i>question</span><span><i class="h"></i>history (last summary)</span><span><i class="r"></i>reasoning</span><span><i class="s"></i>summary</span><span><i class="c"></i>conclusion</span><span><i class="cap"></i>8k budget per round</span></p>
+            <p class="cw-meta"><span>one cell = 128 tokens</span><span>generated so far <b id="cw-g">0</b></span></p>
+          </div>
+          <div class="cw-text">
+            <div class="cw-pane fx" data-a="200" data-b="600" data-x="8600">
+              <p class="ph"><span class="tag-r">think</span>Long chain of thought<em>one context</em></p>
+              <p class="cw-think fx" data-a="600" data-b="800"><span class="fx-type" data-a="700" data-b="2700">Okay, let’s see. So the problem is about Aya’s walking time. When she walks at speed s km/h, the total time (including the coffee shop time) is 4 hours.</span></p>
+              <p class="cw-om fx" data-a="2900" data-b="3300">[… 13,172 thinking tokens in one context …]</p>
+              <p class="cw-think fx" data-a="5500" data-b="5700"><span class="fx-type" data-a="5600" data-b="6600">Therefore, the answer is \boxed{204}</span></p>
+              <p class="ph fx" data-a="6800" data-b="7100"><span class="tag-c">conclusion</span><em>911 tokens</em></p>
+              <p class="cw-ans fx" data-a="7500" data-b="7900">204 minutes ✓</p>
+            </div>
+            <div class="cw-pane fx" data-a="9100" data-b="9500" data-x="18600">
+              <p class="ph"><span class="tag-r">think</span>Round 1<em>4,307 tokens</em></p>
+              <p class="cw-think fx" data-a="9400" data-b="9600"><span class="fx-type" data-a="9500" data-b="11500">Okay, so Aya walks 9 kilometers every morning, but the time she spends walking and the time she spends in the coffee shop depends on her walking speed.</span></p>
+              <p class="cw-om fx" data-a="11700" data-b="12100">[… 4,307 thinking tokens …]</p>
+              <p class="cw-think fx" data-a="12900" data-b="13100"><span class="fx-type" data-a="13000" data-b="14400">So 9/s is in minutes, 9/(s + 2) is in minutes, so their difference is 96 minutes. So that’s correct.</span></p>
+              <p class="ph fx" data-a="14600" data-b="14900"><span class="tag-s">summary</span>S1<em>274 tokens · 5 of 12 bullets</em></p>
+              <ul class="cw-sum">
+                <li class="fx" data-a="14800" data-b="15100">Set up two equations based on the given information: 4 - t/60 = 9/s and 2.4 - t/60 = 9/(s + 2)</li>
+                <li class="fx" data-a="15150" data-b="15450">Found the value of <mark data-on="16700">s to be 2.5 km/h</mark> using the first method</li>
+                <li class="fx" data-a="15500" data-b="15800">Found the value of <mark data-on="16900">t to be 24 minutes</mark> using the first method</li>
+                <li class="fx" data-a="15850" data-b="16150">Identified the discrepancy between the two methods and recognized the need to re-examine the calculations</li>
+                <li class="fx" data-a="16200" data-b="16500">Concluded that there is a mistake in one of the approaches, but the correct method is still unclear.</li>
+              </ul>
+            </div>
+            <div class="cw-pane fx" data-a="19050" data-b="19400" data-x="25500">
+              <p class="cw-hist"><b>history</b>S1 (274 tokens) is all that is kept from round 1</p>
+              <p class="ph"><span class="tag-r">think</span>Round 2<em>4,159 tokens</em></p>
+              <p class="cw-think fx" data-a="19400" data-b="19600"><span class="fx-type" data-a="19500" data-b="20900">Wait, perhaps the error is in the second method. Let’s try to solve the problem using a different approach.</span></p>
+              <p class="cw-om fx" data-a="21100" data-b="21500">[… 4,159 thinking tokens …]</p>
+              <p class="cw-think fx" data-a="21900" data-b="22100"><span class="fx-type" data-a="22000" data-b="23200">Therefore, T = 2 hours and 24 minutes = 144 minutes. Therefore, the equation is: 9/(s + 0.5) + t/60 = 144</span></p>
+              <p class="ph fx" data-a="23300" data-b="23600"><span class="tag-s">summary</span>S2<em>377 tokens · 5 of 13 bullets</em></p>
+              <ul class="cw-sum">
+                <li class="fx" data-a="23450" data-b="23700">Found the value of <mark data-on="24700">s to be 2.5 km/h</mark> using the first method</li>
+                <li class="fx" data-a="23700" data-b="23950">Found the value of <mark data-on="24800">t to be 24 minutes</mark> using the first method</li>
+                <li class="fx" data-a="23950" data-b="24200">Derived the equation s(s + 2) = 0.1875 from the second method, which was found to be incorrect</li>
+                <li class="fx" data-a="24200" data-b="24450">Derived the equation 9/(s + 0.5) + t/60 = 144, which represents the total time at s + 0.5 km/h</li>
+                <li class="fx" data-a="24450" data-b="24700">Substituted the values of s and t into the equation and found that it does not hold, indicating a mistake in the previous steps.</li>
+              </ul>
+            </div>
+            <div class="cw-pane fx" data-a="25650" data-b="26000" data-x="32300">
+              <p class="cw-hist"><b>history</b>S2 (377 tokens) is all that is kept from rounds 1 and 2</p>
+              <p class="ph"><span class="tag-r">think</span>Round 3<em>4,079 tokens</em></p>
+              <p class="cw-think fx" data-a="26000" data-b="26200"><span class="fx-type" data-a="26100" data-b="27400">Wait, no. Wait, the total time at s +0.5 is 144 minutes, which includes the coffee shop time t.</span></p>
+              <p class="cw-om fx" data-a="27600" data-b="28000">[… 4,079 thinking tokens …]</p>
+              <p class="cw-think fx" data-a="28300" data-b="28500"><span class="fx-type" data-a="28400" data-b="29400">But walking time is also 9/(s+2) hours. Therefore: 9/(s+2)=2.4 - t/60</span></p>
+              <p class="ph fx" data-a="29600" data-b="29900"><span class="tag-s">summary</span>S3<em>343 tokens · 4 of 13 bullets</em></p>
+              <ul class="cw-sum">
+                <li class="fx" data-a="29750" data-b="30050">Solved for s and found <mark data-on="31000">s = 2.5 km/h</mark></li>
+                <li class="fx" data-a="30050" data-b="30350">Found the value of <mark data-on="31100">t to be 24 minutes</mark></li>
+                <li class="fx" data-a="30350" data-b="30650">Re-examined the interpretation of the problem and found that the error is in the assumption that t is the same in both cases</li>
+                <li class="fx" data-a="30650" data-b="30950">Derived the equation 9/(s + 2) = 2.4 - t/60, which relates the walking time at s + 2 km/h to t.</li>
+              </ul>
+            </div>
+            <div class="cw-pane fx" data-a="32550" data-b="32900" data-x="39800">
+              <p class="cw-hist"><b>history</b>S3 (343 tokens) is all that is kept from rounds 1 to 3</p>
+              <p class="ph"><span class="tag-r">think</span>Round 4<em>2,459 tokens</em></p>
+              <p class="cw-think fx" data-a="32900" data-b="33100"><span class="fx-type" data-a="33000" data-b="34000">But we also have from the first case: 9/s =4 - t/60</span></p>
+              <p class="cw-om fx" data-a="34100" data-b="34400">[… 2,459 thinking tokens …]</p>
+              <p class="cw-think fx" data-a="34500" data-b="34700"><span class="fx-type" data-a="34600" data-b="36600">If s=2.5 km/h, then s +0.5=3 km/h. The walking time is 9/3=3 hours=180 minutes. Adding t=24 minutes gives 204 minutes. Therefore, the answer is 204.</span></p>
+              <p class="ph fx" data-a="35800" data-b="36100"><span class="tag-c">conclusion</span><em>435 tokens</em></p>
+              <p class="cw-ans fx" data-a="37000" data-b="37400">204 minutes ✓ · a conclusion, not a summary, so the loop stops</p>
+            </div>
+            <div class="cw-pane cw-bill fx" data-a="40100" data-b="40500">
+              <p class="ph">Same problem, same answer, two bills</p>
+              <div class="row"><span>Most reasoning tokens held at once</span><div class="bars"><div class="bar"><b data-w="14083" data-t="41000"></b><em>14,083</em><small>long CoT</small></div><div class="bar i"><b data-w="4810" data-t="41200"></b><em>4,810</em><small>InftyThink</small></div></div></div>
+              <div class="row"><span>Tokens generated</span><div class="bars"><div class="bar"><b data-w="14083" data-t="42000"></b><em>14,083</em><small>long CoT</small></div><div class="bar i"><b data-w="16433" data-t="42200"></b><em>16,433</em><small>InftyThink</small></div></div></div>
+              <div class="row"><span>Σ tokens², the attention-cost proxy</span><div class="bars"><div class="bar"><b data-w="198.3" data-t="43000"></b><em>198.3M</em><small>long CoT</small></div><div class="bar i"><b data-w="77.6" data-t="43200"></b><em>77.6M</em><small>InftyThink · −61%</small></div></div></div>
+              <p class="note fx" data-a="44000" data-b="44400">InftyThink writes 17% more tokens, but none of them looks back over more than 4,810. The shaded areas under the curves below are the same comparison drawn as in the paper’s Figure 1.</p>
+            </div>
+          </div>
+        </div>
+        <div class="cw-chart" id="cw-chart"></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> One AIME 2024 problem, solved by two models trained from Qwen2.5-Math-7B (InftyThink, Appendix U.2). The token counts of every round, the opening and closing lines of each round, and the summaries are the paper’s; each summary is cut down to four or five of its 12 or 13 bullets, and […] marks omitted reasoning. The box draws 128 tokens as one cell; the question is drawn as one cell and left out of every count. The curve plots the reasoning tokens held in context against the tokens generated so far. The bill uses the paper’s Σ tokens² proxy for attention cost (Appendix R.1), computed from these token counts without the question. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>Two things in this trace matter for the rest of the post. First, the context never grows past one round: the curve becomes a sawtooth, with each tooth dropping back to the size of a summary. InftyThink writes more tokens in total here (16,433 against 14,083), but no token attends over more than 4,810 of them. Second, the summaries carry the state. Rounds 2 and 3 chase a misreading of the problem, yet the values <span class="mi">s</span> = 2.5 and <span class="mi">t</span> = 24 survive in every summary, so the fourth round, which starts from the question and summary 3 alone, completes the arithmetic in 2,459 tokens. Each summary is written while the previous one is in context, so it summarizes the whole trajectory so far, not just its own round.</p>
+</section>
+
+<section class="chap" id="data">
+  <h2>Teaching the format by rewriting old traces</h2>
+  <p>No existing model reasons this way, so InftyThink builds the training data from traces that already exist. It starts from OpenR1-Math, 220K problems from NuminaMath-1.5 with long solutions written by DeepSeek-R1, and rewrites each trace in three steps. The trace is cut into segments of at most η tokens (η = 4k in the main experiments), at sentence or paragraph boundaries rather than mid-thought. Meta-Llama-3.3-70B-Instruct then summarizes each segment, given the question and all the segments before it, so that every summary covers the whole trajectory so far. Finally each segment becomes one training instance: the question, the previous summary and the segment, followed by its summary, or by the original conclusion in the last round.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="dr sc" id="dr" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Cut at η<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Summarize<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Form training rounds<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="dr-main sc-main">
+        <div class="dr-trace">
+          <p class="k">One OpenR1-Math trace written by DeepSeek-R1 · each block is a sentence</p>
+          <div class="dr-rib" id="dr-rib"></div>
+        </div>
+        <div class="dr-mid">
+          <div class="dr-llm fx" data-a="7200" data-b="7600" data-min="0.2">
+            <p class="who">Meta-Llama-3.3-70B-Instruct, given the question and the reasoning so far</p>
+            <p class="dr-prompt"><span class="fx-type" data-a="7600" data-b="10200">Please list what you have achieved in your last response. Note that you should only output the summarization. You should list all the key steps and important intermediate conclusion. Please list them with '*'.</span></p>
+          </div>
+          <div class="dr-reads">
+            <p class="dr-read fx" data-a="10400" data-b="10800" data-min="0.2"><span class="chip">RP1</span><span class="arr">→</span><span class="chip s">S1</span></p>
+            <p class="dr-read fx" data-a="11500" data-b="11900" data-min="0.2"><span class="chip">RP1</span><span class="chip">RP2</span><span class="arr">→</span><span class="chip s">S2</span><span>every summary covers all earlier segments</span></p>
+          </div>
+        </div>
+        <div class="dr-rows" id="dr-rows">
+          <div class="dr-row fx" data-a="14300" data-b="14800" data-min="0.2"><span>round 1</span><div><span class="chip in q">Q</span><span class="chip out">RP1</span><span class="chip s out">S1</span></div></div>
+          <div class="dr-row fx" data-a="15400" data-b="15900" data-min="0.2"><span>round 2</span><div><span class="chip in q">Q</span><span class="chip in s">S1</span><span class="chip out">RP2</span><span class="chip s out">S2</span></div></div>
+          <div class="dr-row fx" data-a="16500" data-b="17000" data-min="0.2"><span>round 3</span><div><span class="chip in q">Q</span><span class="chip in s">S2</span><span class="chip out">RP3</span><span class="chip c out">conclusion</span></div></div>
+        </div>
+        <p class="dr-foot"><span>outlined: prompt input · underlined: what the model learns to write</span><span class="dr-count fx" data-a="17600" data-b="18000">OpenR1-Math: <b id="dr-n1">220K</b> traces → <b id="dr-n2">220K</b> training instances</span></p>
+      </div>
+    </div>
+    <figcaption><b>Figure 2.</b> Rewriting a long trace into InftyThink training rounds (InftyThink, Section 2.2 and Figure 3). The trace, its sentence lengths and where the cuts fall are illustrative. The segment budget η = 4k, the summarizer, its prompt (Appendix P, verbatim) and the growth from 220K traces to 333K instances are the paper’s. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The pipeline is cheap and does not depend much on the summarizer. Rebuilding the data with Qwen2.5-1.5B-Instruct instead of the 70B model costs 0.2 instead of 6.4 GPU-hours per thousand samples, and on Qwen2.5-Math-1.5B it keeps most of the gain (AIME24: 23.56, against 26.04 with the 70B summarizer and 16.04 without InftyThink). What matters is that summaries are global. When each summary covers only its own segment, AIME24 accuracy falls from 26.04 to 19.48, because conclusions from early rounds stop reaching later ones. The extra instances are not a hidden data advantage either: the 333K instances share the 220K queries, total training tokens differ by under 5%, and downsampling InftyThink to 220K instances gives the same results.</p>
+</section>
+
+<section class="chap" id="sft">
+  <h2>What the loop buys</h2>
+  <p>InftyThink fine-tunes five base models from 1.5B to 32B parameters, and two instruct models, on the rewritten data, and compares each with the same model fine-tuned on the original long traces.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="ctl-stack">
+          <div class="seg" id="sf-b" role="group" aria-label="Benchmark">
+            <button type="button" data-v="0" aria-pressed="false">MATH500</button>
+            <button type="button" data-v="1" aria-pressed="true">AIME24</button>
+            <button type="button" data-v="2" aria-pressed="false">GPQA-Diamond</button>
+            <button type="button" data-v="3" aria-pressed="false">Weighted average</button>
+          </div>
+          <div class="seg" id="sf-m" role="group" aria-label="Metric">
+            <button type="button" data-v="0" aria-pressed="true">Accuracy</button>
+            <button type="button" data-v="1" aria-pressed="false">Latency</button>
+          </div>
+        </div>
+      </div>
+      <p class="legend"><span><i style="background:#fff;border:2px solid #8f98a6;border-radius:50%"></i>trained on long chains of thought</span><span><i style="background:#3b6fb6;border-radius:50%"></i>trained on InftyThink rounds</span></p>
+      <div id="sf"></div>
+    </div>
+    <figcaption><b>Figure 3.</b> InftyThink against the same models fine-tuned on the original long traces (InftyThink, Table 1). Accuracy is the mean over 16 samples at temperature 0.7; latency is the average wall time per generation, in seconds. The weighted average counts every problem once, as in the paper.</figcaption>
+  </figure>
+
+  <p>Accuracy rises for every model on AIME24 and GPQA-Diamond, the benchmarks with the longest reasoning. Qwen2.5-Math-7B goes from 32.92 to 43.96 on AIME24 and from 43.94 to 52.97 on GPQA-Diamond. The smallest models gain the most: Qwen2.5-Math-1.5B rises by ten points on AIME24 and nine on GPQA-Diamond. On MATH500, whose problems rarely need long reasoning, the two largest models stay within a point of their baseline. Average latency falls for every model even though InftyThink generates more tokens, because each round decodes against a short context.</p>
+  <p>The loop also reasons past the length a single pass can afford. On AIME24, accuracy keeps climbing through the tenth round for every η, and quickly passes the long-CoT model allowed 16k tokens. All three segment budgets beat the baseline (AIME24: 38.29 at η = 2k, 43.96 at 4k, 39.29 at 6k, against 32.92), so the gain comes from the summarizing loop rather than from one well-chosen cut. Stretching the context instead does not get there: extending Qwen2.5-Math-7B from 4k to 32k with RoPE interpolation gives 30.63 on AIME24, below the unextended baseline. Training matters too. Running a vanilla long-CoT model through the same loop by prompting, with an outside summarizer, is worse than not looping at all on GPQA-Diamond (26.76 to 31.88 against 34.69) and slower, because every round needs an extra summarization call.</p>
+</section>
+
+<section class="chap" id="shape">
+  <h2>The shape, not the decisions</h2>
+  <p>Look again at the summaries in Figure 1. They list everything: the equations, the values that turned out right, the method that turned out wrong, the suspicion that something is off. That is the style of the 70B summarizer the model imitated. Where to stop and summarize is also imitated, from segments that were cut by length. Supervised fine-tuning teaches the model to reproduce these choices, and nothing in its loss knows whether a given summary helped the next round reach the right answer.</p>
+  <p>InftyThink+ makes this precise. Treat a good summary as an information bottleneck: as short as possible while keeping what the final answer depends on. The supervised objective only asks the model to match summaries that another model wrote without seeing whether the answer would be correct, so it is independent of correctness by construction. Those summaries were also written for that other model’s way of continuing, not for this model’s. Two probes on DeepSeek-R1-Distill-Qwen-1.5B after the supervised stage show the gap.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="seg" id="sw-v" role="group" aria-label="View">
+          <button type="button" data-v="0" aria-pressed="true">Someone else writes the summary</button>
+          <button type="button" data-v="1" aria-pressed="false">Someone else picks the moment</button>
+        </div>
+      </div>
+      <div id="sw"></div>
+    </div>
+    <figcaption><b>Figure 4.</b> What a model has learned about its own loop, on DeepSeek-R1-Distill-Qwen-1.5B with η = 6k (InftyThink+, Tables 2 and 3). Each bar is the change in accuracy when part of the loop is taken out of the model’s hands: its summaries are replaced with ones written by Qwen3-4B-Instruct-2507, or its own choice of when to summarize is replaced with a fixed cut at 5k tokens or a random cut between 3k and 6k. The label under each benchmark is the model’s own accuracy.</figcaption>
+  </figure>
+
+  <p>After supervised training, the model’s own summaries are worse than a stranger’s: swapping in Qwen3-4B-Instruct-2507’s summaries raises AIME24 from 29.48 to 32.40. Its timing is barely better than a random cut, costing at most two points on AIME and nothing on AMC23. The model has learned the shape of the loop, not the decisions inside it.</p>
+  <p>Those decisions are hard because their effects arrive late. A summary that drops one constraint in round 1 can sink rounds 2 through 5. An unnecessary round costs compute, and a premature conclusion costs the answer. No label for a single round says which choice was right; only the end of the whole trajectory does. That is a credit-assignment problem, and reinforcement learning is the tool built for it.</p>
+</section>
+
+<section class="chap" id="rl">
+  <h2>Learning the loop from its outcome</h2>
+  <p>InftyThink+ keeps the loop exactly as it is and changes how it is learned. A short <strong>cold start</strong> teaches the format: OpenThoughts-114K is rewritten as in Figure 2, now with Qwen3-4B-Instruct-2507 as the summarizer, segments of up to 6k tokens and summaries capped at 1k. Each summary is written from the previous summary and the current segment, which is exactly what the model will have at inference time. Special tokens mark summaries and history, and the loss covers only reasoning and summary tokens.</p>
+  <p><strong>Reinforcement learning</strong> then teaches the strategy. For each training question from DeepScaleR, the policy rolls out eight complete trajectories, each running round after round until it writes a conclusion, breaks the format, or reaches the cap of φ = 5 rounds. The reward looks only at the end. The task reward is 1 if a verifier accepts the final answer and 0 otherwise. The efficiency reward is 1 − ((<span class="mi">n</span> − 1)/φ)², where <span class="mi">n</span> is the number of rounds used: one round costs nothing, and each further round costs more than the last. The two are multiplied, so a wrong answer earns nothing however quickly it arrives.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="rl sc" id="rl" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Roll out whole trajectories<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>Score the ending<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Share the advantage<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Mask the history<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="rl-main sc-main">
+        <div class="rl-top">
+          <div class="rl-qc">
+            <p class="k">One training question · G = 8 rollouts · at most φ = 5 rounds</p>
+            <p>Each rollout is a full trajectory. Every round starts from the question and the previous summary; the last round writes a conclusion, which the verifier checks.</p>
+            <p class="eq fx" data-a="8200" data-b="8600">R = R<sub>task</sub> × R<sub>eff</sub>,&nbsp; R<sub>eff</sub> = 1 − ((n − 1)/5)²</p>
+          </div>
+          <div class="rl-curve" id="rl-curve"></div>
+        </div>
+        <div class="rl-grid" id="rl-grid"></div>
+        <p class="rl-stats" id="rl-stats"></p>
+        <div class="rl-mask fx" data-a="20800" data-b="21300">
+          <p class="k">Rollout 1, round 2, as the trainer sees it</p>
+          <div class="rl-mrow"><span>sequence</span><div class="rl-seq"><b class="q">Q</b><b class="h">S1</b><b class="r">reasoning RP2</b><b class="s">S2</b></div></div>
+          <div class="rl-mrow"><span>loss mask</span><div class="rl-seq m" id="rl-mk"><b class="q z">–</b><b class="h z">0 0 0</b><b class="r one">1 1 1 1 1 1 1 1</b><b class="s one">1 1</b></div></div>
+          <p class="fig-note">The question is the fixed prompt. The previous summary is prepended to the round’s output so every round fits a standard RL framework, then masked out: gradients flow only through tokens the policy wrote in this round, with the advantage of the whole trajectory.</p>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 5.</b> One InftyThink+ RL step for one question (InftyThink+, Section 3.3 and Appendix F). The eight trajectories, their round counts and their outcomes are illustrative. The group size G = 8, the cap φ = 5, the reward R = R<sub>task</sub> × R<sub>eff</sub>, the group-normalized advantage shared by every round of a trajectory, and the mask over history tokens are the paper’s. The inset compares the quadratic decay with the linear and logarithmic decays tested in Appendix P. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p>The advantage is computed once per trajectory, by normalizing its reward against the other seven, and every round of that trajectory shares it. This is the step that teaches the loop. A first-round summary never produces an answer, but if it carried the right facts and the trajectory ended correctly, its tokens get the same positive signal as the conclusion. A summary that lost something gets the negative signal of the failure it caused three rounds later. Training uses GRPO with token-level loss averaging, and IcePop masks tokens whose probabilities differ too much between the inference and training engines, which otherwise destabilizes long rollouts.</p>
+  <p>Both stages are needed, and the reward shape matters. Skipping the cold start and running RL directly on the original model collapsed after mid-training in two separate runs, with reward falling and entropy exploding. Steeper efficiency penalties also backfire: with linear or logarithmic decay the model learns to stop too early, and accuracy falls late in training. The quadratic decay works as a soft brake: a second round costs 4% of the reward, a fifth costs 64%.</p>
+</section>
+
+<section class="chap" id="results">
+  <h2>Deeper and faster</h2>
+  <p>The comparison that matters is against the same RL applied to ordinary long chains of thought, with the same data and verifier. Both start from supervised training on the same traces, in their own format.</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="fig-box">
+      <div class="ctl-row">
+        <div class="ctl-stack">
+          <div class="seg" id="pp-v" role="group" aria-label="View">
+            <button type="button" data-v="0" aria-pressed="true">Accuracy</button>
+            <button type="button" data-v="1" aria-pressed="false">Latency</button>
+            <button type="button" data-v="2" aria-pressed="false">Accuracy vs. latency</button>
+            <button type="button" data-v="3" aria-pressed="false">RL training time</button>
+          </div>
+          <div class="seg" id="pp-m" role="group" aria-label="Model">
+            <button type="button" data-v="0" aria-pressed="true">R1-Distill-Qwen-1.5B</button>
+            <button type="button" data-v="1" aria-pressed="false">Qwen3-4B-Base</button>
+          </div>
+        </div>
+      </div>
+      <p class="legend" id="pp-key"></p>
+      <div id="pp"></div>
+    </div>
+    <figcaption><b>Figure 6.</b> InftyThink+ against long chain-of-thought training in the same pipeline (InftyThink+, Table 1; 32 samples per problem). Long-CoT bars are supervised training on the original traces and the same RL on top. InftyThink+ bars are the cold start, RL with the task reward, and RL with task and efficiency rewards. Latency is the average end-to-end inference time in seconds. GPQA-Diamond is out of distribution for every model. RL training time is the average time per step on DeepSeek-R1-Distill-Qwen-1.5B (Section 5.2).</figcaption>
+  </figure>
+
+  <p>On DeepSeek-R1-Distill-Qwen-1.5B, RL lifts InftyThink+ from 29.48 to 50.94 on AIME24, a gain of 21.46 points, while the same RL on long chains of thought gains 12.08 (26.67 to 38.75). The average gain over four benchmarks is 9.89 points against 5.62, and on the out-of-distribution GPQA-Diamond it is 5.19 against 0.41. Qwen3-4B-Base, which starts from a pretrained model with no reasoning post-training, shows the same ordering: an average of 58.71 against 57.13 after RL, from nearly identical starting points.</p>
+  <p>The two paradigms spend their gains differently. RL on long chains makes the 1.5B model think longer and slower: its average latency rises from 111 to 149 seconds, and to 197 seconds on GPQA-Diamond. Under InftyThink+, RL also makes the model reason longer, with average tokens up from 14.2K to 20.0K, yet latency on AIME24 does not move (103.04 to 102.85 seconds) because the extra depth arrives as extra rounds over short contexts. On AIME25 InftyThink+ is 32.8% faster than long-CoT RL while being more accurate. Adding the efficiency reward cuts further: average latency falls to 48 seconds and tokens to 10.7K, while accuracy stays at 50.58, still 6.51 points above the cold start and above long-CoT RL’s 47.31. The same holds at 4B, where InftyThink+ with both rewards runs in 155 seconds on average against 535 for long-CoT RL.</p>
+  <p>The probes of Figure 4 now point the other way. Replacing the RL model’s summaries with Qwen3-4B-Instruct-2507’s lowers AIME24 from 50.94 to 48.42, and forcing fixed or random summary timing costs 2.5 to 3 points. The summaries have become part of the policy, shaped for the rounds that read them. The trained model also uses extra rounds better: allowed more rounds at test time, its accuracy keeps rising where the cold-start model plateaus. The efficiency carries over to training itself. An RL step on long chains takes about 300 seconds; under InftyThink+ it takes 225, and with the efficiency reward the time per step falls through training to about 175.</p>
+  <p>InftyThink showed that a model can think far past its context window if it learns to stop, write down where it is, and start again from that note. InftyThink+ showed that the model gets much better at this when the decisions are judged by where the whole trajectory ends rather than by imitation. Across both papers, the model that reasons deeper is also the one that answers sooner. Code, data and models are linked below.</p>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@inproceedings{yan2026inftythink,
+  title     = {InftyThink: Breaking the Length Limits of Long-Context Reasoning in Large Language Models},
+  author    = {Yan, Yuchen and Shen, Yongliang and Liu, Yang and Jiang, Jin and Zhang, Mengdi and Shao, Jian and Zhuang, Yueting},
+  booktitle = {The Fourteenth International Conference on Learning Representations},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=T1h5em349L}
+}
+
+@inproceedings{yan2026inftythinkplus,
+  title     = {InftyThink+: Effective and Efficient Infinite-Horizon Reasoning via Reinforcement Learning},
+  author    = {Yan, Yuchen and Jiang, Liang and Jiang, Jin and Li, Shuaicheng and Wen, Zujie and Zhang, Zhiqiang and Zhou, Jun and Shao, Jian and Zhuang, Yueting and Shen, Yongliang},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2602.06960}
+}</pre></div>
+  <p style="margin-top:22px;font-size:14.5px">Papers: <a class="tx" href="https://arxiv.org/abs/2503.06692" target="_blank" rel="noopener">InftyThink</a> (<a class="tx" href="https://openreview.net/forum?id=T1h5em349L" target="_blank" rel="noopener">OpenReview</a>) and <a class="tx" href="https://arxiv.org/abs/2602.06960" target="_blank" rel="noopener">InftyThink+</a> (<a class="tx" href="https://openreview.net/forum?id=tyul8kXaJU" target="_blank" rel="noopener">OpenReview</a>). Code: <a class="tx" href="https://github.com/ZJU-REAL/InftyThink" target="_blank" rel="noopener">ZJU-REAL/InftyThink</a> and <a class="tx" href="https://github.com/ZJU-REAL/InftyThink-Plus" target="_blank" rel="noopener">ZJU-REAL/InftyThink-Plus</a>. Data and models: <a class="tx" href="https://huggingface.co/datasets/ZJU-REAL/InftyThink" target="_blank" rel="noopener">InftyThink dataset</a> and <a class="tx" href="https://huggingface.co/collections/yanyc/inftythink" target="_blank" rel="noopener">model collection</a> on Hugging Face.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261220"></script>
+</body>
+</html>

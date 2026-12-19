@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL · REAL Lab 博客</title>
+<meta content="SDAR 和 RetireOPD 把在线策略自蒸馏引入智能体强化学习：用 token 级门控决定信任教师的哪些 token，用经过奖励训练的教师决定向谁学习，再用在线规则在教师不再有帮助时让它退休。3B 模型在 ALFWorld 上从 GRPO 的 75.0% 提升到 93.8%，超过了它自己的教师。" name="description"/>
+<link href="https://zjureal.com/zh/blog/sdar-retireopd/" rel="canonical"/><link href="https://zjureal.com/blog/sdar-retireopd/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/sdar-retireopd/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/sdar-retireopd/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL" property="og:title"/>
+<meta content="智能体可以向带技能的自己学习，但只应学习正确的 token，只应向学会使用技能的教师学习，而且只学到学生追上教师为止。SDAR 与 RetireOPD。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/sdar-retireopd-banner.jpg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/sdar-retireopd/" property="og:url"/>
+<meta content="2026-09-17" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/sdar-retireopd/post.css?v=20261220" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/sdar-retireopd/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 9 月 17 日</span><span class="dot"></span><span>强化学习 · 智能体</span><span class="dot"></span><span>阅读约 13 分钟</span></p>
+<h1>Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL</h1>
+<p class="post-dek">用强化学习训练的智能体，每个回合只得到一个奖励。而它自己的一个副本，在看到只在训练时提供的技能之后，可以对它写下的每个 token 给出评价。SDAR 和 RetireOPD 研究这种评价什么时候有用：只在教师认可的 token 上、只来自学会使用技能的教师、只持续到学生追上为止。此后，智能体会继续进步，最终超过它的教师。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="Self-Distilled Agentic"><span class="au">Zhengxi Lu</span><sup>1,2*</sup>, <span class="au">Yan Yu</span><sup>1*</sup>, <span class="au">Zhiyuan Yao</span><sup>1,2</sup>, <span class="au">Zhuowen Han</span><sup>2</sup>, <span class="au">Zi-Han Wang</span><sup>2,3</sup>, <span class="au">Jinyang Wu</span><sup>3</sup>, <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Yichen Pan</span><sup>1</sup>, <span class="au">Aozhe Wang</span><sup>1</sup>, <span class="au">Qipeng Chen</span><sup>1</sup>, <span class="au">Hua Yang</span><sup>4</sup>, <span class="au">Qi Gu</span><sup>2†</sup>, <span class="au">Xunliang Cai</span><sup>2</sup>, <span class="au">Qianglong Chen</span><sup>4</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>美团 <sup>3</sup>清华大学 <sup>4</sup>阿里巴巴集团 · *共同第一作者（SDAR 第一作者为卢政希；RetireOPD 为俞燕与卢政希） †通讯作者</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2605.15155" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>SDAR</a> <a class="pill-btn solid" href="https://arxiv.org/abs/2609.20784" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>RetireOPD</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/SDAR" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a></div>
+</div>
+<figure class="post-banner"><img alt="水彩场景：学生机器人捧着生菜走向水槽，手持技能卡的孪生老师只为其中一部分步子打勾；再往前，老师坐在长椅上挥手，学生独自沿着上坡小路走向洗好的一碗生菜" height="467" src="../../../images/blog/sdar-retireopd-banner.jpg" style="aspect-ratio:1800/467" width="1800"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#intro"><span class="n"></span>既是教师，也是学生</a></li>
+<li><a href="#tokens"><span class="n">1</span>信任哪些 token</a></li>
+<li><a href="#teacher"><span class="n">2</span>向哪个教师学习</a></li>
+<li><a href="#retire"><span class="n">3</span>何时放手</a></li>
+<li><a href="#results"><span class="n">4</span>超越教师</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#intro">既是教师，也是学生</a></li>
+<li><a href="#tokens">信任哪些 token</a></li>
+<li><a href="#teacher">向哪个教师学习</a></li>
+<li><a href="#retire">何时放手</a></li>
+<li><a href="#results">超越教师</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="intro">
+<p class="lede">一个 ALFWorld 智能体接到任务：把一棵洗净的生菜放到台面上。它打开抽屉和柜子，在餐桌上找到生菜，拿到水槽边洗净，再放下。强化学习只在最后给整个回合打一个分：成功或失败。至于这十几步里哪一步关键，没有任何信号。</p>
+<p>在线策略蒸馏正好弥补这个空缺：教师阅读学生实际生成的轨迹，为学生写下的每个 token 打分。智能体通常没有更大的教师，所以教师就是智能体自己，只是多看到一段只在训练时存在的上下文。这里的上下文是从技能库中检索到的一条技能。对于清洗类任务，这条技能写道：<em>拿到目标物体后，直接去最近的水槽，在放置之前先执行清洗命令。</em>学生永远看不到这条技能；如果训练奏效，它会把技能吸收进参数里，部署时不再需要检索。</p>
+<p>但把这个自我教师直接加进强化学习并不奏效。只靠它蒸馏会崩溃：只这样训练的 3B 模型在搜索问答上几乎得零分。把它加到 GRPO 上，对一些模型有帮助，对另一些反而有害：在 Qwen3-1.7B 上，ALFWorld 成功率从 GRPO 的 46.1% 跌到 32.0%。我们的两篇论文把失败归结为通常做法从不追问的三个问题：<strong>SDAR</strong> 追问在<em>哪些 token</em> 上应该信任教师；<strong>RetireOPD</strong> 追问学生应该向<em>哪个教师</em>学习，以及学<em>多久</em>。</p>
+</section>
+<section class="chap" id="tokens">
+<h2><span class="n">1</span>信任哪些 token</h2>
+<p>对学生写下的每个 token，教师和学生各给出一个对数概率，二者之差就是师生差距 Δ。差距为正，说明技能让教师比学生<em>更</em>愿意写这个 token：这是对学生已经能做到、但尚未完全学会的行为的认可。差距为负则是否定，而否定要不可靠得多：检索到的技能可能无关或不完整；教师可能连相关的技能都没能转化为 token 偏好；而且随着回合推进，偏差会越来越大。在 Qwen2.5-3B 上，超过一半的 token 差距为负，平均差距随轮次不断扩大。</p>
+<p>因此，SDAR 保持 GRPO 作为主目标、原封不动，只把蒸馏作为一个小的辅助损失，并在每个 token 上加一道门。门是对截断梯度后的差距取 sigmoid：<span class="mi">g</span> = σ(β·Δ)，β = 5。被认可的 token 门接近 1，会被蒸馏；被否定的 token 门接近 0，只受轻微影响。辅助损失的权重 λ = 0.01，在不压过奖励的前提下补充指导。</p>
+<figure class="fig" id="fig-1">
+<div class="gt sc" data-phase="0" id="gt">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>学生行动<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>教师带着技能阅读<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>逐 token 门控<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>加入强化学习<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="gt-main sc-main">
+<div class="gt-top">
+<div class="gt-room">
+<p class="k">ALFWorld · put a clean lettuce in countertop</p>
+<div class="gt-hist" id="gt-hist"></div>
+</div>
+<div class="gt-skill fx" data-a="7000" data-b="7600">
+<p class="k">技能 · clean.md · 只给教师看</p>
+<p class="gt-skill-t"><b>Sink First for Cleaning:</b> upon holding the target object, go straight to the nearest sink, basin, or faucet and issue the clean or use command before any placement attempts.</p>
+</div>
+</div>
+<div class="gt-strip" id="gt-strip"></div>
+<div class="gt-rl fx" data-a="20500" data-b="21000">
+<div class="gt-group" id="gt-group"></div>
+<p class="gt-eq"><span class="mi">L</span> = <span class="t-rl">GRPO 损失</span> + 0.01 · <span class="t-sd">门控自蒸馏</span></p>
+</div>
+</div>
+</div>
+<figcaption><b>图 1.</b> SDAR 在 ALFWorld 一个回合中的一步。任务和轨迹沿用论文中的生菜案例，技能原文引自两篇论文共用的技能库。学生的措辞、逐 token 的差距以及这组奖励为示意；门控值按 σ(5Δ) 由图中差距算出。GRPO 基于奖励的优势保持不变，蒸馏是一个单独的门控项。点击阶段可直接跳转。</figcaption>
+</figure>
+<p>正是门控让两者的结合保持稳定。β = 0 时对所有 token 一视同仁地蒸馏，训练会继承纯自蒸馏的不稳定；β = 10 时门几乎变成二值，失去了对边界 token 的部分权重。论文尝试的三种门中，直接用差距优于学生熵以及二者的 soft-OR，因为只有差距直接衡量了教师的不同意见。训练过程中，门打开的 token 比例从一半以下逐渐上升：学生写出的内容越来越多地得到教师认可。</p>
+<figure class="fig" id="fig-2">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="sd-v" role="group"></div>
+<div class="legend" id="sd-legend"></div>
+</div>
+<div id="sd"></div>
+</div>
+<figcaption><b>图 2.</b> SDAR 的结果（论文表 1 和表 2）。<b>三个基准</b>：各基座模型在 ALFWorld 上的成功率（%）、Search-QA 七个数据集的平均准确率（%）以及 WebShop 准确率（%）；所有方法测试时都不使用技能。<b>技能质量</b>：Qwen2.5-7B 采用四种技能检索方式，从基于老虎机的 UCB、关键词匹配（KM），到一次给出全部技能（Full）和随机技能；虚线为不做蒸馏的 GRPO。</figcaption>
+</figure>
+<p>SDAR 在几乎每一列中都是最好或次好的方法。在 Qwen2.5-3B 上，它比 GRPO 在 ALFWorld 上高 9.4 个百分点（84.4% 对 75.0%），在 Search-QA 上高 7.0 个百分点。在纯蒸馏和朴素组合都失败的 Qwen3-1.7B 上，它在 ALFWorld 上达到 53.9%，GRPO 为 46.1%。它也胜过“训练时把技能放进提示、测试时去掉”的做法，后者跌到 21.1%，甚至低于纯 GRPO：技能确实进入了参数。即便随机选一条技能也略有帮助，因为门控过滤掉了错误技能带来的否定。</p>
+</section>
+<section class="chap" id="teacher">
+<h2><span class="n">2</span>向哪个教师学习</h2>
+<p>SDAR 决定在每个 token 上信任教师多少；RetireOPD 则质疑教师本身。给模型特权上下文，并不会让它成为更好的智能体。在 GRPO 加自蒸馏中，教师和学生是同一策略的两个分支，共享参数几乎完全通过不带技能的学生来训练，从来没有什么在训练策略<em>按照</em>技能行动。只给 3B 和 7B 模型提示技能时，它们在 ALFWorld 上的成功率只有 28.9% 和 23.4%，更大的模型并没有更好。教师必须先学会使用技能，才能去教别人。</p>
+<p>因此，RetireOPD 先训练教师：用同一个基座模型复制出一个能看到技能的副本，用 GRPO 在环境奖励上训练，然后冻结，只用来给学生的轨迹打分。训练把带技能的教师提升到 79.7%（3B）和 90.6%（7B）。二者的差别恰好出现在技能起作用的地方。</p>
+<figure class="fig" id="fig-3">
+<div class="tc sc" data-phase="0" id="tc">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>两个教师，同一条轨迹<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>训练教师<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="tc-main sc-main">
+<div class="tc-traj" id="tc-traj"></div>
+<div class="tc-bars" id="tc-bars"></div>
+</div>
+</div>
+<figcaption><b>图 3.</b> <b>两个教师，同一条轨迹</b>：两个教师为同一条学生轨迹打分，任务是早期的一个 ALFWorld 任务（论文附录 C 图 8）。步骤、状态、检索到的技能和动作来自论文，第 8 步 token <code>clean</code> 的两个对数概率也来自论文；其他步骤的刻度条只表示论文观察到的“常规步骤得分相近”。<b>训练教师</b>：带技能的教师在 GRPO 训练前后的 ALFWorld 成功率，以及由它训练出的学生（教师保留到最后，论文图 5 与表 2）。</figcaption>
+</figure>
+<p>轨迹的大部分是普通的导航，两个教师打分相近。第 8 步不同：智能体站在水槽边、拿着生菜，检索到的技能说要先清洗再放置。训练过的教师给 token <code>clean</code> 的对数概率是 −0.826；未训练的技能分支给出 −16.625，相当于强烈反对这条技能本应教会的那一步。教师的质量也会传递给学生：教师保留到训练结束时，7B 教师训练出的 3B 学生比 3B 教师训练出的更好（89.8% 对 82.8%）。</p>
+</section>
+<section class="chap" id="retire">
+<h2><span class="n">3</span>何时放手</h2>
+<p>一个好教师留得太久，也会变成天花板。在 GRPO 上加入蒸馏，可以去掉 GRPO 的慢启动，也避免了蒸馏的低上限；但师生差距先缩小、后又扩大。学生吸收了技能带来的行为之后，奖励开始偏好教师不会采取的动作，两个梯度开始相互拉扯。论文给出了一个成功的回合：学生走向微波炉，这是正确的一步，教师却给它打出很低的分。从这时起继续模仿教师，会把学生压在教师自己的成功率附近。</p>
+<p>以往的方法按固定日程撤掉教师：要么衰减它的权重，要么在预设步数切换到强化学习。但差距停止缩小的时刻，在不同模型和任务上从第 50 步到第 90 步不等，任何固定日程都会对一些运行太早、对另一些太晚。RetireOPD 从训练过程本身读出这个时刻。每五步检查两个信号：平均差距是否<em>不再缩小</em>（相对变化 ρ ≥ δ = 0），以及学生的成功率是否达到<em>教师的 90%</em>（η ≥ γ = 0.9）。两者第一次同时满足时，教师退休：关闭蒸馏，不再需要教师的前向计算，之后只用 GRPO 训练。</p>
+<figure class="fig" id="fig-4">
+<div class="rt sc" data-phase="0" id="rt">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>向教师学习<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>第 60 步退休<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>如果一直留着？<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="rt-main sc-main">
+<div class="rt-plot" id="rt-plot"></div>
+<div class="rt-side">
+<div class="rt-check" id="rt-check"></div>
+</div>
+<div class="rt-conflict fx" data-a="30500" data-b="31000">
+<p class="k">一个成功的回合，由教师打分</p>
+<p class="rt-ep"><span>take tomato 2</span><span>go to fridge 1</span><span class="neg">go to microwave 1</span><span>put tomato in microwave</span></p>
+<p class="rt-ep-n">环境奖励了每一步；教师却强烈反对走向微波炉的这一步。</p>
+</div>
+</div>
+</div>
+<figcaption><b>图 4.</b> Qwen2.5-3B 在 ALFWorld 上的自适应退休。退休步数（60）、该步学生的成功率（76.6%）与最终成功率（93.8%）、教师的成功率（79.7%）以及一直保留教师时的平台（82.8%，论文表 2）来自论文；这些点之间的曲线和差距曲线是对论文图 2、图 4 形态的示意。冲突回合来自论文附录 C 图 9。点击阶段可直接跳转。</figcaption>
+</figure>
+<p>论文检验了从退休点开始每种选择的后果。继续联合优化，差距不断扩大而成功率停滞；改为只做蒸馏，差距缩小，但学生没有进步，甚至可能退步；撤掉教师、只用 GRPO 继续训练，成功率从退休时的 76.6% 提升到 93.8%，远超教师的 79.7%。两项检查缺一不可：只看差距会退休得太早（第 50 步，89.0%），只看能力会退休得太晚（第 100 步，89.0%），两者结合在第 60 步退休，在消融实验中达到 92.2%。规则也不依赖精确的阈值：γ 在 0.80 到 0.96、δ 在 −0.10 到 0.04 之间变化时，退休步数最多只移动五步。</p>
+</section>
+<section class="chap" id="results">
+<h2><span class="n">4</span>超越教师</h2>
+<p>在 1.5B 到 7B 的 Qwen2.5 模型上，RetireOPD 相比 GRPO 将 ALFWorld 成功率提高 14.1 到 18.8 个百分点，WebShop 准确率提高 11.8 到 19.0 个百分点；它也胜过 GiGPO、PPO、RLOO、纯蒸馏，以及两种一直保留教师的混合方法。在每一种设置下，不带技能的学生最终都超过了自己带技能的教师。用固定的线性日程撤掉教师，前期上升很快但随后趋于平稳，而自适应规则会持续进步。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="ro-v" role="group"></div>
+<div class="legend" id="ro-legend"></div>
+</div>
+<div id="ro"></div>
+</div>
+<figcaption><b>图 5.</b> RetireOPD 的结果（论文表 1 和表 2）。<b>ALFWorld</b> 与 <b>WebShop</b>：各 Qwen2.5 模型的成功率与准确率（%）；技能教师是带技能的 GRPO 模型，评测时也带技能，其余方法都不带技能。<b>退休规则</b>：Qwen2.5-3B 在 ALFWorld 上去掉规则的不同部分后的结果，以及教师退休的步数。</figcaption>
+</figure>
+<p>两篇论文合在一起，把智能体的在线策略自蒸馏从一个固定配方变成了可控的组成部分：只蒸馏教师认可的 token；向学会使用特权上下文的教师学习；学生追上之后就停止蒸馏。实现这两种方法的 SDAR 代码库已经开源，支持 GRPO、普通与门控自蒸馏、RLSD、Skill-SD 和 RetireOPD，覆盖 ALFWorld、WebShop 与 Search-QA；其 README 列出了 27 项基于它的后续工作，RetireOPD 也在其中。</p>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@article{lu2026sdar, title = {Self-Distilled Agentic Reinforcement Learning}, author = {Lu, Zhengxi and Yao, Zhiyuan and Han, Zhuowen and Wang, Zi-Han and Wu, Jinyang and Gu, Qi and Cai, Xunliang and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang}, journal = {arXiv preprint arXiv:2605.15155}, year = {2026} } @inproceedings{yu2027retireopd, title = {RetireOPD: Self-Retiring On-Policy Distillation for Agentic Reinforcement Learning}, author = {Yu, Yan and Lu, Zhengxi and Liu, Yizhou and Pan, Yichen and Wang, Aozhe and Chen, Qipeng and Yang, Hua and Zhang, Wenqi and Lu, Weiming and Chen, Qianglong and Shen, Yongliang}, booktitle = {International Conference on Learning Representations}, year = {2027} }</pre></div>
+<p style="margin-top:22px;font-size:14.5px">证明、提示词、完整的训练动态和超参数见论文（<a class="tx" href="https://arxiv.org/abs/2605.15155" rel="noopener" target="_blank">SDAR</a>；<a class="tx" href="https://arxiv.org/abs/2609.20784" rel="noopener" target="_blank">RetireOPD</a>，ICLR 2027，<a class="tx" href="https://openreview.net/forum?id=YQIZC1KVGt" rel="noopener" target="_blank">OpenReview</a>）。代码、脚本和技能库：<a class="tx" href="https://github.com/ZJU-REAL/SDAR" rel="noopener" target="_blank">ZJU-REAL/SDAR</a>。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="../../../blog/sdar-retireopd/post.js?v=20261220"></script>
+</body>
+</html>

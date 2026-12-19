@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Animated: a thick ink line climbs across a torn paper card, drops to a dot, climbs again and drops again in a sawtooth that never reaches a dashed ceiling, and runs on past the card's edge">
+  <style>
+    .m { stroke-dasharray: 1; stroke-dashoffset: 1; animation: m 10s cubic-bezier(.45,.1,.35,1) infinite; }
+    @keyframes m { 0%, 5% { stroke-dashoffset: 1; } 70%, 90% { stroke-dashoffset: 0; } 97%, 100% { stroke-dashoffset: 1; } }
+    .c { opacity: 0; animation: c 10s ease infinite; }
+    @keyframes c { 0%, 2% { opacity: 0; } 8%, 90% { opacity: .7; } 97%, 100% { opacity: 0; } }
+    .d0, .d1, .d2, .d3, .d4, .d5 { opacity: 0; animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: ease; }
+    .d0 { animation-name: d0; } @keyframes d0 { 0%, 4% { opacity: 0; } 7%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d1 { animation-name: d1; } @keyframes d1 { 0%, 19% { opacity: 0; } 22%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d2 { animation-name: d2; } @keyframes d2 { 0%, 32% { opacity: 0; } 35%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d3 { animation-name: d3; } @keyframes d3 { 0%, 45% { opacity: 0; } 48%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d4 { animation-name: d4; } @keyframes d4 { 0%, 58% { opacity: 0; } 61%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .d5 { animation-name: d5; } @keyframes d5 { 0%, 69% { opacity: 0; } 72%, 90% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .m { animation: none; stroke-dashoffset: 0; }
+      .c { animation: none; opacity: .7; }
+      .d0, .d1, .d2, .d3, .d4, .d5 { animation: none; opacity: 1; }
+    }
+  </style>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M146 98 L456 90 L462 312 L140 318 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M146 98 L456 90 L458 136 L144 142 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round" stroke-linejoin="round">
+    <path class="c" d="M70 156 L550 150" stroke-width="4" stroke-dasharray="3 14"/>
+    <path class="m" pathLength="1" d="M62 290 L150 196 L164 272 L250 190 L264 268 L350 186 L364 264 L450 182 L464 260 L548 178" stroke-width="12"/>
+  </g>
+  <g fill="#141414">
+    <circle class="d0" cx="62" cy="290" r="14"/>
+    <circle class="d1" cx="164" cy="272" r="11"/>
+    <circle class="d2" cx="264" cy="268" r="11"/>
+    <circle class="d3" cx="364" cy="264" r="11"/>
+    <circle class="d4" cx="464" cy="260" r="11"/>
+    <circle class="d5" cx="548" cy="178" r="14"/>
+  </g>
+</svg>

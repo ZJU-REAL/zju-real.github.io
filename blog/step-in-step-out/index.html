@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning · REAL Lab Blog</title>
+<meta name="description" content="Three REAL Lab papers on the teacher signal in on-policy learning. Pass the Baton lets the teacher take over only where the student's reasoning turns wrong, RetireOPD retires the teacher once its advice fights the reward, and TTPO makes the model its own teacher at test time, trusted only where the majority vote is safe.">
+<link rel="canonical" href="https://zjureal.com/blog/step-in-step-out/">
+<link rel="alternate" hreflang="en" href="https://zjureal.com/blog/step-in-step-out/">
+<link rel="alternate" hreflang="zh-CN" href="https://zjureal.com/zh/blog/step-in-step-out/">
+<link rel="alternate" hreflang="x-default" href="https://zjureal.com/blog/step-in-step-out/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="REAL Lab, Zhejiang University">
+<meta property="og:title" content="Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning">
+<meta property="og:description" content="A teacher that scores every token is not always worth listening to. Step in where the reasoning turns (Pass the Baton), step out when the advice fights the reward (RetireOPD), and stand in for a teacher at test time (TTPO).">
+<meta property="og:image" content="https://zjureal.com/images/blog/step-in-step-out-banner.jpg">
+<meta property="og:url" content="https://zjureal.com/blog/step-in-step-out/">
+<meta property="article:published_time" content="2026-09-17">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@zjureal">
+<link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
+<link rel="stylesheet" href="post.css?v=20261220">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning", "datePublished": "2026-09-17", "image": "https://zjureal.com/images/blog/step-in-step-out-banner.jpg", "url": "https://zjureal.com/blog/step-in-step-out/", "author": [{"@type": "Person", "name": "Haolei Xu"}, {"@type": "Person", "name": "Xiaowen Xu"}, {"@type": "Person", "name": "Haiwen Hong"}, {"@type": "Person", "name": "Yan Yu"}, {"@type": "Person", "name": "Zhengxi Lu"}, {"@type": "Person", "name": "Aozhe Wang"}, {"@type": "Person", "name": "Zixuan Ni"}, {"@type": "Person", "name": "Hongxing Li"}, {"@type": "Person", "name": "Yiwen Qiu"}, {"@type": "Person", "name": "Yizhou Liu"}, {"@type": "Person", "name": "Yichen Pan"}, {"@type": "Person", "name": "Qipeng Chen"}, {"@type": "Person", "name": "Shangke Lv"}, {"@type": "Person", "name": "Jianze Wang"}, {"@type": "Person", "name": "Ying Liu"}, {"@type": "Person", "name": "Wenqi Zhang"}, {"@type": "Person", "name": "Hua Yang"}, {"@type": "Person", "name": "Qianglong Chen"}, {"@type": "Person", "name": "Weiming Lu"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yueting Zhuang"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": ["https://arxiv.org/abs/2607.26057", "https://arxiv.org/abs/2609.20784", "https://arxiv.org/abs/2608.27448"], "description": "A teacher that scores every token is not always worth listening to. Step in where the reasoning turns (Pass the Baton), step out when the advice fights the reward (RetireOPD), and stand in for a teacher at test time (TTPO)."}</script>
+</head>
+<body id="top">
+
+<nav class="topbar">
+  <div class="inner">
+    <div class="brand"><a href="../../index.html"><img class="brand-mark" src="../../assets/logo-mark.svg" alt="" width="34" height="34">REAL Lab</a></div>
+    <input type="checkbox" id="nav-toggle-post" class="nav-toggle" aria-label="Toggle menu">
+    <label for="nav-toggle-post" class="nav-burger" aria-hidden="true"><span></span><span></span><span></span></label>
+    <ul>
+      <li><a href="../../index.html">Home</a></li>
+      <li><a href="../../about.html">About</a></li>
+      <li><a href="../../research.html">Research</a></li>
+      <li><a href="../../projects.html">Projects</a></li>
+      <li><a href="../../blog.html" class="active">Blog</a></li>
+      <li><a href="../../publications.html">Publications</a></li>
+      <li><a href="../../people.html">People</a></li>
+      <li><a href="../../join.html">Join</a></li>
+      <li class="lang-switch"><a href="../../zh/blog/step-in-step-out/" hreflang="zh-CN" lang="zh-CN" title="切换到中文">中文</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="post">
+
+<header class="post-head">
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>September 17, 2026</span><span class="dot"></span><span>Reinforcement learning · Distillation</span><span class="dot"></span><span>16 min read</span></p>
+  <h1>Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning</h1>
+  <p class="post-dek">On-policy distillation lets a student learn from its own attempts while a teacher scores every token it writes. Three of our papers ask where that teacher belongs. Inside a trajectory, it should step in only where the reasoning turns wrong. Over training, it should step out once its advice starts to fight the reward. At test time, when no one knows the answers, the model can stand in as its own teacher, trusted only on the rollouts where that is safe.</p>
+  <div class="post-byline">
+    <div>
+      <p class="post-authors" data-people="../../people.html" data-pubs="../../publications.html" data-self="Pass the Baton"><span class="au">Haolei Xu</span><sup>1,2*</sup>, <span class="au">Xiaowen Xu</span><sup>2*</sup>, <span class="au">Haiwen Hong</span><sup>2*‡</sup>, <span class="au">Yan Yu</span><sup>1*</sup>, <span class="au">Zhengxi Lu</span><sup>1*</sup>, <span class="au">Aozhe Wang</span><sup>1,2*</sup>, <span class="au">Zixuan Ni</span><sup>1</sup>, <span class="au">Hongxing Li</span><sup>1,2</sup>, <span class="au">Yiwen Qiu</span><sup>1</sup>, <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Yichen Pan</span><sup>1</sup>, <span class="au">Qipeng Chen</span><sup>1</sup>, <span class="au">Shangke Lv</span><sup>1</sup>, <span class="au">Jianze Wang</span><sup>2</sup>, <span class="au">Ying Liu</span><sup>2</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Hua Yang</span><sup>2</sup>, <span class="au">Qianglong Chen</span><sup>2†</sup>, <span class="au">Weiming Lu</span><sup>1†</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+      <p class="post-affil"><sup>1</sup>Zhejiang University &nbsp; <sup>2</sup>Alibaba Group &nbsp;·&nbsp; *Equal contribution (Haolei Xu, Xiaowen Xu and Haiwen Hong on Pass the Baton; Yan Yu and Zhengxi Lu on RetireOPD; Aozhe Wang and Zhengxi Lu on TTPO) &nbsp;‡Project leader &nbsp;†Corresponding author</p>
+    </div>
+    <div class="post-links">
+      <a class="pill-btn solid" href="https://arxiv.org/abs/2607.26057" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Pass the Baton</a>
+      <a class="pill-btn solid" href="https://openreview.net/forum?id=YQIZC1KVGt" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>RetireOPD · ICLR 2027</a>
+      <a class="pill-btn solid" href="https://openreview.net/forum?id=LycBsXuKmv" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>TTPO · ICLR 2027</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/Relay-OPD" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Relay-OPD code</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/SDAR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>RetireOPD code</a>
+      <a class="pill-btn" href="https://github.com/ZJU-REAL/TTPO" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>TTPO code</a>
+    </div>
+  </div>
+  <figure class="post-banner"><img src="../../images/blog/step-in-step-out-banner.jpg" style="aspect-ratio:1800/467" alt="Watercolour relay race: a teacher robot runs one short leg with a stumbling student robot, hands back the baton and waves from the side of the track, while at the finish line small copies of the student hold up cards to vote" width="1800" height="467"></figure>
+</header>
+
+<div class="post-body">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#intro"><span class="n"></span>A teacher at every token</a></li>
+    <li><a href="#step-in"><span class="n">1</span>Step in: pass the baton</a></li>
+    <li class="sub"><a href="#dose">How much teacher, how early</a></li>
+    <li><a href="#step-out"><span class="n">2</span>Step out: retire the teacher</a></li>
+    <li class="sub"><a href="#rule">A rule read from the run</a></li>
+    <li><a href="#stand-in"><span class="n">3</span>Stand in: your own teacher</a></li>
+    <li class="sub"><a href="#loop">A vote that improves itself</a></li>
+    <li><a href="#closing"><span class="n">4</span>Beyond the supervision</a></li>
+    <li><a href="#cite"><span class="n"></span>Citation</a></li>
+  </ol>
+</nav>
+
+<article>
+<details class="toc-inline">
+  <summary>Contents</summary>
+  <ol>
+    <li><a href="#intro">A teacher at every token</a></li>
+    <li><a href="#step-in">Step in: pass the baton</a></li>
+    <li><a href="#step-out">Step out: retire the teacher</a></li>
+    <li><a href="#stand-in">Stand in: your own teacher</a></li>
+    <li><a href="#closing">Beyond the supervision</a></li>
+    <li><a href="#cite">Citation</a></li>
+  </ol>
+</details>
+
+<section class="chap" id="intro">
+  <p class="lede">A small model is working on a word problem. Apples cost 3 RM, mangoes 4 and papayas 5; Danial spends exactly 50 RM, buys at least one of each, and wants as many fruits as possible. The model tries 15 apples, sees that 5 RM are left, and writes: “We can buy 1 papaya (5 RM), and at least 1 mango (4 RM). So that’s valid.” It is not: a mango and a papaya cost 9 RM. Everything the model writes after that line builds on the slip, and it ends confidently at 17 fruits. The answer is 15.</p>
+  <p>This is the setting of <strong>on-policy distillation</strong> (OPD), the usual way a strong model teaches a weaker one after pre-training. The student writes its own solution, and a teacher reads the same text and scores every token the student actually produced: a token scores high where the teacher finds it more likely than the student does, and low where it finds it less likely (the advantage is log π<sub>T</sub> − log π<sub>θ</sub>). Because the supervision sits on the student’s own text, the student never trains on states it would not reach itself, and it gets a signal at every token rather than one reward per answer.</p>
+  <p>OPD takes three things for granted: that the teacher’s score is worth having at every token of the trajectory, at every step of training, and that a teacher is there at all. Each of the papers in this post finds a place where one of these fails. Along the trajectory, the teacher spends its scores on the 17-fruit continuation above, a direction that was lost several sentences earlier; <a class="tx" href="https://arxiv.org/abs/2607.26057" target="_blank" rel="noopener">Pass the Baton</a> lets the teacher <em>step in</em> for a few sentences where the reasoning turns, then hand back. Over training, an agent eventually finds moves its teacher would not make, and the teacher’s scores start to pull against the reward; <a class="tx" href="https://openreview.net/forum?id=YQIZC1KVGt" target="_blank" rel="noopener">RetireOPD</a> lets the student <em>step out</em> of the teacher’s supervision once that happens. At test time there are no answers to show a teacher; <a class="tx" href="https://openreview.net/forum?id=LycBsXuKmv" target="_blank" rel="noopener">TTPO</a> lets the model <em>stand in</em> as its own teacher, built from its majority vote, and trusts that teacher only on the rollouts that agree with the vote.</p>
+  <p>In all three, the decision about the teacher is read from a signal the run already produces: the teacher and the student disagreeing about the next word, a teacher–student gap that stops shrinking, a rollout agreeing with the vote. None of them needs an answer label, a verifier or a schedule fixed before training.</p>
+</section>
+
+<section class="chap" id="step-in">
+  <h2><span class="n">1</span>Step in: pass the baton where the reasoning turns</h2>
+  <p>Go back to the moment the student wrote “So that’s valid.” and ask both models for the next token. The teacher, Qwen3-4B-Instruct-2507, puts 74.4% on <code>But</code>. The student, Qwen3-1.7B with thinking turned off, puts 50.6% on <code>So</code> and 21.1% on <code>Now</code>, and none of its top five candidates is a word that would reopen the question. Pass the Baton calls this a <strong>teacher–student continuation asymmetry</strong>: on a prefix that has gone wrong, the teacher tends to stop and re-examine, and the student tends to press on.</p>
+
+  <figure class="fig" id="fig-1">
+    <div class="rl sc" id="rl" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>The student runs alone<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>The trigger<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>The teacher’s leg<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>The student finishes<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="rl-main sc-main">
+        <p class="prob fx" data-a="100" data-b="500"><b class="qtag">Q</b>Danial went to a fruit stall that sells apples, mangoes, and papayas. Each apple costs 3 RM, each mango costs 4 RM, and each papaya costs 5 RM. He bought at least one of each fruit and paid exactly 50 RM. What is the maximum number of fruits that he could have bought?</p>
+        <div class="tracks">
+          <div class="trk" id="trk-a"><span class="trk-n">Standard OPD</span><div class="lane-t"></div><span class="trk-o" id="trk-ao"></span></div>
+          <div class="trk" id="trk-b"><span class="trk-n">Relay-OPD</span><div class="lane-t"></div><span class="trk-o" id="trk-bo"></span></div>
+          <p class="trk-key"><span><i class="kk s"></i>student leg</span><span><i class="kk m"></i>after the slip</span><span><i class="kk t"></i>teacher leg</span><span class="bud" id="rl-bud">relay budget <b></b><b></b> <em>M = 2 legs · L = 3 paragraphs</em></span></p>
+        </div>
+        <div class="rl-body">
+          <div class="sheet">
+            <p class="sh-k">Student’s rollout</p>
+            <p class="ln s"><span class="who fx" data-a="500" data-b="700">S</span><span class="fx-type" data-a="600" data-b="1300">Now, try 15 apples:</span></p>
+            <p class="ln s sub"><span class="fx-type" data-a="1300" data-b="2300">• 15 × 3 = 45 &nbsp;• Remaining: 50 − 45 = 5</span></p>
+            <p class="ln s sub"><span class="fx-type" data-a="2300" data-b="3500">We can buy 1 papaya (5 RM), and at least 1 mango (4 RM).</span> <mark class="slip-m" data-on="4300"><span class="fx-type" data-a="3500" data-b="4000">So that’s valid.</span></mark></p>
+            <div class="opd-c">
+              <p class="ln s m"><span class="who fx" data-a="4800" data-b="5000">S</span><span class="fx-type" data-a="4900" data-b="6300">So: 15 apples, 1 mango, 1 papaya. Total fruits: 15 + 1 + 1 = 17</span></p>
+              <p class="ln s m sub"><span class="fx-type" data-a="6300" data-b="7600">Is this the maximum possible? Let’s check. Try 14 apples: … 16 fruits. Smaller than 17.</span></p>
+              <p class="ans badx fx" data-a="7800" data-b="8200">Final answer: 17 <b>✗</b></p>
+              <p class="ghost fx" data-a="8400" data-b="8800">Standard OPD trains on all of it: the teacher scores every token of the 17-fruit continuation, a direction that was already lost.</p>
+            </div>
+            <div class="relay-c">
+              <div class="tleg">
+                <p class="ln t"><span class="who fx" data-a="17200" data-b="17400">T</span><span class="fx-type" data-a="17300" data-b="19300">But we have only 5 RM left after 15 apples — we would have to spend 4 RM on mango and 5 on papaya — total 9, which exceeds 5.</span></p>
+                <p class="ln t sub"><span class="fx-type" data-a="19500" data-b="21800">Wait — no: we have 5 RM left, and we must spend at least 4 RM for mango and 5 RM for papaya, but only 5 RM is available. So both cannot be bought.</span></p>
+                <p class="ln t sub"><span class="fx-type" data-a="22000" data-b="22900">We need at least one mango and one papaya.</span></p>
+                <p class="paras" id="rl-paras">paragraphs <b></b><b></b><b></b></p>
+              </div>
+              <p class="ln s"><span class="who fx" data-a="25100" data-b="25300">S</span><span class="fx-type" data-a="25200" data-b="25900">So 15 apples is not valid.</span> <span class="fx" data-a="25900" data-b="26100">…</span></p>
+              <p class="ln s sub"><span class="fx-type" data-a="26100" data-b="27100">Try 12 apples: • 12 × 3 = 36 • Remaining: 50 − 36 = 14</span></p>
+              <p class="ln s sub"><span class="fx-type" data-a="27100" data-b="28000">• 1 mango = 4, 2 papayas = 10 → total = 14 → valid!</span></p>
+              <p class="ln s sub"><span class="fx-type" data-a="28000" data-b="28800">Total = 12 + 1 + 2 = 15 fruits</span> <span class="fx" data-a="28800" data-b="29000">…</span></p>
+              <p class="ans good fx" data-a="29000" data-b="29400">Final answer: 15 <b>✓</b></p>
+              <p class="ghost fx" data-a="29800" data-b="30200">The student is trained on this whole relay trajectory, the teacher’s leg included, with the usual token score log π<sub>T</sub> − log π<sub>θ</sub>.</p>
+            </div>
+          </div>
+          <div class="nt fx" id="rl-nt" data-a="10200" data-b="10600" data-x="16300">
+            <p class="sc-k">Next token after “So that’s valid.”</p>
+            <div class="nt-cols">
+              <div class="nt-col t"><p class="nt-h"><span class="who">T</span>Teacher · Qwen3-4B</p><div class="dist" id="rl-dt"></div></div>
+              <div class="nt-col s"><p class="nt-h"><span class="who">S</span>Student · Qwen3-1.7B</p><div class="dist" id="rl-ds"></div></div>
+            </div>
+            <p class="rw">reflection words: <span>Wait</span><span>But</span><span>Hmm</span><span>Actually</span><span>Hold</span><span>However</span><span>Yet</span><span>Oh</span><span>Alternatively</span><span>No</span><span>Ah</span><span>Oops</span><span>Well</span></p>
+            <p class="cond" data-on="13400"><i>✓</i>the teacher’s top choice is a reflection word</p>
+            <p class="cond" data-on="14200"><i>✓</i>no reflection word in the student’s top 5</p>
+            <p class="go fx" data-a="15000" data-b="15400">trigger fires: hand the baton to the teacher</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> A relay on one training problem. The problem, both trajectories and both next-token distributions are quoted from the paper’s case study (Appendix E.1, Table 8); “…” marks text the paper elides. The track lengths are drawn to suggest the shape of each rollout, not measured lengths. Under the default budget a rollout ends when the second teacher leg ends; the case shows the first. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p><strong>Relay On-Policy Distillation</strong> (Relay-OPD) turns the asymmetry into a <em>handoff trigger</em>. At every position of the student’s rollout it checks two things: whether the teacher’s most likely next token is a reflection word (Wait, But, However and ten others, with their case and spacing variants), and whether the student’s five most likely tokens include none of them. When both hold, the teacher takes the baton. It writes its reflection word and then a short <em>teacher leg</em> of L paragraphs, after which the student carries on from the corrected prefix. The trigger looks only at the two models’ next-token distributions, so it needs no answer, verifier or process reward.</p>
+
+  <h3 id="dose">How much teacher, and how early</h3>
+  <p>Before building a training method, the paper measured what such takeovers do to the student’s own accuracy on 128 DAPO-Math problems (Figure 2). Letting the teacher replace only the reflection word at each trigger, so that teacher tokens are 0.35% of the text, already lifts accuracy from 27.73% to 34.96%. Three paragraphs per takeover reach 41.99%; past that, accuracy levels off around 43% while the teacher writes more and more of the text. Timing matters more than length. With the same three-paragraph legs, skipping the first trigger drops accuracy to 33.98%, and skipping three drops it to 29.49%. The teacher–student gap also narrows as the response grows: a teacher reading a long wrong prefix is pulled along by it, so a late takeover can no longer turn the reasoning around.</p>
+  <p>These two findings fix the design. A relay budget of (M, L) = (2, 3) allows at most two teacher legs of three paragraphs each (a paragraph averages 23.2 tokens), and the rollout stops when the second leg ends, so the teacher’s help goes to the early part of the trajectory, where failures start. The student is then trained with the standard reverse-KL token score on every token of the relay trajectory, the teacher’s included: the teacher leg is both a corrected context for what follows and a short demonstration of how to recover. The whole relay runs in a single speculative-decoding engine, with the student as the draft model and the teacher as the target. In student legs every draft is accepted; in teacher legs the teacher verifies the drafts as in ordinary speculative sampling, and the teacher logits computed for verification also evaluate the trigger at no extra cost.</p>
+
+  <figure class="fig" id="fig-2">
+    <div class="fig-box ch" id="ch-rl-box">
+      <div class="ctl-row">
+        <div class="seg" id="ch-rl-v" role="group" aria-label="View">
+          <button type="button" data-v="0" aria-pressed="true">How much teacher</button>
+          <button type="button" data-v="1" aria-pressed="false">How late</button>
+          <button type="button" data-v="2" aria-pressed="false">After training</button>
+        </div>
+      </div>
+      <div id="ch-rl"></div>
+    </div>
+    <figcaption><b>Figure 2.</b> <b>How much teacher</b>: accuracy of the Qwen3-1.7B student (mean@4 on 128 DAPO-Math problems) when the teacher writes L paragraphs at each trigger, with the teacher’s share of all tokens below (paper Figure 2a). <b>How late</b>: the same L = 3 takeover applied at the earliest triggers, or after skipping r triggers each time. <b>After training</b>: average accuracy over eight math benchmarks against average rollout length during training, for the 1.7B student (paper Table 1). All numbers are the paper’s.</figcaption>
+  </figure>
+
+  <p>Trained this way, the 1.7B student averages <strong>46.96%</strong> on AIME 2024, 2025 and 2026, MATH500, AMC23, OlympiadBench and two HMMT rounds. That is 5.73 points above standard OPD and 1.49 above FastOPD, the strongest of the baselines that intervene on trajectories, and Relay-OPD reaches it at step 35 with training rollouts of 2,296 tokens on average, half of OPD’s 4,658. The 0.6B student gains 3.01 points over OPD with rollouts 63.9% shorter. Two ablations isolate the teacher leg. Stopping at the first trigger without any teacher text gives 43.48%, and adding a three-paragraph leg gives 46.25%, so the gain is more than early truncation. Training the teacher-leg positions on the student’s rejected drafts instead gives 44.56%, and matching the teacher’s full distribution with forward KL gives 44.08%.</p>
+  <p>One more number from training sets up the next paper. The teacher writes about 13% of the tokens at the start, and its share falls to 2–3% after about 20 steps: as the student improves, it needs the baton less and less.</p>
+</section>
+
+<section class="chap" id="step-out">
+  <h2><span class="n">2</span>Step out: retire the teacher when its advice turns against the reward</h2>
+  <p>If the teacher’s help shrinks as the student improves, is there a point where it should stop altogether? RetireOPD asks this for multi-turn agents in ALFWorld, a text-based household world, and WebShop, a simulated web store. The reward there is a single success flag per episode, so OPD supplies the dense signal. The teacher is the same base model given privileged skills retrieved from a skill bank, and the student, which never sees the skills, learns to act as if it had them.</p>
+  <p>The paper first settles which teacher to use. A model that is merely prompted with the skills is a poor one: 28.9% success in ALFWorld at 3B and 23.4% at 7B. So RetireOPD trains the skill-conditioned teacher with GRPO first (79.7% and 90.6%) and freezes it before it supervises anyone. Our <a class="tx" href="../sdar-retireopd/">post on SDAR and RetireOPD</a> follows that part token by token. Here we follow the other question, which is about time.</p>
+  <p>The student trains with GRPO plus a reverse-KL OPD term weighted by λ = 0.01. Early on the two agree: copying a teacher who knows where things usually are and what to do with them is also how you collect reward, and the teacher–student gap shrinks. Then it stops shrinking, and under continued joint training it widens again. The paper’s appendix shows a successful episode late in training. The student, holding a tomato it has cooled, goes to the microwave and puts the tomato in, and the environment rewards it. The teacher scores the move toward the microwave strongly negative. The student has found a winning move the teacher would not make, and the OPD term now asks it to unlearn it.</p>
+
+  <figure class="fig" id="fig-3">
+    <div class="rt sc" id="rt" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Advice and reward agree<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>The teacher objects<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Six runs, six retirements<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Past the teacher<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="rt-main sc-main">
+        <div class="rt-top">
+          <div class="rt-left">
+            <div class="who-row">
+              <div class="actor t fx" data-a="200" data-b="600"><span class="who">T</span><div><p class="ac-n">Teacher · frozen, sees skills</p><div class="skills"><span class="fx" data-a="700" data-b="1000">Search likely containers</span><span class="fx" data-a="1000" data-b="1300">Pick target object</span><span class="fx" data-a="1300" data-b="1600">Verify object state</span><span class="fx" data-a="1600" data-b="1900">Place after cleaning</span></div></div></div>
+              <div class="actor s fx" data-a="400" data-b="800"><span class="who">S</span><div><p class="ac-n">Student · no skills</p><p class="ac-d">learns from the reward and from the teacher’s token scores</p></div></div>
+            </div>
+            <div class="obj fx" data-a="2200" data-b="2600"><p class="sc-k">The student’s loss</p><p class="obj-f"><span class="o-g">L<sub>GRPO</sub></span> + <span class="o-t" data-on="13900">0.01 · L<sub>OPD</sub></span></p><p class="obj-n">reward from the environment, plus the teacher’s score on every token the student writes</p></div>
+            <div class="ep" id="rt-ep">
+              <p class="sc-k">A successful ALFWorld episode, late in training</p>
+              <div class="room" id="rt-room">
+                <div class="spot" data-k="0"><span class="ic">🍅</span><small>tomato 2</small></div>
+                <div class="spot" data-k="1"><span class="ic">🧊</span><small>fridge 1</small></div>
+                <div class="spot" data-k="2"><span class="ic">📦</span><small>microwave 1</small></div>
+                <span class="agent" id="rt-agent">S</span>
+              </div>
+              <div class="steps-t">
+                <div class="st fx" data-a="7100" data-b="7500"><span class="st-n">1</span><span class="st-s">searching for tomato</span><span class="st-a"><code>take</code><code>tomato</code><code>2</code></span><span class="st-r" data-on="7700">+1</span></div>
+                <div class="st fx" data-a="8600" data-b="9000"><span class="st-n">2</span><span class="st-s">holding tomato; needs cooling</span><span class="st-a"><code>go</code><code>to</code><code>fridge</code><code>1</code></span><span class="st-r" data-on="9200">+1</span></div>
+                <div class="st fx" data-a="10100" data-b="10500"><span class="st-n">3</span><span class="st-s">holding cooled tomato; microwave needed</span><span class="st-a"><code>go</code><code>to</code><code class="hot" data-on="10900">microwave</code><code>1</code><em class="stamp fx" data-a="11000" data-b="11300">teacher: strongly negative</em></span><span class="st-r" data-on="10700">+1</span></div>
+                <div class="st fx" data-a="11800" data-b="12200"><span class="st-n">4</span><span class="st-s">near microwave</span><span class="st-a"><code>put</code><code>tomato</code><code>in</code><code>microwave</code></span><span class="st-r" data-on="12400">+1</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="forces">
+            <p class="sc-k">Two pulls on the student</p>
+            <svg class="fz" viewBox="0 0 300 220" aria-hidden="true" id="rt-fz">
+              <defs>
+                <marker id="ah-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3f8a4c"/></marker>
+                <marker id="ah-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#c0642a"/></marker>
+              </defs>
+              <path class="fz-arc" id="rt-arc" d=""/>
+              <line class="fz-g" id="rt-g" x1="150" y1="132" x2="150" y2="132" marker-end="url(#ah-g)"/>
+              <line class="fz-t" id="rt-t" x1="150" y1="132" x2="150" y2="132" marker-end="url(#ah-t)"/>
+              <circle cx="150" cy="132" r="11" class="fz-dot"/>
+              <text x="150" y="136" text-anchor="middle" class="fz-s">S</text>
+              <text id="rt-gl" class="fz-l g" x="0" y="0">reward (GRPO)</text>
+              <text id="rt-tl" class="fz-l t" x="0" y="0">teacher (OPD)</text>
+            </svg>
+            <p class="fz-say" id="rt-say"></p>
+            <div class="gap">
+              <p class="gap-k">teacher–student gap</p>
+              <svg viewBox="0 0 300 64" class="gap-s" aria-hidden="true"><path id="rt-gap" d=""/><circle id="rt-gapd" r="3.5" cx="0" cy="0"/></svg>
+              <p class="gap-v" id="rt-gapv"></p>
+            </div>
+          </div>
+        </div>
+        <div class="board" id="rt-board">
+          <div class="bd-head"><span class="sc-k">Check every 5 steps: retire when the gap stops shrinking (ρ ≥ 0) and the student reaches 0.9 of the teacher’s success (η ≥ 0.9)</span><span class="bd-step" id="rt-step">step 0</span></div>
+          <div class="bd-rows" id="rt-rows"></div>
+          <div class="bd-axis" id="rt-axis"></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 3.</b> When the teacher should leave. Stage 1: the teacher’s skill names are from the paper’s ALFWorld case (Appendix C). Stage 2: the episode, its state summaries, actions and returns are the paper’s Figure 9, where only the move toward the microwave is marked as disfavored by the teacher. The arrows and the gap curve in stages 1–2 are illustrative; they follow the paper’s first-order analysis (Appendix A) and the shape of its measured gap (Figure 2). Stages 3–4: retirement steps for each model and environment (Appendix E) and final success or accuracy (Table 1) are the paper’s; the lanes only mark time. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <h3 id="rule">A rule read from the run</h3>
+  <p>A first-order argument in the paper makes the conflict precise. Write <span class="mi">g</span> for the reward gradient and <span class="mi">h</span> for the gradient of the teacher–student discrepancy. A joint step of size η changes the expected reward by η(‖<span class="mi">g</span>‖² − λ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩): while ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ &lt; 0 the teacher’s pull adds to the reward’s, and once it turns positive the pull subtracts. Meanwhile the discrepancy changes at the rate ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ − λ‖<span class="mi">h</span>‖², so it can stop falling only when ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ has turned positive or the teacher’s signal has gone flat. Either way, dropping the OPD term yields a larger first-order reward gain than keeping it.</p>
+  <p>RetireOPD turns this into a rule checked every five steps. It averages the token-level gap over each window and retires the teacher at the first window where the gap’s relative change is no longer negative (ρ ≥ δ, with δ = 0) and the student’s success rate, averaged over two windows, is at least γ = 0.9 of the teacher’s. The second condition stops a noisy flat stretch early in training from dismissing the teacher before the skills are learned. From then on the student trains with GRPO alone, and the teacher’s forward passes are no longer needed. Across the six model and environment settings, the rule fires between step 60 and step 90, a spread wide enough that any single fixed schedule would be early for some runs and late for others.</p>
+
+  <figure class="fig" id="fig-4">
+    <div class="fig-box ch" id="ch-rt-box">
+      <div class="ctl-row">
+        <div class="seg" id="ch-rt-v" role="group" aria-label="View">
+          <button type="button" data-v="0" aria-pressed="true">Student vs. teacher</button>
+          <button type="button" data-v="1" aria-pressed="false">Which teacher</button>
+          <button type="button" data-v="2" aria-pressed="false">The retirement rule</button>
+        </div>
+        <div class="seg" id="ch-rt-e" role="group" aria-label="Environment">
+          <button type="button" data-e="0" aria-pressed="true">ALFWorld</button>
+          <button type="button" data-e="1" aria-pressed="false">WebShop</button>
+        </div>
+      </div>
+      <div id="ch-rt"></div>
+    </div>
+    <figcaption><b>Figure 4.</b> <b>Student vs. teacher</b>: ALFWorld success rate and WebShop accuracy (%) for Qwen2.5 models (paper Table 1). The skill teacher is the GRPO-trained, skill-conditioned model, evaluated with its skills; GRPO+OPD keeps the teacher for the whole run. <b>Which teacher</b>: ALFWorld success of a prompted or a GRPO-trained teacher, and of a 3B student trained under it with and without retirement (paper Figure 5). <b>The retirement rule</b>: ALFWorld success (3B) when parts of the rule are removed, with the step at which each variant retires (paper Table 2; these runs are separate from Table 1).</figcaption>
+  </figure>
+
+  <p>In every setting the student ends above the teacher it learned from: <strong>93.8%</strong> against 79.7% in ALFWorld at 3B, and 77.3% against 64.8% accuracy in WebShop. Over GRPO alone the gains are 14.1–18.8 points in ALFWorld and 11.8–19.0 in WebShop. Both halves of the rule matter: never retiring gives 82.8%, retiring on gap stagnation alone or on competence alone gives 89.0% each, and the full rule gives 92.2% in the same ablation runs. The rule is not finely tuned either. Its retirement step stays within five steps of the default for γ between 0.80 and 0.96 and δ between −0.10 and 0.04. Replacing it with a linear annealing of the distillation weight, as in ATOD, learns quickly at first and then plateaus. Retirement also loosens the student’s dependence on how good the teacher is: with the teacher kept throughout, a 7B skill teacher produces a much better 3B student than a 3B skill teacher (89.8% vs. 82.8%); with retirement, both students end above 91%.</p>
+</section>
+
+<section class="chap" id="stand-in">
+  <h2><span class="n">3</span>Stand in: be your own teacher at test time</h2>
+  <p>Both papers so far assume a teacher that knows something the student does not: a larger model, or the same model given skills. Test-time training removes that. The model is updated on the very problems it has to solve, and nobody has their answers. The usual source of signal is the model’s own majority vote: sample many solutions, and treat the most common final answer as a pseudo-label. TTRL uses it as a reward. On-policy self-distillation (OPSD) could use it more fully, by showing the answer to the same model as privileged information and letting that teacher score every token of the student’s rollouts. The risk is that dense supervision makes label errors dense as well. A wrong reward misleads once per trajectory. A teacher conditioned on a wrong answer misleads at every token.</p>
+  <p>On competition problems the vote is usually wrong. For Qwen3-1.7B on AIME 2026, the pseudo-label is wrong for about 85% of prompts. TTPO starts from an asymmetry in those failures: even when the vote is wrong, about 79% of the rollouts that disagree with it are wrong too. A penalty that only says “you are not in the majority” is therefore right most of the time even when the majority is not, because it never uses the majority’s answer. A teacher told that answer has no such protection.</p>
+
+  <figure class="fig" id="fig-5">
+    <div class="tp sc" id="tp" data-phase="0">
+      <div class="sc-bar">
+        <div class="sc-tabs" role="group" aria-label="Stage">
+          <button type="button" class="sc-tab" data-go="0"><span class="sc-tn">1</span>Sample and vote<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="1"><span class="sc-tn">2</span>When the vote is wrong<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="2"><span class="sc-tn">3</span>Agree: distil<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="3"><span class="sc-tn">4</span>Disagree: penalize<i class="sc-prog"></i></button>
+          <button type="button" class="sc-tab" data-go="4"><span class="sc-tn">5</span>The loop<i class="sc-prog"></i></button>
+        </div>
+        <button type="button" class="ctl-btn sc-pp" aria-pressed="false" hidden><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6" fill="currentColor"/></svg><span>Pause</span></button>
+      </div>
+      <div class="tp-main sc-main">
+        <p class="prob"><b class="qtag">Q</b>Given square ABCD with L on CD and K on the extension of DA beyond A, ∠KBL = 90°, KD = 19 and CL = 6. Find LD.</p>
+        <div class="vote" id="tp-vote">
+          <div class="pool" id="tp-pool"><p class="sc-k">Rollouts from the current model (16 of 64 shown)</p><div class="chips" id="tp-chips"></div></div>
+          <div class="bins">
+            <div class="bin a"><p class="sc-k">agree with the vote</p><div class="bin-in" id="tp-ba"></div><p class="lab">pseudo-label <b id="tp-pl">?</b></p></div>
+            <div class="bin d"><p class="sc-k">disagree</p><div class="bin-in" id="tp-bd"></div></div>
+          </div>
+        </div>
+        <div class="wrong" id="tp-wrong">
+          <div class="dots-w"><p class="sc-k">Rollouts on prompts where the vote is wrong</p><div class="dots" id="tp-dots"></div>
+            <p class="dl"><span><i class="g0"></i>agree (13%), and so are wrong</span><span><i class="g1"></i>disagree and wrong (79% of them)</span><span><i class="g2"></i>disagree and right (21%)</span></p></div>
+          <div class="verdicts">
+            <div class="vd bad fx" data-a="9200" data-b="9600"><p class="vd-h">Distil every rollout toward the vote</p><p>The teacher is told a wrong answer and scores every token of every rollout against it.</p></div>
+            <div class="vd ok fx" data-a="10600" data-b="11000"><p class="vd-h">Penalize disagreement only</p><p>Right for about four in five disagreeing rollouts, and it never uses the vote’s answer.</p></div>
+          </div>
+        </div>
+        <div class="branch pos" id="tp-pos">
+          <div class="br-who"><div class="actor t"><span class="who">T</span><div><p class="ac-n">Teacher · same model, thinking on</p><p class="ac-d">problem + “Reference solution: <b>7</b>” (the pseudo-label)</p></div></div><div class="actor s"><span class="who">S</span><div><p class="ac-n">Student · same model, thinking off</p><p class="ac-d">problem only</p></div></div></div>
+          <p class="sc-k">An agreeing rollout (answer 7 ✓), weighted token by token for forward-KL distillation</p>
+          <p class="toks" id="tp-ptoks"></p>
+          <p class="br-note fx" data-a="17600" data-b="18000">weight = entropy ⊕ divergence (soft OR): near zero where the student already agrees with the teacher, high where it is unsure or confidently different</p>
+        </div>
+        <div class="branch neg" id="tp-neg">
+          <p class="sc-k">A disagreeing rollout (answer √397 ≠ 7), with a GRPO penalty on half of its tokens</p>
+          <p class="toks" id="tp-ntoks"></p>
+          <p class="br-note fx" data-a="24400" data-b="24800">score = −log p × (1 − entropy); only the top half is penalized: confident, unlikely claims. Correct arithmetic and formatting are masked out.</p>
+        </div>
+        <div class="loop" id="tp-loop">
+          <div class="cyc">
+            <svg viewBox="0 0 260 220" aria-hidden="true" class="cyc-s">
+              <circle cx="130" cy="110" r="72" class="cyc-r"/>
+              <path id="tp-arc" class="cyc-a" d=""/>
+            </svg>
+            <span class="cn c0">policy</span><span class="cn c1">64 rollouts</span><span class="cn c2">vote</span><span class="cn c3">update</span>
+            <span class="cyc-n" id="tp-cyc">step 0</span>
+          </div>
+          <div class="lchart"><p class="sc-k">HMMT 2026 · Qwen3-1.7B · test-time training</p><div id="tp-lc"></div></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Figure 5.</b> TTPO on one problem and over a run. The geometry problem, the agreeing rollout (answer 7) and the disagreeing rollout (answer √397) are quoted from the paper’s case study (Appendix C), which marks the high- and low-weight spans and the kept and masked spans; the weight levels drawn here follow those marks and are not measured values. The other sampled answers in stage 1 are illustrative. Stage 2 draws 100 rollouts in the proportions of the paper’s Figure 1a (Qwen3-1.7B, AIME 2026). Stage 5 plots the paper’s Figure 6. Click a stage to jump to it.</figcaption>
+  </figure>
+
+  <p><strong>Test-Time Policy Optimization</strong> (TTPO) applies each signal where it holds. It samples 64 solutions per problem and votes. Rollouts that agree with the vote are distilled toward the answer-conditioned teacher with forward KL. Here even a wrong pseudo-label does limited harm, for a specific reason: the teacher is told the same answer the rollout already reached, so the update reduces to distilling the model’s thinking mode, which the teacher uses, into its non-thinking mode, which the student uses, rather than pulling it toward a foreign answer. Rollouts that disagree get a GRPO penalty from the binary majority reward, weighted by λ = 0.1 so that the two branches contribute gradients of similar size. Eight of the 64 rollouts enter each update, half agreeing and half disagreeing.</p>
+  <p>Both branches then choose their tokens. On agreeing rollouts, each token is weighted by a soft OR of the student’s entropy and the teacher–student divergence, so positions the student already handles, such as the coordinates (0, a) and (0, 0) in Figure 5, get almost no weight, and the steps that decide the approach get the most. On disagreeing rollouts, only the top half of the tokens, ranked by −log p × (1 − entropy), are penalized. These are confident, unlikely claims, such as calling CD vertical in a coordinate system where it is horizontal. Correct arithmetic is masked out, which matters here: with GRPO applied only to negatives, no positive sample is left to offset an unfair penalty on a correct step.</p>
+
+  <h3 id="loop">A vote that improves itself</h3>
+  <p>Because the vote comes from the model, it gets better as the model does. During test-time training on HMMT 2026, the 1.7B model’s single-sample accuracy climbs from 28.8% to 33.6%, reaching the base model’s majority-vote accuracy of 33.3%, and its majority-vote accuracy rises from 33.3% to 42.4% at the same time, which raises the ceiling for later steps. The paper also tries giving TTPO the true answers instead of the vote. On AIME 2026 this does worse (44.4% against 47.8% at step 100). On hard problems few rollouts match the true answer, which leaves the distillation branch with almost nothing to learn from and drives the GRPO advantages toward zero, while a vote always has a majority to split on.</p>
+
+  <figure class="fig" id="fig-6">
+    <div class="fig-box ch" id="ch-tp-box">
+      <div class="ctl-row">
+        <div class="seg" id="ch-tp-v" role="group" aria-label="View">
+          <button type="button" data-v="0" aria-pressed="true">Test-time training</button>
+          <button type="button" data-v="1" aria-pressed="false">Which signal where</button>
+          <button type="button" data-v="2" aria-pressed="false">Vote vs. true answers</button>
+          <button type="button" data-v="3" aria-pressed="false">Thinking off</button>
+        </div>
+      </div>
+      <div id="ch-tp"></div>
+    </div>
+    <figcaption><b>Figure 6.</b> <b>Test-time training</b>: average Avg@12 over AIME 2026, HMMT 2026 and BRUMO 2025 when each method trains on these unlabeled problems (paper Table 2). <b>Which signal where</b>: AIME 2026 accuracy of Qwen3-1.7B for each choice of update on agreeing (P) and disagreeing (N) rollouts (paper Figure 3). <b>Vote vs. true answers</b>: AIME 2026 accuracy during training with majority-vote routing, with ground-truth routing, and for OPSD trained on AIME 2026 with its answers (paper Figure 5). <b>Thinking off</b>: five-benchmark average with thinking disabled at evaluation after training on OpenThoughts; OPSD uses the labels, TTPO does not (paper Table 7).</figcaption>
+  </figure>
+
+  <p>Trained on the unlabeled test problems themselves, TTPO lifts Qwen3-1.7B from 38.0% to <strong>45.2%</strong> average accuracy, ahead of TTRL (40.2%) and OPSD-TTT (41.9%), and at 4B it reaches 61.1%, above the untrained 8B model (60.7%). Trained on OpenThoughts without using its labels, it matches or exceeds label-supervised OPSD at all three sizes (40.1 vs. 39.7, 58.6 vs. 58.4, 62.6 vs. 61.7). With thinking turned off at evaluation, it improves the base models by 25.2, 30.6 and 36.4 points, against 7.1, 5.8 and 3.5 for OPSD. The update-strategy ablation reads like a summary of the method: forward KL on agreeing rollouts and GRPO on disagreeing ones gives 48.9% on AIME 2026, and swapping the two gives 37.2%, below the base model’s 37.8%. Training on any one of the three benchmarks also improves the other two.</p>
+</section>
+
+<section class="chap" id="closing">
+  <h2><span class="n">4</span>Beyond the supervision</h2>
+  <p>Side by side, the three papers answer one question at three scales: where is a teacher’s token-level signal worth more than what the student would learn on its own? Within one trajectory, it is worth most at the first place the reasoning turns. Across a training run, it is worth most before the student has absorbed what the teacher knows. At test time, a teacher built from a vote is worth trusting only on rollouts that already agree with it. Each paper finds the place from a quantity the run already computes.</p>
+  <div class="tbl-wrap">
+    <table class="btable txt wrap">
+      <thead><tr><th></th><th>The teacher’s signal goes to</th><th>Decided by</th><th>Needs no</th></tr></thead>
+      <tbody>
+        <tr><td><b>Pass the Baton</b></td><td>at most two short teacher legs, early in the rollout</td><td>teacher’s top token is a reflection word; none in the student’s top 5</td><td>labels, verifiers</td></tr>
+        <tr><td><b>RetireOPD</b></td><td>every action, until retirement</td><td>gap stops shrinking and student reaches 0.9 of the teacher’s success</td><td>fixed schedule</td></tr>
+        <tr><td><b>TTPO</b></td><td>rollouts that agree with the vote</td><td>agreement with the majority answer</td><td>ground-truth answers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:18px">In all three, the student ends up beyond the supervision it was given. Relay-OPD’s student needs the teacher for 2–3% of its tokens after twenty steps, and it beats every distillation baseline while training on rollouts half as long as standard OPD’s. RetireOPD’s student overtakes the teacher it learned from in all six settings. TTPO’s model, trained on its own votes, beats the same method trained on the true answers, because a vote moves with the model while a fixed answer can sit out of its reach. A teacher, in each case, is most useful when it knows when to speak, when to leave, and when it should not be trusted.</p>
+</section>
+
+<section class="chap" id="cite">
+  <h2>Citation</h2>
+  <div class="bibtex"><button type="button">Copy</button><pre>@article{xu2026passbaton,
+  title   = {Pass the Baton: Trajectory-Relayed On-Policy Distillation},
+  author  = {Xu, Haolei and Xu, Xiaowen and Hong, Haiwen and Ni, Zixuan and Li, Hongxing and Qiu, Yiwen and Lu, Weiming and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2607.26057},
+  year    = {2026}
+}
+
+@inproceedings{yu2027retireopd,
+  title     = {RetireOPD: Self-Retiring On-Policy Distillation for Agentic Reinforcement Learning},
+  author    = {Yu, Yan and Lu, Zhengxi and Liu, Yizhou and Pan, Yichen and Wang, Aozhe and Chen, Qipeng and Yang, Hua and Zhang, Wenqi and Lu, Weiming and Chen, Qianglong and Shen, Yongliang},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}
+
+@inproceedings{wang2027ttpo,
+  title     = {TTPO: Test-Time Policy Optimization},
+  author    = {Wang, Aozhe and Lu, Zhengxi and Wang, Jianze and Lv, Shangke and Liu, Ying and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Yang, Hua and Chen, Qianglong and Shen, Yongliang},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}</pre></div>
+  <p style="margin-top:22px;font-size:14.5px">Algorithms, prompts, hyperparameters and full results are in the papers: <a class="tx" href="https://arxiv.org/abs/2607.26057" target="_blank" rel="noopener">Pass the Baton</a> (arXiv 2607.26057), <a class="tx" href="https://openreview.net/forum?id=YQIZC1KVGt" target="_blank" rel="noopener">RetireOPD</a> (ICLR 2027; <a class="tx" href="https://arxiv.org/abs/2609.20784" target="_blank" rel="noopener">arXiv 2609.20784</a>) and <a class="tx" href="https://openreview.net/forum?id=LycBsXuKmv" target="_blank" rel="noopener">TTPO</a> (ICLR 2027; <a class="tx" href="https://arxiv.org/abs/2608.27448" target="_blank" rel="noopener">arXiv 2608.27448</a>, <a class="tx" href="https://zju-real.github.io/TTPO" target="_blank" rel="noopener">project page</a>). Code: <a class="tx" href="https://github.com/ZJU-REAL/Relay-OPD" target="_blank" rel="noopener">ZJU-REAL/Relay-OPD</a>, <a class="tx" href="https://github.com/ZJU-REAL/SDAR" target="_blank" rel="noopener">ZJU-REAL/SDAR</a> (RetireOPD) and <a class="tx" href="https://github.com/ZJU-REAL/TTPO" target="_blank" rel="noopener">ZJU-REAL/TTPO</a>.</p>
+</section>
+</article>
+</div>
+</main>
+
+<footer>
+  <div class="foot-panel">
+    <div class="foot-cta">
+      <h3>Toward AI that thinks, acts, and grows in the real world</h3>
+      <p>REAL Lab, Zhejiang University, Hangzhou, China</p>
+    </div>
+    <div class="foot-side">
+      <div class="foot-icons">
+        <a class="foot-social" href="https://github.com/ZJU-REAL" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+        <a class="foot-social" href="https://huggingface.co/ZJU-REAL" target="_blank" rel="noopener" aria-label="Hugging Face" title="Hugging Face"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"/></svg></a>
+        <a class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" target="_blank" rel="noopener" aria-label="RedNote" title="RedNote"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></a>
+        <a class="foot-social" href="https://x.com/zjureal" target="_blank" rel="noopener" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+        <a class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" target="_blank" rel="noopener" aria-label="Google Scholar" title="Google Scholar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></a>
+      </div>
+      <p>syl [AT] zju.edu.cn</p>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span>© 2026 REAL Lab, Zhejiang University</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="../blog.js?v=20261122b"></script>
+<script src="post.js?v=20261220"></script>
+</body>
+</html>

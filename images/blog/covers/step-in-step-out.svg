@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A thick ink line crosses a torn paper card; partway along it lifts into a short arc and lands again, further on an open ring peels away from it, and the line carries on alone to the far edge">
+  <rect width="600" height="400" fill="#f4f3ee"/>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M142 96 L456 104 L450 316 L148 306 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M142 96 L456 104 L455 150 L144 142 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round">
+    <path d="M56 252 L222 238" stroke-width="12"/>
+    <path d="M222 238 C244 150 300 148 322 228" stroke-width="10"/>
+    <path d="M322 228 C386 222 462 210 548 200" stroke-width="11"/>
+  </g>
+  <path d="M416 210 L428 182" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7" fill="none"/>
+  <g fill="#141414">
+    <circle cx="56" cy="252" r="14"/>
+    <circle cx="222" cy="238" r="15"/>
+    <circle cx="322" cy="228" r="15"/>
+    <circle cx="432" cy="166" r="13" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle cx="548" cy="200" r="14"/>
+  </g>
+</svg>

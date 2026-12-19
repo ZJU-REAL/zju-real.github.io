@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Think, Summarize, Continue: Reasoning Past the Context Window · REAL Lab 博客</title>
+<meta content="InftyThink 把一条长思维链拆成由摘要连接的多个短轮次，让模型能以有界的开销越过上下文窗口继续推理。InftyThink+ 用强化学习训练这个循环，把 1.5B 模型的 AIME24 准确率从 29.5% 提升到 50.9%，推理耗时还低于长思维链强化学习。" name="description"/>
+<link href="https://zjureal.com/zh/blog/inftythink/" rel="canonical"/><link href="https://zjureal.com/blog/inftythink/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/inftythink/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/inftythink/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="Think, Summarize, Continue: Reasoning Past the Context Window" property="og:title"/>
+<meta content="推理模型一口气想下去，直到上下文用尽。InftyThink 把这口气拆成由摘要连接的多个轮次；InftyThink+ 再用强化学习学会何时总结、保留什么、如何接着想。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/inftythink-banner.jpg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/inftythink/" property="og:url"/>
+<meta content="2026-02-06" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/inftythink/post.css?v=20261220" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/inftythink/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 2 月 6 日</span><span class="dot"></span><span>推理 · 强化学习</span><span class="dot"></span><span>阅读约 14 分钟</span></p>
+<h1>Think, Summarize, Continue: Reasoning Past the Context Window</h1>
+<p class="post-dek">推理模型是“一口气”想下去的：每个新 token 都要关注它之前的所有 token，上下文一旦用尽，思考也就终止。InftyThink 把这口气拆成由摘要连接的多个短轮次，让上下文长度呈锯齿状起落，而不是无限增长。InftyThink+ 进一步用强化学习训练这个循环，由模型自己决定何时总结、保留什么、如何继续。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="InftyThink"><span class="au">Yuchen Yan</span><sup>1,2,3*</sup>, <span class="au">Yang Liu</span><sup>2</sup>, <span class="au">Liang Jiang</span><sup>3</sup>, <span class="au">Jin Jiang</span><sup>2,4</sup>, <span class="au">Mengdi Zhang</span><sup>2</sup>, <span class="au">Shuaicheng Li</span><sup>3</sup>, <span class="au">Zujie Wen</span><sup>3</sup>, <span class="au">Zhiqiang Zhang</span><sup>3</sup>, <span class="au">Jun Zhou</span><sup>3</sup>, <span class="au">Jian Shao</span><sup>1†</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>美团 <sup>3</sup>蚂蚁集团 <sup>4</sup>北京大学 · *分别于美团（InftyThink）和蚂蚁集团（InftyThink+）实习期间完成 †通讯作者：沈永亮（两篇论文）、邵健（InftyThink+）</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2503.06692" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>InftyThink · ICLR 2026</a> <a class="pill-btn solid" href="https://arxiv.org/abs/2602.06960" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>InftyThink+ · ICML 2026</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/InftyThink" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>InftyThink 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/InftyThink-Plus" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>InftyThink+ 代码</a></div>
+</div>
+<figure class="post-banner"><img alt="水彩场景：机器人在桌前一页一页地写，写完的纸揉成团丢进篮子，把简短的摘要卡片挂到上方的绳上；背景里另一个机器人被一张无尽的长卷淹没" height="466" src="../../../images/blog/inftythink-banner.jpg" style="aspect-ratio:1800/466" width="1800"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#intro"><span class="n"></span>一次散步，四轮推理</a></li>
+<li><a href="#breath"><span class="n"></span>一口气想到底</a></li>
+<li><a href="#loop"><span class="n"></span>思考、总结、重新开始</a></li>
+<li><a href="#data"><span class="n"></span>教会模型这种格式</a></li>
+<li><a href="#sft"><span class="n"></span>循环带来了什么</a></li>
+<li><a href="#shape"><span class="n"></span>学会了形式，没学会决策</a></li>
+<li><a href="#rl"><span class="n"></span>从结果中学习循环</a></li>
+<li><a href="#results"><span class="n"></span>更深，也更快</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#intro">一次散步，四轮推理</a></li>
+<li><a href="#breath">一口气想到底</a></li>
+<li><a href="#loop">思考、总结、重新开始</a></li>
+<li><a href="#data">教会模型这种格式</a></li>
+<li><a href="#sft">循环带来了什么</a></li>
+<li><a href="#shape">学会了形式，没学会决策</a></li>
+<li><a href="#rl">从结果中学习循环</a></li>
+<li><a href="#results">更深，也更快</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="intro">
+<p class="lede">AIME 2024 有一道关于散步的题。Aya 每天早上走 9 公里，途中在咖啡店停留 <span class="mi">t</span> 分钟。以 <span class="mi">s</span> km/h 的速度，全程用时 4 小时；以 <span class="mi">s</span> + 2 km/h 的速度，全程用时 2 小时 24 分钟。以 <span class="mi">s</span> + ½ 的速度走，需要多久？一个在长思维链数据上微调的 Qwen2.5-Math-7B 先思考了 13,172 个 token，再写出 911 个 token 的答案：204 分钟。其中每个 token 生成时都要关注它之前的所有 token，到最后，模型要回看自己写下的一万四千多个 token。</p>
+<p>同一个基座模型按 InftyThink 的方式训练后，也答出了 204，但用了四轮。它先推理约四千个 token，写下一份简短的清单，列出已经确定的内容，然后只带着题目和这份清单重新开始。这样重启三次之后，它在第四轮用 2,459 个 token 完成解答。除题目之外，任何一轮的上下文都不超过 4,810 个 token。</p>
+<p>这篇文章沿着这个循环串起两篇论文。<strong>InftyThink</strong>（ICLR 2026）表明，长推理不必挤在同一个上下文里，并通过改写现有的长推理轨迹，教会模型“推理一轮、总结一次”的格式。<strong>InftyThink+</strong>（ICML 2026）表明，光有格式还不够：何时总结、保留什么、如何接着想，都是要到最终答案才能见分晓的决策，它用强化学习来学习这些决策。</p>
+</section>
+<section class="chap" id="breath">
+<h2>一口气想到底</h2>
+<p>像 DeepSeek-R1 这样的模型在单次生成中完成推理：先在 <code>&lt;think&gt;</code> 和 <code>&lt;/think&gt;</code> 之间写一条长轨迹，再给出结论。把这条轨迹写长，是它们变强的原因，也是三种代价的来源。</p>
+<p>第一是算力。解码器中注意力的计算量随序列长度平方增长，长轨迹后段每多一个 token，代价都比前一个更高。第二是硬上限。当一个问题需要的思考超出最大长度时，生成会在给出答案之前被截断。在 16k token 的上限下，长思维链训练的 Qwen2.5-Math-1.5B 在 AIME24 上有 32% 的运行被截断时仍在思考；上限翻倍到 32k，MATH500 上仍有 10% 的运行没有完成。许多基座模型的预训练窗口只有 4k 到 8k，而 OpenR1-Math 的训练轨迹中只有 54% 能放进 4k token。第三种代价在达到上限之前就会出现。在 DeepSeek-R1-Distill-Qwen-1.5B 上，把上限从 48k 提高到 64k，完成的题目数几乎不变：多出来的空间被用于重复的反复斟酌，因为在很长的上下文里，早期信息会“迷失在中间”。</p>
+<p>此前的工作大多是把这条链缩短：剪枝 token、把推理步骤压缩成隐向量，或在强化学习中惩罚长度。但链依然是一条链，依然得装得下。两篇论文都从另一个问题出发：思考非得在一个上下文里完成吗？</p>
+</section>
+<section class="chap" id="loop">
+<h2>思考、总结、重新开始</h2>
+<p>InftyThink 把推理拆成多轮。第一轮里，模型推理一段时间后不下结论，而是写一份摘要，说明自己进展到了哪里。之后的每一轮只看到题目和上一轮的摘要，继续推理，再写一份新摘要。当模型判断已经想清楚时，它写下结论而不是摘要，循环随之结束：</p>
+<div class="fmt"><span><span class="t-in">Q</span> <span class="t-rp">&lt;think&gt; RP<sub>1</sub> &lt;/think&gt;</span> <span class="t-sm">&lt;summary&gt; S<sub>1</sub> &lt;/summary&gt;</span><small>第 1 轮</small></span> <span><span class="t-in">Q &lt;history&gt; S<sub>i−1</sub> &lt;/history&gt;</span> <span class="t-rp">&lt;think&gt; RP<sub>i</sub> &lt;/think&gt;</span> <span class="t-sm">&lt;summary&gt; S<sub>i</sub> &lt;/summary&gt;</span><small>第 i 轮</small></span> <span><span class="t-in">Q &lt;history&gt; S<sub>n−1</sub> &lt;/history&gt;</span> <span class="t-rp">&lt;think&gt; RP<sub>n</sub> &lt;/think&gt;</span> <span class="t-cc">conclusion</span><small>最后一轮</small></span></div>
+<p>灰色部分是提示词，彩色部分是模型写出的内容。除此之外什么都不会带到下一轮：摘要一旦写好，上一轮的推理就被丢弃。足够简单的问题一轮就能解决，不写摘要，这恰好就是常规格式。轮数上限（评测时为 10）用来防止死循环，但训练好的模型会自己停下来。</p>
+<figure class="fig" id="fig-1">
+<div class="cw sc" data-phase="0" id="cw">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>一条长链<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>第 1 轮<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>第 2、3 轮<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>第 4 轮<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="4" type="button"><span class="sc-tn">5</span>账单<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="cw-main sc-main">
+<div class="cw-q"><span class="qtag">Q</span><p><b>AIME 2024</b>Every morning Aya goes for a 9-kilometer-long walk and stops at a coffee shop afterwards. When she walks at a constant speed of s kilometers per hour, the walk takes her 4 hours, including t minutes spent in the coffee shop. When she walks s+2 kilometers per hour, the walk takes her 2 hours and 24 minutes, including t minutes spent in the coffee shop. Suppose Aya walks at s+1/2 kilometers per hour. Find the number of minutes the walk takes her, including the t minutes spent in the coffee shop.</p></div>
+<div class="cw-mid">
+<div class="cw-boxw" id="cw-boxw">
+<div class="cw-head"><span class="cw-lab" id="cw-lab">上下文窗口</span><span class="cw-ct"><b id="cw-n">0</b> 个 token 在上下文中</span></div>
+<div class="cw-box" id="cw-box"><div class="cw-cap" id="cw-cap"></div></div>
+<p class="key"><span><i class="q"></i>题目</span><span><i class="h"></i>历史（上一轮摘要）</span><span><i class="r"></i>推理</span><span><i class="s"></i>摘要</span><span><i class="c"></i>结论</span><span><i class="cap"></i>每轮 8k 预算</span></p>
+<p class="cw-meta"><span>一格 = 128 个 token</span><span>已生成 <b id="cw-g">0</b></span></p>
+</div>
+<div class="cw-text">
+<div class="cw-pane fx" data-a="200" data-b="600" data-x="8600">
+<p class="ph"><span class="tag-r">think</span>长思维链<em>单一上下文</em></p>
+<p class="cw-think fx" data-a="600" data-b="800"><span class="fx-type" data-a="700" data-b="2700">Okay, let’s see. So the problem is about Aya’s walking time. When she walks at speed s km/h, the total time (including the coffee shop time) is 4 hours.</span></p>
+<p class="cw-om fx" data-a="2900" data-b="3300">[… 在同一个上下文中思考了 13,172 个 token …]</p>
+<p class="cw-think fx" data-a="5500" data-b="5700"><span class="fx-type" data-a="5600" data-b="6600">Therefore, the answer is \boxed{204}</span></p>
+<p class="ph fx" data-a="6800" data-b="7100"><span class="tag-c">conclusion</span><em>911 个 token</em></p>
+<p class="cw-ans fx" data-a="7500" data-b="7900">204 分钟 ✓</p>
+</div>
+<div class="cw-pane fx" data-a="9100" data-b="9500" data-x="18600">
+<p class="ph"><span class="tag-r">think</span>第 1 轮<em>4,307 个 token</em></p>
+<p class="cw-think fx" data-a="9400" data-b="9600"><span class="fx-type" data-a="9500" data-b="11500">Okay, so Aya walks 9 kilometers every morning, but the time she spends walking and the time she spends in the coffee shop depends on her walking speed.</span></p>
+<p class="cw-om fx" data-a="11700" data-b="12100">[… 4,307 个思考 token …]</p>
+<p class="cw-think fx" data-a="12900" data-b="13100"><span class="fx-type" data-a="13000" data-b="14400">So 9/s is in minutes, 9/(s + 2) is in minutes, so their difference is 96 minutes. So that’s correct.</span></p>
+<p class="ph fx" data-a="14600" data-b="14900"><span class="tag-s">summary</span>S1<em>274 个 token · 共 12 条，摘取 5 条</em></p>
+<ul class="cw-sum">
+<li class="fx" data-a="14800" data-b="15100">Set up two equations based on the given information: 4 - t/60 = 9/s and 2.4 - t/60 = 9/(s + 2)</li>
+<li class="fx" data-a="15150" data-b="15450">Found the value of <mark data-on="16700">s to be 2.5 km/h</mark> using the first method</li>
+<li class="fx" data-a="15500" data-b="15800">Found the value of <mark data-on="16900">t to be 24 minutes</mark> using the first method</li>
+<li class="fx" data-a="15850" data-b="16150">Identified the discrepancy between the two methods and recognized the need to re-examine the calculations</li>
+<li class="fx" data-a="16200" data-b="16500">Concluded that there is a mistake in one of the approaches, but the correct method is still unclear.</li>
+</ul>
+</div>
+<div class="cw-pane fx" data-a="19050" data-b="19400" data-x="25500">
+<p class="cw-hist"><b>history</b>S1（274 个 token）是第 1 轮留下的全部内容</p>
+<p class="ph"><span class="tag-r">think</span>第 2 轮<em>4,159 个 token</em></p>
+<p class="cw-think fx" data-a="19400" data-b="19600"><span class="fx-type" data-a="19500" data-b="20900">Wait, perhaps the error is in the second method. Let’s try to solve the problem using a different approach.</span></p>
+<p class="cw-om fx" data-a="21100" data-b="21500">[… 4,159 个思考 token …]</p>
+<p class="cw-think fx" data-a="21900" data-b="22100"><span class="fx-type" data-a="22000" data-b="23200">Therefore, T = 2 hours and 24 minutes = 144 minutes. Therefore, the equation is: 9/(s + 0.5) + t/60 = 144</span></p>
+<p class="ph fx" data-a="23300" data-b="23600"><span class="tag-s">summary</span>S2<em>377 个 token · 共 13 条，摘取 5 条</em></p>
+<ul class="cw-sum">
+<li class="fx" data-a="23450" data-b="23700">Found the value of <mark data-on="24700">s to be 2.5 km/h</mark> using the first method</li>
+<li class="fx" data-a="23700" data-b="23950">Found the value of <mark data-on="24800">t to be 24 minutes</mark> using the first method</li>
+<li class="fx" data-a="23950" data-b="24200">Derived the equation s(s + 2) = 0.1875 from the second method, which was found to be incorrect</li>
+<li class="fx" data-a="24200" data-b="24450">Derived the equation 9/(s + 0.5) + t/60 = 144, which represents the total time at s + 0.5 km/h</li>
+<li class="fx" data-a="24450" data-b="24700">Substituted the values of s and t into the equation and found that it does not hold, indicating a mistake in the previous steps.</li>
+</ul>
+</div>
+<div class="cw-pane fx" data-a="25650" data-b="26000" data-x="32300">
+<p class="cw-hist"><b>history</b>S2（377 个 token）是第 1、2 轮留下的全部内容</p>
+<p class="ph"><span class="tag-r">think</span>第 3 轮<em>4,079 个 token</em></p>
+<p class="cw-think fx" data-a="26000" data-b="26200"><span class="fx-type" data-a="26100" data-b="27400">Wait, no. Wait, the total time at s +0.5 is 144 minutes, which includes the coffee shop time t.</span></p>
+<p class="cw-om fx" data-a="27600" data-b="28000">[… 4,079 个思考 token …]</p>
+<p class="cw-think fx" data-a="28300" data-b="28500"><span class="fx-type" data-a="28400" data-b="29400">But walking time is also 9/(s+2) hours. Therefore: 9/(s+2)=2.4 - t/60</span></p>
+<p class="ph fx" data-a="29600" data-b="29900"><span class="tag-s">summary</span>S3<em>343 个 token · 共 13 条，摘取 4 条</em></p>
+<ul class="cw-sum">
+<li class="fx" data-a="29750" data-b="30050">Solved for s and found <mark data-on="31000">s = 2.5 km/h</mark></li>
+<li class="fx" data-a="30050" data-b="30350">Found the value of <mark data-on="31100">t to be 24 minutes</mark></li>
+<li class="fx" data-a="30350" data-b="30650">Re-examined the interpretation of the problem and found that the error is in the assumption that t is the same in both cases</li>
+<li class="fx" data-a="30650" data-b="30950">Derived the equation 9/(s + 2) = 2.4 - t/60, which relates the walking time at s + 2 km/h to t.</li>
+</ul>
+</div>
+<div class="cw-pane fx" data-a="32550" data-b="32900" data-x="39800">
+<p class="cw-hist"><b>history</b>S3（343 个 token）是第 1 到 3 轮留下的全部内容</p>
+<p class="ph"><span class="tag-r">think</span>第 4 轮<em>2,459 个 token</em></p>
+<p class="cw-think fx" data-a="32900" data-b="33100"><span class="fx-type" data-a="33000" data-b="34000">But we also have from the first case: 9/s =4 - t/60</span></p>
+<p class="cw-om fx" data-a="34100" data-b="34400">[… 2,459 个思考 token …]</p>
+<p class="cw-think fx" data-a="34500" data-b="34700"><span class="fx-type" data-a="34600" data-b="36600">If s=2.5 km/h, then s +0.5=3 km/h. The walking time is 9/3=3 hours=180 minutes. Adding t=24 minutes gives 204 minutes. Therefore, the answer is 204.</span></p>
+<p class="ph fx" data-a="35800" data-b="36100"><span class="tag-c">conclusion</span><em>435 个 token</em></p>
+<p class="cw-ans fx" data-a="37000" data-b="37400">204 分钟 ✓ · 写的是结论而不是摘要，循环结束</p>
+</div>
+<div class="cw-pane cw-bill fx" data-a="40100" data-b="40500">
+<p class="ph">同一道题，同一个答案，两份账单</p>
+<div class="row"><span>同一时刻上下文中最多的推理 token</span><div class="bars"><div class="bar"><b data-t="41000" data-w="14083"></b><em>14,083</em><small>长思维链</small></div><div class="bar i"><b data-t="41200" data-w="4810"></b><em>4,810</em><small>InftyThink</small></div></div></div>
+<div class="row"><span>生成的 token 总数</span><div class="bars"><div class="bar"><b data-t="42000" data-w="14083"></b><em>14,083</em><small>长思维链</small></div><div class="bar i"><b data-t="42200" data-w="16433"></b><em>16,433</em><small>InftyThink</small></div></div></div>
+<div class="row"><span>Σ tokens²，注意力开销的代理指标</span><div class="bars"><div class="bar"><b data-t="43000" data-w="198.3"></b><em>198.3M</em><small>长思维链</small></div><div class="bar i"><b data-t="43200" data-w="77.6"></b><em>77.6M</em><small>InftyThink · −61%</small></div></div></div>
+<p class="note fx" data-a="44000" data-b="44400">InftyThink 多写了 17% 的 token，但其中任何一个回看的范围都不超过 4,810 个 token。下方曲线下的阴影面积，就是按论文图 1 的画法所做的同一比较。</p>
+</div>
+</div>
+</div>
+<div class="cw-chart" id="cw-chart"></div>
+</div>
+</div>
+<figcaption><b>图 1.</b> 同一道 AIME 2024 题目，由两个基于 Qwen2.5-Math-7B 训练的模型分别求解（InftyThink，附录 U.2）。每一轮的 token 数、每轮开头和结尾的原文，以及各轮摘要均来自论文；每份摘要从原有的 12 或 13 条中摘取四到五条，[…] 表示省略的推理。方框中每格代表 128 个 token；题目画作一格，不计入任何统计。曲线表示上下文中保留的推理 token 数随已生成 token 数的变化。“账单”使用论文中衡量注意力开销的 Σ tokens² 指标（附录 R.1），由上述 token 数计算，不含题目。点击阶段可直接跳转。</figcaption>
+</figure>
+<p>这条轨迹里有两点对后文很重要。第一，上下文从不超过一轮的长度：曲线变成锯齿，每个齿都回落到一份摘要的大小。这里 InftyThink 总共写了更多 token（16,433 对 14,083），但没有任何 token 的关注范围超过 4,810 个。第二，摘要承载了状态。第 2、3 轮都在追一个对题意的误读，但 <span class="mi">s</span> = 2.5 和 <span class="mi">t</span> = 24 这两个值在每份摘要里都保留了下来，所以只带着题目和第 3 份摘要出发的第四轮，用 2,459 个 token 就完成了计算。每份摘要都是在上一份摘要位于上下文中时写成的，因此它概括的是迄今为止的整条轨迹，而不只是本轮。</p>
+</section>
+<section class="chap" id="data">
+<h2>通过改写旧轨迹教会模型这种格式</h2>
+<p>现有模型都不会这样推理，所以 InftyThink 用已有的轨迹构造训练数据。它从 OpenR1-Math 出发：22 万道来自 NuminaMath-1.5 的题目，配有 DeepSeek-R1 写的长解答。每条轨迹分三步改写。先把轨迹按句子或段落边界切成长度不超过 η 个 token 的片段（主实验中 η = 4k），不在思路中途截断。然后由 Meta-Llama-3.3-70B-Instruct 在看到题目和此前所有片段的情况下为每个片段写摘要，使每份摘要都覆盖迄今为止的整条轨迹。最后，每个片段成为一条训练样本：题目、上一份摘要和该片段，后接它的摘要；最后一轮则接原始结论。</p>
+<figure class="fig" id="fig-2">
+<div class="dr sc" data-phase="0" id="dr">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>按 η 切分<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>写摘要<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>构造训练轮次<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="dr-main sc-main">
+<div class="dr-trace">
+<p class="k">一条由 DeepSeek-R1 写的 OpenR1-Math 轨迹 · 每块是一个句子</p>
+<div class="dr-rib" id="dr-rib"></div>
+</div>
+<div class="dr-mid">
+<div class="dr-llm fx" data-a="7200" data-b="7600" data-min="0.2">
+<p class="who">Meta-Llama-3.3-70B-Instruct，输入题目和到目前为止的推理</p>
+<p class="dr-prompt"><span class="fx-type" data-a="7600" data-b="10200">Please list what you have achieved in your last response. Note that you should only output the summarization. You should list all the key steps and important intermediate conclusion. Please list them with '*'.</span></p>
+</div>
+<div class="dr-reads">
+<p class="dr-read fx" data-a="10400" data-b="10800" data-min="0.2"><span class="chip">RP1</span><span class="arr">→</span><span class="chip s">S1</span></p>
+<p class="dr-read fx" data-a="11500" data-b="11900" data-min="0.2"><span class="chip">RP1</span><span class="chip">RP2</span><span class="arr">→</span><span class="chip s">S2</span><span>每份摘要都覆盖此前所有片段</span></p>
+</div>
+</div>
+<div class="dr-rows" id="dr-rows">
+<div class="dr-row fx" data-a="14300" data-b="14800" data-min="0.2"><span>第 1 轮</span><div><span class="chip in q">Q</span><span class="chip out">RP1</span><span class="chip s out">S1</span></div></div>
+<div class="dr-row fx" data-a="15400" data-b="15900" data-min="0.2"><span>第 2 轮</span><div><span class="chip in q">Q</span><span class="chip in s">S1</span><span class="chip out">RP2</span><span class="chip s out">S2</span></div></div>
+<div class="dr-row fx" data-a="16500" data-b="17000" data-min="0.2"><span>第 3 轮</span><div><span class="chip in q">Q</span><span class="chip in s">S2</span><span class="chip out">RP3</span><span class="chip c out">结论</span></div></div>
+</div>
+<p class="dr-foot"><span>描边：提示词输入 · 下划线：模型学着写出的内容</span><span class="dr-count fx" data-a="17600" data-b="18000">OpenR1-Math：<b id="dr-n1">220K</b> 条轨迹 → <b id="dr-n2">220K</b> 条训练样本</span></p>
+</div>
+</div>
+<figcaption><b>图 2.</b> 把一条长轨迹改写成 InftyThink 的训练轮次（InftyThink，第 2.2 节与图 3）。轨迹、各句长度以及切分位置均为示意。片段预算 η = 4k、摘要模型、其提示词（附录 P，原文照录）以及从 22 万条轨迹到 33.3 万条样本的增长均来自论文。点击阶段可直接跳转。</figcaption>
+</figure>
+<p>这条流水线成本很低，对摘要模型也不太敏感。用 Qwen2.5-1.5B-Instruct 代替 70B 模型重建数据，每千条样本只需 0.2 GPU 小时而非 6.4，在 Qwen2.5-Math-1.5B 上也保留了大部分收益（AIME24：23.56，70B 摘要模型为 26.04，不用 InftyThink 为 16.04）。真正重要的是摘要要覆盖全局。如果每份摘要只覆盖自己的片段，AIME24 准确率会从 26.04 降到 19.48，因为早期轮次的结论传不到后面。多出来的样本也不是隐藏的数据优势：33.3 万条样本与 22 万条共享同一批题目，训练 token 总数相差不到 5%，把 InftyThink 数据下采样到 22 万条，结果不变。</p>
+</section>
+<section class="chap" id="sft">
+<h2>循环带来了什么</h2>
+<p>InftyThink 在改写后的数据上微调了 1.5B 到 32B 的五个基座模型和两个指令模型，并与在原始长轨迹上微调的同一模型逐一比较。</p>
+<figure class="fig" id="fig-3">
+<div class="fig-box">
+<div class="ctl-row">
+<div class="ctl-stack">
+<div aria-label="评测基准" class="seg" id="sf-b" role="group">
+<button aria-pressed="false" data-v="0" type="button">MATH500</button>
+<button aria-pressed="true" data-v="1" type="button">AIME24</button>
+<button aria-pressed="false" data-v="2" type="button">GPQA-Diamond</button>
+<button aria-pressed="false" data-v="3" type="button">加权平均</button>
+</div>
+<div aria-label="指标" class="seg" id="sf-m" role="group">
+<button aria-pressed="true" data-v="0" type="button">准确率</button>
+<button aria-pressed="false" data-v="1" type="button">耗时</button>
+</div>
+</div>
+</div>
+<p class="legend"><span><i style="background:#fff;border:2px solid #8f98a6;border-radius:50%"></i>在长思维链上训练</span><span><i style="background:#3b6fb6;border-radius:50%"></i>在 InftyThink 轮次上训练</span></p>
+<div id="sf"></div>
+</div>
+<figcaption><b>图 3.</b> InftyThink 与在原始长轨迹上微调的同一模型的对比（InftyThink，表 1）。准确率为温度 0.7 下 16 次采样的平均值；耗时为每次生成的平均墙钟时间（秒）。加权平均让每道题计一次，与论文一致。</figcaption>
+</figure>
+<p>在推理最长的 AIME24 和 GPQA-Diamond 上，每个模型的准确率都有提升。Qwen2.5-Math-7B 在 AIME24 上从 32.92 升到 43.96，在 GPQA-Diamond 上从 43.94 升到 52.97。最小的模型收益最大：Qwen2.5-Math-1.5B 在 AIME24 上提升 10 个点，在 GPQA-Diamond 上提升 9 个点。在很少需要长推理的 MATH500 上，两个最大的模型与基线的差距都在 1 个点以内。尽管 InftyThink 生成的 token 更多，每个模型的平均耗时都下降了，因为每一轮都只在短上下文上解码。</p>
+<p>这个循环还能推理到单次生成负担不起的长度。在 AIME24 上，无论 η 取多少，准确率一直到第 10 轮都在上升，并很快超过允许生成 16k token 的长思维链模型。三种片段预算都优于基线（AIME24：η = 2k 时 38.29，4k 时 43.96，6k 时 39.29，基线为 32.92），说明收益来自“总结—继续”的循环本身，而不是某个恰到好处的切分。改为拉长上下文则做不到这一点：用 RoPE 插值把 Qwen2.5-Math-7B 从 4k 扩展到 32k，AIME24 只有 30.63，还不如未扩展的基线。训练也很关键。用提示词加外部摘要模型让普通长思维链模型走同样的循环，在 GPQA-Diamond 上反而不如不循环（26.76 到 31.88，对比 34.69），而且更慢，因为每轮都要额外调用一次摘要。</p>
+</section>
+<section class="chap" id="shape">
+<h2>学会了形式，没学会决策</h2>
+<p>再看看图 1 中的摘要。它们把一切都列了出来：方程、后来证明是对的数值、后来证明是错的方法、对某处出错的怀疑。这正是模型模仿的那个 70B 摘要模型的风格。在哪里停下来总结，同样是模仿来的，模仿的是按长度切出的片段。监督微调教模型复现这些选择，而它的损失函数并不知道某份摘要有没有帮下一轮得到正确答案。</p>
+<p>InftyThink+ 把这一点说得更精确。把好的摘要看作一个信息瓶颈：尽可能短，同时保留最终答案所依赖的信息。监督目标只要求模型去匹配另一个模型写的摘要，而那个模型在写摘要时并不知道答案最终是否正确，因此这个目标从构造上就与正确性无关。这些摘要也是为那个模型的续写方式而写的，并非为这个模型。监督训练之后，在 DeepSeek-R1-Distill-Qwen-1.5B 上做的两项探测揭示了这一差距。</p>
+<figure class="fig" id="fig-4">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="sw-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">换别人来写摘要</button>
+<button aria-pressed="false" data-v="1" type="button">换别人来定时机</button>
+</div>
+</div>
+<div id="sw"></div>
+</div>
+<figcaption><b>图 4.</b> 模型对自身循环学到了什么，基于 η = 6k 的 DeepSeek-R1-Distill-Qwen-1.5B（InftyThink+，表 2 和表 3）。每根柱表示把循环的一部分从模型手中拿走后准确率的变化：把它的摘要换成 Qwen3-4B-Instruct-2507 写的摘要，或者把它自己选择的总结时机换成固定在 5k token 处切分、或在 3k 到 6k 之间随机切分。每个基准下方的标注是模型自身的准确率。</figcaption>
+</figure>
+<p>监督训练之后，模型自己写的摘要还不如“外人”写的：换上 Qwen3-4B-Instruct-2507 的摘要，AIME24 从 29.48 升到 32.40。它对时机的把握也只比随机切分略好，换成随机或固定时机在 AIME 上最多损失 2 个点，在 AMC23 上毫无损失。模型学会了循环的形式，却没学会循环中的决策。</p>
+<p>这些决策之所以难，是因为它们的后果来得很晚。第 1 轮的摘要漏掉一个约束，就可能毁掉第 2 到第 5 轮。多余的一轮浪费算力，过早下结论则丢掉答案。没有哪个针对单轮的标签能说明哪个选择是对的，只有整条轨迹的结局能说明。这是一个信用分配问题，而强化学习正是为此而生的工具。</p>
+</section>
+<section class="chap" id="rl">
+<h2>从结果中学习循环</h2>
+<p>InftyThink+ 完全保留这个循环，改变的是学习它的方式。简短的<strong>冷启动</strong>阶段先教会格式：按图 2 的方式改写 OpenThoughts-114K，这次用 Qwen3-4B-Instruct-2507 作摘要模型，片段最长 6k token，摘要上限 1k。每份摘要由上一份摘要和当前片段写成，这恰好就是模型在推理时手上的信息。特殊 token 标记摘要和历史，损失只计算在推理和摘要 token 上。</p>
+<p>随后由<strong>强化学习</strong>来教策略。对每道来自 DeepScaleR 的训练题，策略完整地 rollout 出八条轨迹，每条一轮接一轮地进行，直到写出结论、格式出错，或达到 φ = 5 轮的上限。奖励只看结局。任务奖励在验证器认可最终答案时为 1，否则为 0。效率奖励为 1 − ((<span class="mi">n</span> − 1)/φ)²，其中 <span class="mi">n</span> 为所用轮数：只用一轮不扣分，之后每多一轮扣得比上一轮更多。两者相乘，因此错误答案无论多快得出都得不到奖励。</p>
+<figure class="fig" id="fig-5">
+<div class="rl sc" data-phase="0" id="rl">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>完整 rollout 轨迹<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>为结局打分<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>共享优势<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>屏蔽历史<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="rl-main sc-main">
+<div class="rl-top">
+<div class="rl-qc">
+<p class="k">一道训练题 · G = 8 条 rollout · 最多 φ = 5 轮</p>
+<p>每条 rollout 都是一条完整轨迹。每一轮都从题目和上一份摘要出发；最后一轮写出结论，由验证器检查。</p>
+<p class="eq fx" data-a="8200" data-b="8600">R = R<sub>task</sub> × R<sub>eff</sub>,  R<sub>eff</sub> = 1 − ((n − 1)/5)²</p>
+</div>
+<div class="rl-curve" id="rl-curve"></div>
+</div>
+<div class="rl-grid" id="rl-grid"></div>
+<p class="rl-stats" id="rl-stats"></p>
+<div class="rl-mask fx" data-a="20800" data-b="21300">
+<p class="k">Rollout 1 的第 2 轮在训练器眼中的样子</p>
+<div class="rl-mrow"><span>序列</span><div class="rl-seq"><b class="q">Q</b><b class="h">S1</b><b class="r">推理 RP2</b><b class="s">S2</b></div></div>
+<div class="rl-mrow"><span>损失掩码</span><div class="rl-seq m" id="rl-mk"><b class="q z">–</b><b class="h z">0 0 0</b><b class="r one">1 1 1 1 1 1 1 1</b><b class="s one">1 1</b></div></div>
+<p class="fig-note">题目是固定的提示词。上一份摘要被拼接到本轮输出之前，使每一轮都能放进标准的强化学习框架，随后再被屏蔽掉：梯度只流经策略在本轮写出的 token，并使用整条轨迹的优势。</p>
+</div>
+</div>
+</div>
+<figcaption><b>图 5.</b> InftyThink+ 针对一道题的一步强化学习（InftyThink+，第 3.3 节与附录 F）。八条轨迹及其轮数和结局均为示意。组大小 G = 8、轮数上限 φ = 5、奖励 R = R<sub>task</sub> × R<sub>eff</sub>、在一条轨迹所有轮次间共享的组内归一化优势，以及对历史 token 的屏蔽均来自论文。插图把二次衰减与附录 P 中测试的线性、对数衰减做了对比。点击阶段可直接跳转。</figcaption>
+</figure>
+<p>优势对每条轨迹只算一次：把它的奖励相对于另外七条做归一化，这条轨迹的每一轮都共享这个值。正是这一步教会了循环。第一轮的摘要从不直接产出答案，但如果它带对了关键信息、轨迹最终答对，它的 token 就会得到与结论相同的正向信号。漏掉了东西的摘要，则会承担三轮之后由它导致的失败所带来的负向信号。训练采用 token 级损失平均的 GRPO，并用 IcePop 屏蔽推理引擎与训练引擎之间概率差异过大的 token，否则长 rollout 会变得不稳定。</p>
+<p>两个阶段缺一不可，奖励的形状也很关键。跳过冷启动、直接在原模型上做强化学习，在两次独立运行中都于训练中期之后崩溃，奖励下滑、熵急剧上升。更陡的效率惩罚同样适得其反：用线性或对数衰减时，模型学会过早停止，准确率在训练后期下降。二次衰减像一个温和的刹车：第二轮只扣 4% 的奖励，第五轮扣 64%。</p>
+</section>
+<section class="chap" id="results">
+<h2>更深，也更快</h2>
+<p>真正有意义的比较，是与在普通长思维链上做的同样强化学习对比，数据和验证器都相同。两者都从在相同轨迹上的监督训练出发，只是各用各的格式。</p>
+<figure class="fig" id="fig-6">
+<div class="fig-box">
+<div class="ctl-row">
+<div class="ctl-stack">
+<div aria-label="视图" class="seg" id="pp-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">准确率</button>
+<button aria-pressed="false" data-v="1" type="button">耗时</button>
+<button aria-pressed="false" data-v="2" type="button">准确率与耗时</button>
+<button aria-pressed="false" data-v="3" type="button">RL 训练耗时</button>
+</div>
+<div aria-label="模型" class="seg" id="pp-m" role="group">
+<button aria-pressed="true" data-v="0" type="button">R1-Distill-Qwen-1.5B</button>
+<button aria-pressed="false" data-v="1" type="button">Qwen3-4B-Base</button>
+</div>
+</div>
+</div>
+<p class="legend" id="pp-key"></p>
+<div id="pp"></div>
+</div>
+<figcaption><b>图 6.</b> 在同一流程中，InftyThink+ 与长思维链训练的对比（InftyThink+，表 1；每题采样 32 次）。长思维链的柱分别是在原始轨迹上的监督训练和在其上进行的同样强化学习。InftyThink+ 的柱分别是冷启动、仅用任务奖励的强化学习，以及同时使用任务和效率奖励的强化学习。耗时为平均端到端推理时间（秒）。GPQA-Diamond 对所有模型都是分布外数据。RL 训练耗时为 DeepSeek-R1-Distill-Qwen-1.5B 每个训练步的平均时间（第 5.2 节）。</figcaption>
+</figure>
+<p>在 DeepSeek-R1-Distill-Qwen-1.5B 上，强化学习把 InftyThink+ 在 AIME24 上的准确率从 29.48 提升到 50.94，提高 21.46 个点；同样的强化学习用在长思维链上只提高 12.08 个点（26.67 到 38.75）。四个基准上的平均提升为 9.89 个点对 5.62 个点，在分布外的 GPQA-Diamond 上为 5.19 对 0.41。Qwen3-4B-Base 是没有经过推理后训练的预训练模型，结果呈现同样的排序：两者起点几乎相同，强化学习后的平均分为 58.71 对 57.13。</p>
+<p>两种范式把收益花在了不同的地方。长思维链上的强化学习让 1.5B 模型想得更久、也更慢：平均耗时从 111 秒升到 149 秒，在 GPQA-Diamond 上升到 197 秒。在 InftyThink+ 中，强化学习同样让模型推理得更长，平均 token 数从 14.2K 增加到 20.0K，但 AIME24 上的耗时纹丝不动（103.04 秒到 102.85 秒），因为多出来的深度是以更多轮短上下文的形式出现的。在 AIME25 上，InftyThink+ 比长思维链强化学习快 32.8%，准确率还更高。加入效率奖励后进一步提速：平均耗时降到 48 秒，token 数降到 10.7K，而准确率仍有 50.58，比冷启动高 6.51 个点，也高于长思维链强化学习的 47.31。4B 模型上也是如此：同时使用两种奖励的 InftyThink+ 平均耗时 155 秒，长思维链强化学习为 535 秒。</p>
+<p>图 4 中的两项探测现在指向了相反方向。把强化学习后模型的摘要换成 Qwen3-4B-Instruct-2507 写的，AIME24 从 50.94 降到 48.42；强制采用固定或随机的总结时机，会损失 2.5 到 3 个点。摘要已经成为策略的一部分，为读它的后续轮次而量身定制。训练后的模型也更会利用额外的轮次：在测试时允许更多轮，它的准确率持续上升，而冷启动模型早早进入平台期。效率优势也延续到了训练本身。在长思维链上，一个强化学习步约需 300 秒；在 InftyThink+ 中只需 225 秒，加入效率奖励后，每步耗时在训练过程中逐渐降到约 175 秒。</p>
+<p>InftyThink 表明，只要学会停下来、写下进展、再从这份笔记重新出发，模型就能远远越过自己的上下文窗口去思考。InftyThink+ 表明，当这些决策由整条轨迹的结局来评判、而不是靠模仿习得时，模型会做得好得多。纵观两篇论文，推理得更深的模型，也是回答得更快的那一个。代码、数据和模型见下方链接。</p>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@inproceedings{yan2026inftythink,
+  title     = {InftyThink: Breaking the Length Limits of Long-Context Reasoning in Large Language Models},
+  author    = {Yan, Yuchen and Shen, Yongliang and Liu, Yang and Jiang, Jin and Zhang, Mengdi and Shao, Jian and Zhuang, Yueting},
+  booktitle = {The Fourteenth International Conference on Learning Representations},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=T1h5em349L}
+}
+
+@inproceedings{yan2026inftythinkplus,
+  title     = {InftyThink+: Effective and Efficient Infinite-Horizon Reasoning via Reinforcement Learning},
+  author    = {Yan, Yuchen and Jiang, Liang and Jiang, Jin and Li, Shuaicheng and Wen, Zujie and Zhang, Zhiqiang and Zhou, Jun and Shao, Jian and Zhuang, Yueting and Shen, Yongliang},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2602.06960}
+}</pre></div>
+<p style="margin-top:22px;font-size:14.5px">论文：<a class="tx" href="https://arxiv.org/abs/2503.06692" rel="noopener" target="_blank">InftyThink</a>（<a class="tx" href="https://openreview.net/forum?id=T1h5em349L" rel="noopener" target="_blank">OpenReview</a>）和 <a class="tx" href="https://arxiv.org/abs/2602.06960" rel="noopener" target="_blank">InftyThink+</a>（<a class="tx" href="https://openreview.net/forum?id=tyul8kXaJU" rel="noopener" target="_blank">OpenReview</a>）。代码：<a class="tx" href="https://github.com/ZJU-REAL/InftyThink" rel="noopener" target="_blank">ZJU-REAL/InftyThink</a> 和 <a class="tx" href="https://github.com/ZJU-REAL/InftyThink-Plus" rel="noopener" target="_blank">ZJU-REAL/InftyThink-Plus</a>。数据与模型：Hugging Face 上的 <a class="tx" href="https://huggingface.co/datasets/ZJU-REAL/InftyThink" rel="noopener" target="_blank">InftyThink 数据集</a>和<a class="tx" href="https://huggingface.co/collections/yanyc/inftythink" rel="noopener" target="_blank">模型合集</a>。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="../../../blog/inftythink/post.js?v=20261220"></script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>重新思考智能体技能：它在哪里、由谁来写、长什么样、何时改变 · REAL Lab 博客</title>
+<meta content="智能体技能通常是提前写好的 Markdown 文件，原封不动地贴进提示。Skill0 把技能训练进权重后再撤走，SkillRise 训练智能体为下一个任务编写技能，ViSkill 为能“看见”的智能体把技能画成图像，EvoSkill-GUI 在部署时无需训练即可修补技能文件。" name="description"/>
+<link href="https://zjureal.com/zh/blog/agent-skills/" rel="canonical"/><link href="https://zjureal.com/blog/agent-skills/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/agent-skills/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/agent-skills/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="重新思考智能体技能：它在哪里、由谁来写、长什么样、何时改变" property="og:title"/>
+<meta content="关于智能体技能的四篇论文，各自改变技能文件的一个默认设定：Skill0（技能进入权重）、SkillRise（由智能体为下一个任务编写）、ViSkill（画成图像）和 EvoSkill-GUI（部署时修补）。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/agent-skills-banner.jpg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/agent-skills/" property="og:url"/>
+<meta content="2026-10-08" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/agent-skills/post.css?v=20261220" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/agent-skills/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 10 月 8 日</span><span class="dot"></span><span>自进化智能体</span><span class="dot"></span><span>阅读约 16 分钟</span></p>
+<h1>重新思考智能体技能：它在哪里、由谁来写、长什么样、何时改变</h1>
+<p class="post-dek">智能体技能通常是一个 Markdown 文件：提前写好，按文本匹配检索，在智能体运行的全过程中原封不动地贴在提示里。我们的四篇论文各自改变了其中一个默认设定。Skill0 训练时把技能放进提示、最后撤走，技能于是留在了权重里。SkillRise 训练智能体为下一个任务编写自己的技能。ViSkill 为能“看见”的智能体把技能画成图像。EvoSkill-GUI 让部署中的 GUI 智能体无需任何训练，就能修补技能里出错的那个文件。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="Rethinking the Agent Skill"><span class="au">Zhengxi Lu</span><sup>1,2</sup>, <span class="au">Zhiyuan Yao</span><sup>1,2</sup>, <span class="au">Hongxing Li</span><sup>1</sup>, <span class="au">Bofan Chen</span><sup>1*</sup>, <span class="au">Boxuan Zhang</span><sup>1,6*</sup>, <span class="au">Jinyang Wu</span><sup>3</sup>, <span class="au">Yuxin Chen</span><sup>4</sup>, <span class="au">Dingming Li</span><sup>1</sup>, <span class="au">Yixin Li</span><sup>1</sup>, <span class="au">Fei Tang</span><sup>1</sup>, <span class="au">Chengcheng Han</span><sup>2</sup>, <span class="au">Zishan Xu</span><sup>5</sup>, <span class="au">Yueqing Sun</span><sup>2</sup>, <span class="au">Yifu Guo</span>, <span class="au">Yuquan Lu</span><sup>2</sup>, <span class="au">Zhengzhou Cai</span><sup>2</sup>, <span class="au">Kangning Zhang</span><sup>5</sup>, <span class="au">Zhuowen Han</span><sup>2</sup>, <span class="au">Zi-Han Wang</span><sup>2</sup>, <span class="au">Ziang Ye</span><sup>2</sup>, <span class="au">Yong Du</span><sup>1</sup>, <span class="au">Tongbo Chen</span><sup>1</sup>, <span class="au">Qi Gu</span><sup>2†</sup>, <span class="au">Xunliang Cai</span><sup>2</sup>, <span class="au">Weiwen Liu</span><sup>5</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学   <sup>2</sup>美团   <sup>3</sup>清华大学   <sup>4</sup>新加坡国立大学   <sup>5</sup>上海交通大学   <sup>6</sup>电子科技大学  ·  第一作者：Zhengxi Lu（Skill0）、Zhiyuan Yao（SkillRise）、Hongxing Li（ViSkill）、Bofan Chen 与 Boxuan Zhang（EvoSkill-GUI，*共同第一作者）  †通讯作者</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://aclanthology.org/2026.findings-emnlp.215/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>Skill0</a> <a class="pill-btn solid" href="https://arxiv.org/abs/2607.26784" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>SkillRise</a> <a class="pill-btn solid" href="https://arxiv.org/abs/2610.12403" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>ViSkill</a> <a class="pill-btn solid" href="https://arxiv.org/abs/2609.17653" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>EvoSkill-GUI</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/SkillZero" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>Skill0 代码</a> <a class="pill-btn" href="https://github.com/Within-yao/SkillRise" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>SkillRise 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/ViSkill" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>ViSkill 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/EvoSkill-GUI" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>EvoSkill-GUI 代码</a> <a class="pill-btn" href="https://zju-real.github.io/EvoSkill-GUI/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>EvoSkill-GUI 项目页</a></div>
+</div>
+<figure class="post-banner"><img alt="水彩场景，一张工作台上依次是：融入机器人身体的技能便签、为下一个任务写便签的机器人、手持推箱子谜题图片卡的相机眼机器人，以及在手机旁修补技能手册其中一页的机器人" height="495" src="../../../images/blog/agent-skills-banner.jpg" style="aspect-ratio:1800/495" width="1800"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#intro"><span class="n"></span>一个技能文件</a></li>
+<li><a href="#lives"><span class="n">1</span>它在哪里</a></li>
+<li><a href="#writes"><span class="n">2</span>由谁来写</a></li>
+<li><a href="#looks"><span class="n">3</span>长什么样</a></li>
+<li><a href="#changes"><span class="n">4</span>何时改变</a></li>
+<li><a href="#answers"><span class="n"></span>四种回答</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#intro">一个技能文件</a></li>
+<li><a href="#lives">它在哪里</a></li>
+<li><a href="#writes">由谁来写</a></li>
+<li><a href="#looks">长什么样</a></li>
+<li><a href="#changes">何时改变</a></li>
+<li><a href="#answers">四种回答</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="intro">
+<p class="lede">这是我们训练 ALFWorld 智能体所用技能库中的一个技能，文件 <code>heat.md</code>：<em>“Open Then Heat: upon reaching the microwave with the target in hand, always open the door, place the object inside, and execute the heat action before leaving.”</em>（先开再热：拿着目标物体到达微波炉后，总是先打开门，把物体放进去，执行加热动作后再离开。）在如今的智能体框架里，这样的技能就是一个 Markdown 文件。有人提前写好它，检索器按文本把它匹配到任务上，然后它被原封不动地贴进提示，智能体每走一步都带着它。</p>
+<p>本文的四篇论文用同一种方式描述智能体：一个依据历史和技能行动的策略，<span class="mi">π</span>(<span class="mi">a</span> | <span class="mi">h</span>, <span class="mi">S</span>)。它们保留这个形式，围绕 <span class="mi">S</span> 提出四个问题。<strong>它应该放在哪里？</strong>Skill0 只在训练时把技能放进提示，训练结束前将其撤走，智能体运行时技能已在权重之中。<strong>由谁来写？</strong>SkillRise 训练策略逐个任务地编写自己的技能文档，并按后续任务的表现给每一版打分。<strong>它应该长什么样？</strong>ViSkill 把它做成一幅图，供能看见环境的智能体使用。<strong>它何时可以改变？</strong>EvoSkill-GUI 把它变成一个文件夹，部署中的 GUI 智能体在权重冻结的情况下，每次失败后都去修改其中的文件。</p>
+<p>按这个顺序读，四篇论文从强化学习训练内部一路走到部署，从文本游戏走到推箱子棋盘、机械臂，再到真实的手机和桌面应用。每篇论文处理的，都是在各自场景中最先失效的那个默认设定。</p>
+<figure class="fig" id="fig-1">
+<div class="ov sc" data-phase="0" id="ov">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>它在哪里<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>由谁来写<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>长什么样<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>何时改变<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="ov-main sc-main">
+<div class="ov-stage" id="ov-stage">
+<div class="ov-pol">
+<p class="k">策略 <span class="mi">π</span><sub>θ</sub></p>
+<div class="ov-chip"><div class="ov-w" id="ov-w"></div><span aria-hidden="true" class="ov-lock"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" viewbox="0 0 24 24"><rect height="10" rx="2" width="14" x="5" y="11"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span></div>
+<p class="ov-ps" id="ov-ps"></p>
+</div>
+<div class="ov-ctx">
+<div class="ov-f ov-f1 fx" data-a="0" data-b="300" data-x="8700">
+<p class="k">提示中的技能 · Skill0</p>
+<div class="ov-files" id="ov-files"><span class="ov-fc" data-g="1">general.md</span><span class="ov-fc" data-g="1">pick_and_place.md</span><span class="ov-fc" data-g="2">look_at_obj_in_light.md</span><span class="ov-fc" data-g="2">clean.md</span><span class="ov-fc" data-g="1">cool.md</span></div>
+<div class="ov-card ov-md" data-g="2" id="ov-md"><p class="ov-fn">skills/ALFWorld/heat.md</p><p class="ov-tx"><code class="q"><b>Open Then Heat:</b> Upon reaching the microwave with the target in hand, always open the door, place the object inside, and execute the heat action before leaving.</code></p></div>
+<p class="ov-bud">提示中的技能文件数：<span class="ov-bn"><b class="fx" data-a="0" data-b="200" data-x="2900">6</b><b class="fx" data-a="3300" data-b="3500" data-x="5900">3</b><b class="fx" data-a="6300" data-b="6500" data-x="8700">0</b></span></p>
+</div>
+<div class="ov-f ov-f2 fx" data-a="9000" data-b="9300" data-x="17700">
+<p class="k">由策略编写的技能 · SkillRise</p>
+<div class="ov-seq"><span class="ov-t" data-on="9000"><b>任务 1</b><code class="q">put two spraybottle in cabinet</code><em class="no fx" data-a="10200" data-b="10500">✗</em></span> <span class="ov-t" data-on="14200"><b>任务 2</b><code class="q">put two peppershaker in cabinet</code><em class="ok fx" data-a="16000" data-b="16300">✓</em></span></div>
+<div class="ov-card ov-doc" id="ov-doc"><p class="ov-fn">技能文档 · <span class="ov-vs"><span class="ov-v fx" data-a="9000" data-b="9200" data-x="10800">空</span><span class="ov-v fx" data-a="11000" data-b="11200">v1</span></span></p><p class="ov-tx dim"><code class="q">(1)–(5) Go to the target object, take it, go to the receptacle, open it if closed, move the object in.</code></p><p class="ov-tx add"><code class="q"><span class="fx-type" data-a="11400" data-b="13600">(6) If multiple instances of the target object are present, repeat steps 1–5 for each instance.</span></code></p></div>
+</div>
+<div class="ov-f ov-f3 fx" data-a="18000" data-b="18300" data-x="26700">
+<p class="k">图像形式的技能 · ViSkill</p>
+<div class="ov-flip" id="ov-flip">
+<div class="ov-card ov-txt"><p class="ov-fn">以文本为中心的技能</p><p class="ov-tx"><code class="q"><b>Description:</b> Player above box; target down-right behind a central wall.</code></p><p class="ov-tx"><code class="q"><b>Strategy:</b> Push down, move around left, then push right.</code></p></div>
+<div class="ov-card ov-img"><p class="ov-fn">视觉技能卡片</p><div class="ov-frames" id="ov-frames"></div><p class="ov-tx sm">标注后的轨迹 + 渲染的策略，合成一张图</p></div>
+</div>
+</div>
+<div class="ov-f ov-f4 fx" data-a="27000" data-b="27300" data-x="35800">
+<p class="k">可编辑文件夹形式的技能 · EvoSkill-GUI</p>
+<div class="ov-card ov-pkg">
+<p class="ov-fn">skill_package/ · Mattermost：在话题中回复</p>
+<ul class="ov-tree">
+<li>meta_info.json</li>
+<li>docs/plan.md</li>
+<li class="ed" data-on="31800"><code class="q">docs/backup.md</code><span class="ov-add fx" data-a="31800" data-b="32200">+ Alternate controls for Reply / 3-dot menu</span></li>
+<li class="ed" data-on="30600"><code class="q">docs/recover.md</code><span class="ov-add fx" data-a="30600" data-b="31000">+ If no ‘Replying to…’ indicator, abort and retry</span></li>
+<li>a11y_utils/</li>
+<li class="ed" data-on="33000"><code class="q">failure_examples/</code><span class="ov-add fx" data-a="33000" data-b="33400">+ Records “posted standalone message” case</span></li>
+</ul>
+</div>
+<p class="ov-run"><span class="r1 fx" data-a="27600" data-b="27900">执行 ✗ 发成了一条独立消息</span><span class="r2 fx" data-a="29200" data-b="29500">同一个模型担任隔离的评审：哪一步失败、为什么失败</span><span class="r3 fx" data-a="34000" data-b="34300">执行 ✓ 回复进入了话题</span></p>
+</div>
+</div>
+</div>
+<div class="ov-track" id="ov-track"><i class="ov-line"></i><i class="ov-mark" id="ov-mark"></i> <span class="ov-st" data-on="0"><b>Skill0</b>ALFWorld · Search-QA</span> <span class="ov-st" data-on="9000"><b>SkillRise</b>ALFWorld · WebShop · ScienceWorld</span> <span class="ov-st" data-on="18000"><b>ViSkill</b>Sokoban · FrozenLake · 机械臂</span> <span class="ov-st" data-on="27000"><b>EvoSkill-GUI</b>手机 · 桌面</span> <span class="ov-end l">强化学习训练中</span><span class="ov-end r">部署时，无需训练</span></div>
+</div>
+</div>
+<figcaption><b>图 1.</b> 一个技能，四种回答。每个标签页跟随一个技能走过一篇论文：Skill0 所用 SkillBank 中的 <code>heat.md</code>，以及 Skill0 在 ALFWorld 上六个、三个、零个文件的预算；SkillRise 在没能放好两个喷雾瓶之后写下的技能文档（论文图 11）；ViSkill 图 1 中的推箱子技能；EvoSkill-GUI 图 1 中的 Mattermost 技能包。技能文本引自各论文。权重网格、飞动的墨点和时间节奏为示意。点击阶段可跳转。</figcaption>
+</figure>
+</section>
+<section class="chap" id="lives">
+<h2><span class="n">1</span>它在哪里：进入权重</h2>
+<p>把技能贴进提示是有效的，也已成为扩展智能体的标准做法。Skill0 从它的三项代价出发。检索器按文本匹配技能，注入的内容有一部分无关甚至误导。技能文本在每个回合的每一步都要占用 token。更关键的是，照着提示中的技能行事的模型是在执行技能，而不是学会技能：拿走提示，能力也随之而去。</p>
+<p>Skill0 把“拿走提示”本身作为训练目标。论文的口号是“skills at training, zero at inference”（训练时有技能，推理时零技能）。技能按任务类别离线分组，每类一个 Markdown 文件，例如 <code>skills/ALFWorld/heat.md</code> 或 <code>skills/Search/multi_hop_reasoning.md</code>，每个环境另有一个通用文件。强化学习采样时，当前启用的文件与交互历史一起渲染成一张紧凑的图像，由视觉语言策略读取；策略还会选择下一步对这张图压缩多少。奖励是任务是否成功，外加一项在成功回合中鼓励更强压缩的奖励。</p>
+<p>由一个课程来决定撤走什么、何时撤走。训练分三个阶段，技能预算线性递减，在 ALFWorld 上依次为六个文件、三个、零个。每 10 个训练步，每个文件都会在各自的验证子任务上测两次，一次带着该文件，一次不带。两者之差 Δ<sub><span class="mi">k</span></sub> 衡量当前策略还能从这个文件中获益多少。Δ<sub><span class="mi">k</span></sub> ≤ 0 的文件被移除，其余按大小排序，排名靠前、放得进预算的文件留在提示里。到了最后一个阶段，一个文件都不剩，智能体以零样本方式行动。</p>
+<figure class="fig" id="fig-2">
+<div class="s0 sc" data-phase="0" id="s0">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>技能与历史一起渲染<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>给每个文件打分<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>撤走：6 → 3 → 0<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>推理时不带技能<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="s0-main sc-main">
+<div class="s0-bank">
+<p class="k">SkillBank · 每个类别一个文件</p>
+<div id="s0-files"></div>
+<p class="s0-note fx" data-a="7300" data-b="7700">每 10 个训练步在各文件自己的子任务上验证：Δ = 带该文件的准确率 − 不带时的准确率</p>
+</div>
+<div class="s0-ctx">
+<p class="k">渲染后的上下文 · 每步一张图</p>
+<div class="s0-img" id="s0-img"></div>
+<div class="s0-tok"><span>每步上下文 token 数</span><i><b id="s0-tokb"></b></i><em id="s0-tokv"></em></div>
+</div>
+<div class="s0-agent">
+<p class="k">智能体 · ALFWorld</p>
+<p class="s0-task"><code class="q">Your task is to: heat some egg and put it in countertop.</code></p>
+<div class="s0-acts" id="s0-acts"></div>
+<div class="s0-wt"><p class="k">策略权重</p><div class="s0-w" id="s0-w"></div></div>
+</div>
+</div>
+<div class="s0-stages" id="s0-stages"></div>
+</div>
+<figcaption><b>图 2.</b> Skill0 在一个 ALFWorld 类别上的过程。六个文件名、六个/三个/零个文件的预算、每 10 步一次验证，以及渲染图的配色（任务为黑色、观察为蓝色、动作为红色）均依照论文；技能文本摘自其 SkillBank。任务实例、动作、Δ 值和 token 计量条是示意，只有最后的每步 0.38k token 是 Skill0 在 ALFWorld 上用 Qwen2.5-VL-3B 时的平均值。点击阶段可跳转。</figcaption>
+</figure>
+<p>技能的有用程度在每个 ALFWorld 子任务上都走出同一条弧线。一开始很低，因为策略还没学会利用技能；随着策略学会依据技能来行动而上升；预算缩减、策略不再需要它们时，又回落到零附近。技能起的是脚手架的作用：搭建行为时必不可少，行为立住之后就拆掉。</p>
+<p>撤走技能之后，基于 Qwen2.5-VL-3B 的 Skill0 能完成 87.9% 的 ALFWorld 任务，在七个基于检索的问答数据集上平均得到 40.8%，分别比 AgentOCR 高 9.7 和 6.6 个百分点；AgentOCR 是读取同类渲染图像、但不用技能的强化学习基线。它也胜过测试时仍把技能放在提示里的 SkillRL（82.4% 和 38.9%），而在 ALFWorld 上每步只读 0.38k 上下文 token，SkillRL 则需要 2.21k。换成 7B 模型，Skill0 达到 89.8% 和 44.4%，在 ALFWorld 上与 SkillRL 持平。</p>
+<figure class="fig" id="fig-3">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="c1-v" role="group"></div>
+<div class="legend" id="c1-legend"></div>
+</div>
+<div id="c1"></div>
+</div>
+<figcaption><b>图 3.</b> Skill0 在 Qwen2.5-(VL)-3B 上的结果（论文表 1、2、4）。<b>ALFWorld</b> 与 <b>Search-QA</b>：成功率（%）与每步上下文 token 数（千）的关系；标注“技能在提示中”的方法在测试时读取技能，其余方法不读。<b>撤走技能</b>：同一个训练好的模型分别带技能、不带技能测试时的 ALFWorld 成功率，比较 Skill0 与去掉部分课程设计的变体。</figcaption>
+</figure>
+<p>撤走是关键。如果整个训练过程都保留全部六个文件，即每个阶段的预算都是六，模型在技能还在时与 Skill0 不相上下（85.9%），技能一撤就跌到 72.6%，加热类任务更是从 95.2% 跌到 25.8%。它学会的是读加热技能，而不是加热。若随机选择保留哪些文件、不按有用程度排序，不带技能时的得分降到 62.9%。Skill0 本身不带技能时反而比带着技能时更好，87.9% 对 86.3%。</p>
+<p>Skill0 决定的是技能何时离开提示，而不是技能从哪里来。它的 SkillBank 取自 SkillRL，其中的技能由一个教师模型从轨迹中蒸馏而来；论文也指出，换一个新领域就需要新的技能库和新的分组。在我们的 SDAR 和 RetireOPD 论文中，同一个技能库通过另一条途径被内化：带技能的模型逐个 token 地教导不带技能的自己（<a class="tx" href="../sdar-retireopd/">姊妹篇</a>）。下一篇论文要问的是：智能体能不能自己来写技能？</p>
+</section>
+<section class="chap" id="writes">
+<h2><span class="n">2</span>由谁来写：智能体自己，为下一个任务而写</h2>
+<p>智能体很少只遇到一个孤立的任务。一个要把两个喷雾瓶放进柜子的 ALFWorld 智能体，很快就会被要求把两个胡椒瓶也放进去。标准的智能体强化学习把这两件事当作互不相关的回合，第一个任务学到的东西随之丢掉。确实从经验中学习的方法，要么反复尝试同一个任务，学到的东西只绑定在单个实例上；要么维护一个外部技能库，把提取、检索和使用拆成不同阶段，于是智能体失败时，很难判断问题是否出在技能本身。</p>
+<p>SkillRise 把相关的任务排成一列，训练同一个策略沿途做两份工作。同一任务族的任务被分到一组，按从易到难排序；例如 WebShop 的请求按其指定的属性和选项数量排序。每次试验都从一份空的技能文档开始。策略先用当前文档解决任务 <span class="mi">i</span>，再切换角色，根据刚刚看到的情况重写整份文档：保留仍然有用的内容，加入这条轨迹揭示的流程或失败教训，去掉具体实例的细节。整理提示说得很直白：“ABSTRACT, do not memorize.”（要抽象，不要死记。）只有修订后的文档会带到任务 <span class="mi">i</span> + 1，轨迹不会，所以文档是任务之间唯一的信息通道。</p>
+<p>两份工作按不同的时钟计奖。解决任务 <span class="mi">i</span> 得到的是该任务自身的奖励。任务 <span class="mi">i</span> 之后重写文档，得到的是后续任务奖励的折扣和，<span class="mi">γ</span>·<span class="mi">r</span><sub><span class="mi">i</span>+1</sub> + <span class="mi">γ</span>²·<span class="mi">r</span><sub><span class="mi">i</span>+2</sub> + …，其中 <span class="mi">γ</span> = 0.6。优势在同一序列的八次试验之间计算，且只在相同位置、相同角色之间比较，因此整理的回报从不与解题的回报相比。</p>
+<figure class="fig" id="fig-4">
+<div class="sr sc" data-phase="0" id="sr">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>任务 1：解题<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>整理文档<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>任务 2：带着文档解题<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>逐任务分配功劳<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="sr-main sc-main" id="sr-main">
+<div class="sr-seq">
+<div class="sr-task" id="sr-t1"><p class="k">任务 1</p><p class="sr-tt"><code class="q">put two spraybottle in cabinet</code></p><span class="sr-res no fx" data-a="6000" data-b="6300">✗ 失败</span></div>
+<div class="sr-gap"><span class="sr-docchip fx" data-a="12600" data-b="13000" id="sr-d1">S<sub>1</sub></span></div>
+<div class="sr-task" id="sr-t2"><p class="k">任务 2</p><p class="sr-tt"><code class="q">put two peppershaker in cabinet</code></p><span class="sr-res ok fx" data-a="20600" data-b="20900">✓ 成功</span></div>
+<div class="sr-gap"><span class="sr-docchip fx" data-a="22400" data-b="22800" id="sr-d2">S<sub>2</sub></span></div>
+<div class="sr-task ghost" id="sr-t3"><p class="k">任务 3</p><p class="sr-tt">同一任务族中更难的任务</p><span class="sr-res un fx" data-a="22800" data-b="23100">r<sub>3</sub></span></div>
+</div>
+<div class="sr-panes">
+<div class="sr-env">
+<p class="k"><span class="sr-role solve">解题</span> 轨迹 · 部分动作</p>
+<div class="sr-logs">
+<div class="sr-log fx" data-a="0" data-b="300" data-x="13300" id="sr-l1">
+<p data-on="300"><code class="q">go to countertop 1</code></p>
+<p data-on="800"><code class="q">take spraybottle 1 from countertop 1</code></p>
+<p data-on="1300"><code class="q">go to cabinet 1</code></p>
+<p data-on="1800"><code class="q">open cabinet 1</code></p>
+<p data-on="2300"><code class="q">move spraybottle 1 to cabinet 1</code> <i># 放好了第一个</i></p>
+<p data-on="2900"><code class="q">go to shelf 1</code></p>
+<p data-on="3400"><code class="q">go to cabinet 2</code></p>
+<p data-on="3900"><code class="q">go to countertop 1</code></p>
+<p class="bad" data-on="4400"><code class="q">(none)</code> <i># 没有有效动作</i></p>
+<p data-on="4900"><code class="q">go to shelf 1</code></p>
+</div>
+<div class="sr-log fx" data-a="13600" data-b="13900" id="sr-l2">
+<p data-on="13900"><code class="q">go to diningtable 1</code></p>
+<p data-on="14500"><code class="q">go to diningtable 2</code></p>
+<p data-on="15100"><code class="q">take peppershaker 1 from diningtable 2</code></p>
+<p data-on="15700"><code class="q">go to cabinet 1</code></p>
+<p data-on="16300"><code class="q">move peppershaker 1 to cabinet 1</code> <i># 第一个</i></p>
+<p class="key" data-on="17100"><code class="q">go to diningtable 2</code></p>
+<p class="key" data-on="17700"><code class="q">take peppershaker 2 from diningtable 2</code></p>
+<p data-on="18300"><code class="q">go to cabinet 1</code></p>
+<p class="good" data-on="19000"><code class="q">move peppershaker 2 to cabinet 1</code> <i># 第二个；成功</i></p>
+</div>
+</div>
+</div>
+<div class="sr-doc">
+<p class="k"><span class="sr-role cur">整理</span> 技能文档 · 同一个策略</p>
+<div class="sr-docs">
+<div class="sr-empty fx" data-a="0" data-b="300" data-x="7000"><span class="mi">S</span><sub>0</sub> = ∅<br/><small>每次试验都从空文档开始</small></div>
+<div class="sr-v1 fx" data-a="7200" data-b="7600">
+<p class="sr-dh">## Workflow <small>技能 v1 · 节选</small></p>
+<p data-on="7600"><code class="q">(1) Go to the location where the target object is currently situated.</code></p>
+<p data-on="7900"><code class="q">(2) Take the target object from the location.</code></p>
+<p data-on="8200"><code class="q">(3) Go to the receptacle where the object should be placed.</code></p>
+<p data-on="8500"><code class="q">(4) Open the receptacle if it is closed.</code></p>
+<p data-on="8800"><code class="q">(5) Move the target object to the receptacle.</code></p>
+<p class="sr-new" id="sr-new"><code class="q"><span class="fx-type" data-a="9400" data-b="12200">(6) If multiple instances of the target object are present, repeat steps 1–5 for each instance.</span></code> <em class="fx" data-a="12200" data-b="12500">← 新的通用规则</em></p>
+</div>
+</div>
+<p class="sr-rule fx" data-a="7000" data-b="7400" data-x="13300">整理规则：<b>ABSTRACT, do not memorize.</b>（要抽象，不要死记。）如果这次尝试失败，要把失败点提炼成一条具体的注意事项。</p>
+</div>
+</div>
+<div class="sr-credit" id="sr-credit"></div>
+</div>
+</div>
+<figcaption><b>图 4.</b> SkillRise 在论文第一个案例（图 11）上的过程：一次包含三个相关 ALFWorld 任务的训练采样。动作、文档节选和整理规则来自论文；<code>#</code> 之后的注释是作者的标注。第三个任务及其奖励、最后阶段中八次试验的回报为示意。功劳分配规则与 <span class="mi">γ</span> = 0.6 来自论文。点击阶段可跳转。</figcaption>
+</figure>
+<p>在第一个任务中，智能体只放好了一个喷雾瓶就放弃了。重写后的文档多了第六步：对每个实例重复这套流程，而且是针对“目标物体”来写，而不是针对喷雾瓶。接下来的任务要放两个胡椒瓶，智能体照此执行并成功。论文的第二个案例则是从成功中学习：一个需要先打开关着的微波炉的任务，让文档在已有的放置流程中加上了“如果关着，就先打开”。</p>
+<p>在 Qwen3-4B 上，SkillRise 在 ALFWorld、WebShop 和 ScienceWorld 上分别达到 85.9%、84.4% 和 54.6%，比最强基线 GiGPO 高 2.3、7.1 和 8.5 个百分点，且每个任务只尝试一次。有两项结果表明，增益来自跨任务携带技能。把同样 128 个留出的 ALFWorld 任务切成更长的序列，成功率从每序列两个任务时的 83.6% 升到六个任务时的 87.5%，而 GRPO、GiGPO 和 LaMer 都没有提升；SkillRise 相对其中最好者的领先从 3.9 扩大到 8.6 个百分点。此外，一个在不同任务之间训练出来的整理策略，在重试同一任务时同样有用：SkillRise 在三个基准上的 Pass@3 都是最好的，超过了专门为重试而训练的 LaMer。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="c2-v" role="group"></div>
+<div class="legend" id="c2-legend"></div>
+</div>
+<div id="c2"></div>
+</div>
+<figcaption><b>图 5.</b> SkillRise 在 Qwen3-4B 上的结果（论文表 1、2 和图 4）。<b>一次尝试</b>：每个基准 128 个留出任务上的 Pass@1 成功率（%）。<b>重试</b>：重试同一任务时从 Pass@1 到 Pass@3 的变化，SkillRise 会把文档带入下一次尝试。<b>流水线开销</b>：ALFWorld 成功率，以及在相同 GPU 上以 SkillRise 为基准的端到端相对运行时间；SkillRL 为论文的复现版本，以 Gemini-2.5-Pro 作为教师。</figcaption>
+</figure>
+<p>它也比技能流水线更省。在 ALFWorld 上，存储、检索并给反思打分的 RetroAgent 与 SkillRise 同为 85.9%，运行时间却是 6.0 倍。依赖教师模型、技能库、冷启动微调和检索的 SkillRL 达到 73.4%，运行时间是 4.3 倍。去掉 SkillRise 的整理步骤，保持相同的任务序列和预算，训练结束时大约低三个百分点。</p>
+<p>SkillRise 的文档是文本，这很适合 ALFWorld：环境用文本描述，“如果容器关着就先打开”这样的规则也是文本。下一篇论文里的智能体，看到的是像素。</p>
+</section>
+<section class="chap" id="looks">
+<h2><span class="n">3</span>长什么样：一幅解法的图</h2>
+<p>拿一个推箱子棋盘来说。它的文本技能读起来就像 ViSkill 图 1 中那样：<em>“Player above box; target down-right behind a central wall. Strategy: Push down, move around left, then push right.”</em>（玩家在箱子上方；目标在右下方，隔着中间的一堵墙。策略：先向下推，从左边绕过去，再向右推。）视觉语言智能体必须把这句话重新对应回棋盘，而这句话早已丢掉了大部分几何信息：多远、哪堵墙、推之前要站在哪里。论文称之为表示鸿沟。它还指出了学习鸿沟：确实把图像引入技能的方法，都是在策略训练之外单独构建和更新技能库。</p>
+<p>ViSkill 把每个技能存成一张图，即技能卡片。卡片上有一次成功回合的各帧画面，标注了动作和走过的路径，还有一段由策略自己写的简短策略，以文字形式渲染在同一张图上。检索看的是棋盘，而不是指令，因为每个推箱子任务的指令都是同一句话。特征提取器把初始布局转成几何描述符（箱子相对玩家的位置、目标相对箱子的位置、附近有哪些墙），每张卡片的得分为 <span class="mi">q</span> = 0.9 · 相似度 + 0.1 · 效用，其中效用是这张卡片带来成功的滑动平均。只有当 <span class="mi">q</span> ≥ 0.8 时才使用得分最高的卡片，并把它作为图像放进模型的上下文。</p>
+<p>卡片也参与塑造奖励。失败的回合会按它沿卡片路径走了多远获得部分奖励，且始终低于成功的奖励，这样策略也能从“差一点”中学习。成功的回合结束后，这条轨迹会被考虑加入技能库。它的长度不能超过最短解，这是质量门槛；已有卡片中不能有已经覆盖该布局的（最佳匹配 <span class="mi">q</span> &lt; 0.9），这是新颖性门槛。新卡片上的策略由策略模型自己写；技能库满了时，淘汰效用 × log(使用次数 + 1) 最低的卡片。技能库在 PPO 训练策略的同时不断成长。</p>
+<figure class="fig" id="fig-6">
+<div class="vs sc" data-phase="0" id="vs">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>文字还是图<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>按几何检索<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>带着卡片玩<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>蒸馏出新卡片<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="vs-main sc-main">
+<div class="vs-left">
+<p class="k">推箱子 · 智能体看到的棋盘</p>
+<div class="vs-board" id="vs-board"></div>
+<div class="vs-under">
+<div class="vs-desc fx" data-a="7800" data-b="8200" data-x="15500"><span data-on="8200">玩家 → 箱子：<b>下 1</b></span> <span data-on="8700">箱子 → 目标：<b>下 1，右 2</b></span> <span data-on="9200">墙：<b>在箱子右侧</b></span></div>
+<div class="vs-turns fx" data-a="15800" data-b="16100" id="vs-turns">
+<p data-on="16400"><b>第 1 轮</b> &lt;answer&gt;Down, Left, Down&lt;/answer&gt;</p>
+<p data-on="19400"><b>第 2 轮</b> &lt;answer&gt;Right, Right&lt;/answer&gt;</p>
+</div>
+</div>
+</div>
+<div class="vs-side">
+<div class="vs-p vs-p1 fx" data-a="0" data-b="300" data-x="7500">
+<div class="vs-two">
+<div class="vs-tcard" data-on="600"><p class="k">以文本为中心的技能</p><p><code class="q"><b>Description:</b> Player above box; target down-right behind a central wall.</code></p><p><code class="q"><b>Strategy:</b> Push down, move around left, then push right.</code></p><span class="vs-tag bad" data-on="3200">有损的空间抽象</span></div>
+<div class="vs-vcard" data-on="2000"><p class="k">视觉技能卡片</p><div class="vs-frames" id="vs-cardA"></div><p class="vs-strat"><code class="q">When the box is right above the target row, push it down first, step around on the left, then push it right onto the target.</code></p><span class="vs-tag good" data-on="4400">忠实的视觉对应</span></div>
+</div>
+</div>
+<div class="vs-p vs-p2 fx" data-a="7800" data-b="8100" data-x="15500">
+<p class="k">技能库 · 针对这个棋盘打分</p>
+<div class="vs-lib" id="vs-lib"></div>
+<p class="vs-f"><span class="mi">q</span> = 0.9 · 相似度 + 0.1 · 效用 · 若 <span class="mi">q</span> ≥ 0.8 则使用最佳卡片</p>
+</div>
+<div class="vs-p vs-p3 fx" data-a="15800" data-b="16100" data-x="23500">
+<p class="k">VLM 读到的内容</p>
+<div class="vs-prompt">
+<p class="pl"><code class="q">[SYSTEM] You are a Sokoban solver. …</code></p>
+<p class="pl"><code class="q">[Skill Reference]: The following shows a successful solution for a similar task. Use it as guidance for your approach.</code></p>
+<div class="vs-slot" id="vs-slot"></div>
+<p class="pl"><code class="q">[Initial Observation]: &lt;image&gt; Decide your next action(s).</code></p>
+</div>
+<p class="vs-upd fx" data-a="21600" data-b="22000">箱子到达目标，<span class="mi">y</span> = 1 → 卡片效用：0.70 → 0.9 × 0.70 + 0.1 × 1 = <b>0.73</b></p>
+<p class="vs-upd sm fx" data-a="22300" data-b="22700">如果一个失败的回合沿着卡片走了一部分，它仍能得到 <span class="mi">r</span><sub>env</sub> + 0.8 · <span class="mi">r</span><sub>skill</sub>。</p>
+</div>
+<div class="vs-p vs-p4 fx" data-a="23800" data-b="24100">
+<p class="k">这个回合该不该成为一张卡片？</p>
+<p class="vs-gate" data-on="24300"><span>质量</span><em>5 步 ≤ 最短解 5 步</em><b>✓</b></p>
+<p class="vs-gate" data-on="25000"><span>新颖性</span><em>最佳匹配 <span class="mi">q</span> = 0.86 &lt; 0.9</em><b>✓</b></p>
+<p class="vs-wr"><span class="k">策略写下策略说明</span><span class="fx-type" data-a="25800" data-b="28600">&lt;strategy&gt;Box directly below me, target down-right past a wall: push down once, step left and down, then push right twice.&lt;/strategy&gt;</span></p>
+<div class="vs-new" id="vs-new"></div>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 6.</b> ViSkill 在一个推箱子棋盘上的过程。阶段 1 中的两种技能描述及其下方的标签引自论文图 1；提示文本、检索规则与阈值、效用更新（<span class="mi">β</span> = 0.1）、奖励权重 0.8 以及两道门槛均依照论文。棋盘、技能库中的卡片及其得分，以及策略写下的策略文本为示意。点击阶段可跳转。</figcaption>
+</figure>
+<p>以 3B 的 Qwen2.5-VL-3B 为底座，ViSkill 在推箱子、FrozenLake 和 PrimitiveSkill（五个机械臂操作任务）上的总体成功率达到 0.89，技能库从少量种子卡片起步时达到 0.91。这高于 GPT-5（0.70）和 o3（0.69），也高于同一底座上最强的强化学习基线 VAGEN（0.80）和 AtlasVA（0.87）。</p>
+<p>技能的形式很重要。在同一套流程中，文本技能在推箱子和 FrozenLake 上分别为 0.63 和 0.59，卡片则为 0.82 和 0.84。把同样的文本渲染成图像，也就是 Skill0 把技能喂给模型的方式，只能弥补一部分差距（0.68 和 0.62）：文字的图片不是棋盘的图片。即使把卡片缩小到五分之一，用的 token 比文本技能还少，它依然领先。</p>
+<figure class="fig" id="fig-7">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="c3-v" role="group"></div>
+<div class="legend" id="c3-legend"></div>
+</div>
+<div id="c3"></div>
+</div>
+<figcaption><b>图 7.</b> ViSkill 的结果（论文表 1 至表 3、图 8）。<b>总体</b>：推箱子、FrozenLake 和 PrimitiveSkill 上的平均成功率；VAGEN、AtlasVA 和 ViSkill 使用相同的 Qwen2.5-VL-3B 底座。<b>技能形式</b>：同一流程中，技能分别以文本、渲染成图像的文本、视觉卡片的形式存储。<b>策略与技能库</b>：不带技能的未训练基础模型、配上未经训练时收集或联合训练时收集的技能库的基础模型，以及完整方法。</figcaption>
+</figure>
+<p>两者缺一不可。保留检索和蒸馏、关掉训练，推箱子和 FrozenLake 的成功率分别跌到 0.29 和 0.33。由一个正在学习的策略来构建，技能库本身也更好：把联合训练中收集的卡片交给未训练的基础模型，推箱子成功率从 0.14 升到 0.41，而不训练时收集的卡片只能到 0.29。随着技能库覆盖的布局越来越多，几乎每个回合都能检索到卡片，新卡片的加入也逐渐减少。</p>
+<p>Skill0、SkillRise 和 ViSkill 都在强化学习训练过程中改变技能，用的是 3B 和 4B 的开源模型。而许多运行在手机和桌面上的智能体，是通过 API 调用的大模型，或是不会再重新训练的已发布检查点，它们操作的界面还在不断变化。</p>
+</section>
+<section class="chap" id="changes">
+<h2><span class="n">4</span>何时改变：每次失败之后，在部署中</h2>
+<p>看 EvoSkill-GUI 图 1 中的任务：<em>“I just got our OSWorld eval SR result (35.5). Reply to my own earlier message in AI-Research on mattermost with the result.”</em>（我刚拿到 OSWorld 评测成功率 35.5，请在 Mattermost 的 AI-Research 频道里回复我之前的那条消息。）这个任务的技能可以提前写好：找到消息，长按，点“回复”，输入 35.5，发送。可在真实的手机上，弹窗出现了，菜单位置变了，回复框没有打开，智能体最后在频道里发了一条独立消息。论文指出技能在这里面临四个障碍。一个长长的技能文件把计划、元素定位方法和恢复规则混在一起，很难只修其中一部分。界面在不同运行之间会变。由另一个更强的模型来做反思，增加了开销，而且与技能本身联系松散。经验教训也一直锁在单条轨迹里。</p>
+<p>EvoSkill-GUI 把技能做成一个小文件夹，而不是单个文件。<code>meta_info.json</code> 存放检索用的元数据：意图、应用、平台、关键词、参数、使用历史，以及该技能是否已经验证。<code>docs/plan.md</code> 写要做什么，<code>docs/backup.md</code> 写每个元素还能怎么找到，<code>docs/recover.md</code> 写屏幕与计划不符时怎么办，<code>a11y_utils/</code> 读取无障碍树，<code>failure_examples/</code> 保存过去错误的证据。智能体只能通过六个工具接触这个文件夹：read、write、append、list、search 和 create_failure。</p>
+<p>围绕这个文件夹运转的是一个“反思—修订—复用”循环，每个角色都由同一个模型担任。执行过程中，当屏幕与计划不符时，执行者可以当场修改计划，不让一次错位演变成整个任务的失败。一次执行失败后，同一个底座模型在单独的会话中充当评审，它只看得到指令、截图和动作：看不到技能，看不到执行者的推理，也看不到答案。它报告回合在哪里出错、为什么出错、该改什么。随后执行者修改相应的文件并记录这次失败。每个任务最多执行三次。成功的或经过修订的技能会进入技能库，新任务按元数据来检索它们。</p>
+<figure class="fig" id="fig-8">
+<div class="eg sc" data-phase="0" id="eg">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>第 1 轮失败<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>隔离的评审<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>修改两个文件<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>第 2 轮失败<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="4" type="button"><span class="sc-tn">5</span>第 3 轮成功<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="eg-main sc-main">
+<div class="eg-left">
+<p class="eg-q"><b>CheckCartPriceTask</b> 找出购物车里最贵的三件商品，报告它们的总价。</p>
+<div class="eg-phone">
+<div class="eg-sbar"><span>9:41</span><span>TaoDian</span></div>
+<div class="eg-app"><span>购物车</span><b>20 件商品</b></div>
+<div class="eg-view" id="eg-view"><div class="eg-list" id="eg-list"></div><i class="eg-hand" id="eg-hand"></i></div>
+<div class="eg-ans" id="eg-ans"></div>
+</div>
+<p class="eg-cnt" id="eg-cnt"></p>
+</div>
+<div class="eg-right">
+<div class="eg-pkg">
+<p class="k">skill_package/</p>
+<ul class="eg-tree">
+<li>meta_info.json</li>
+<li class="d">docs/</li>
+<li class="f" data-on="15600" id="eg-fp">plan.md</li>
+<li class="f" data-on="19000" id="eg-fb">backup.md</li>
+<li class="f">recover.md</li>
+<li class="d">a11y_utils/</li>
+<li class="d"><code class="q">failure_examples/</code></li>
+<li class="f">failure_001.md</li>
+<li class="f nw fx" data-a="27600" data-b="28000" data-on="27600">failure_002.md</li>
+</ul>
+</div>
+<div class="eg-panels">
+<div class="eg-pn eg-plan0 fx" data-a="0" data-b="300" data-x="7700">
+<p class="k">docs/plan.md · 检索到时的样子</p>
+<p><code class="q">1. Open the cart.</code></p><p><code class="q">2. Scroll through the items and note the most expensive ones.</code></p><p><code class="q">3. Add the top three prices and answer.</code></p>
+</div>
+<div class="eg-pn eg-critic fx" data-a="8000" data-b="8300" data-x="14700">
+<p class="k">评审 · 同一个底座，单独会话</p>
+<div class="eg-sees"><span class="y">指令</span><span class="y">截图</span><span class="y">动作</span><span class="n">技能包</span><span class="n">执行者的推理</span><span class="n">标准答案</span></div>
+<p class="eg-dg"><b>失败类型：</b> <code class="q"><span class="fx-type" data-a="9400" data-b="10600">incomplete traversal.</span></code></p>
+<p class="eg-dg"><b>根本原因：</b> <code class="q"><span class="fx-type" data-a="10800" data-b="12400">scrolling is performed, but completeness is never verified.</span></code></p>
+<p class="eg-dg"><b>需要的修正：</b> <code class="q"><span class="fx-type" data-a="12600" data-b="14400">count unique items and stop only after end-of-list or total count is confirmed.</span></code></p>
+</div>
+<div class="eg-pn eg-edit fx" data-a="15000" data-b="15300" data-x="22700">
+<p class="k">docs/plan.md</p>
+<p class="add" data-on="15600"><code class="q">+ Read cart header and store TOTAL_ITEMS = 20.</code></p>
+<p class="add" data-on="16100"><code class="q">+ Initialize SEEN_ITEMS and TOP_PRICES.</code></p>
+<p class="add" data-on="16600"><code class="q">+ Add scroll-and-scan loop.</code></p>
+<p class="add" data-on="17100"><code class="q">+ Stop only if end-of-list is verified OR len(SEEN_ITEMS) == TOTAL_ITEMS.</code></p>
+<p class="add" data-on="17600"><code class="q">+ Answer only after traversal completeness is verified.</code></p>
+<p class="k sp"><code class="q">docs/backup.md</code></p>
+<p class="add" data-on="19000"><code class="q">+ Add visual end-of-list markers.</code></p>
+<p class="add" data-on="19400"><code class="q">+ Add accessibility end-of-list cues.</code></p>
+<p class="add" data-on="19800"><code class="q">+ Add OCR fallback for “no more”.</code></p>
+<p class="add" data-on="20200"><code class="q">+ Add cycle detection for repeated visible items.</code></p>
+</div>
+<div class="eg-pn eg-fail fx" data-a="23000" data-b="23300" data-x="31700">
+<p class="k">第 2 轮 · 评审再次诊断：在完整遍历之前就过早作答</p>
+<p class="k sp">failure_examples/failure_002.md</p>
+<p class="add" data-on="27800"><code class="q">+ Wrong answer: 2657.</code></p>
+<p class="add" data-on="28200"><code class="q">+ Ground truth: 13186.</code></p>
+<p class="add" data-on="28600"><code class="q">+ Diagnosis: answer was computed from visible items only.</code></p>
+<p class="add" data-on="29000"><code class="q">+ Evidence: about 13 unique items observed, but cart has 20 items.</code></p>
+<p class="add" data-on="29400"><code class="q">+ Rule: do not answer until all items are counted or end-of-list is verified.</code></p>
+</div>
+<div class="eg-pn eg-done fx" data-a="32000" data-b="32300">
+<p class="k">第 3 轮 · 修订后的技能包在起作用</p>
+<p class="chk" data-on="32700">plan.md：读取购物车标题，TOTAL_ITEMS = 20</p>
+<p class="chk" data-on="33500">plan.md：滚动并扫描的循环，记录 SEEN_ITEMS 和 TOP_PRICES</p>
+<p class="chk" data-on="37500">发现新的高价商品：¥8999、¥2888</p>
+<p class="chk" data-on="38300">backup.md：看到了列表末尾标记</p>
+<p class="chk" data-on="38600">failure_002.md：作答前数清全部 20 件商品</p>
+<p class="chk" data-on="38900">用 11 步答出 13186</p>
+<p class="eg-sum" data-on="39500">只扫一部分的捷径 → 带有失败记忆的系统遍历。</p>
+</div>
+</div>
+<div class="eg-rounds">
+<p class="eg-rh"><span>轮次</span><span>得分</span><span>步数</span><span>答案</span></p>
+<p class="eg-r" data-on="6800"><span>1</span><span>0.0</span><span>25</span><span class="no">2657</span></p>
+<p class="eg-r" data-on="27000"><span>2</span><span>0.0</span><span>28</span><span class="no">2657</span></p>
+<p class="eg-r" data-on="39000"><span>3</span><span>1.0</span><span>11</span><span class="ok">13186</span></p>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 8.</b> EvoSkill-GUI 在 CheckCartPriceTask 上的过程，即论文的第二个案例（附录 A.6.2 和 A.6.4）。评审的诊断、每一行新增内容以及轮次表（答案、得分、步数；标准答案 13186）均引自论文，前两轮漏掉的两件商品 ¥8999 和 ¥2888 也来自论文。其余商品的名称和价格、初始计划以及滚动过程为示意。点击阶段可跳转。</figcaption>
+</figure>
+<p>购物车案例说明了技能为什么不止一个文件。第一次修改 <code>plan.md</code> 是对的，可智能体仍然重复它学到的捷径。第二次把错误作为证据写了下来，包括错误答案、真实总价，以及实际看到了多少件商品；第三次执行扫完了整个购物车，用 11 步报告出 13186。改哪个文件取决于失败的类型。在论文的可修复性分析中，修改 <code>plan.md</code> 修复了 23 个计划层面错误中的 16 个，修改 <code>backup.md</code> 修复了 12 个定位错误中的 6 个，修改 <code>recover.md</code> 修复了 4 个缺少应急分支的错误中的 1 个。</p>
+<p>在不做任何训练的情况下，EvoSkill-GUI 提升了它试过的每一个底座。在 MobileWorld 的纯 GUI 任务上，它把 Qwen3.6-Plus 从 53.3% 提升到 69.5%，Claude-Sonnet-4.6 从 57.1% 提升到 67.6%，Qwen3.6-35B-A3B 从 32.4% 提升到 44.8%，MAI-UI-8B 从 29.5% 提升到 37.1%。在 OSWorld-Verified 桌面任务上，它把 GUI-Owl-1.5-8B 从 46.7% 提升到 54.8%，Qwen3-VL-8B-Instruct 从 23.8% 提升到 34.3%。增益并不只是多跑几次带来的：Qwen3.6-Plus 独立尝试三次，用掉 103.00M token，达到 62.8%；三轮演化用 94.75M token，达到 69.5%。</p>
+<figure class="fig" id="fig-9">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="c4-v" role="group"></div>
+<div class="legend" id="c4-legend"></div>
+</div>
+<div id="c4"></div>
+</div>
+<figcaption><b>图 9.</b> EvoSkill-GUI 的结果（论文图 3，表 1、3、4、9、13，图 5、6）。<b>六个底座</b>：各基础模型及加上 EvoSkill-GUI 后在 MobileWorld（纯 GUI）和 OSWorld-Verified 上的成功率（%）。<b>消融</b>：Qwen3.6-Plus 在 MobileWorld 上的结果。<b>哪个文件修什么</b>：通过修改与失败类型对应的文件而得到修复的失败执行，每个点代表一次失败。<b>轮次</b>：Qwen3.6-Plus 在 MobileWorld 上五轮演化的结果。</figcaption>
+</figure>
+<p>每项设计都有作用。评审若不与执行者的会话隔离，成功率从 69.52% 降到 60.95%；隔离使评审不会沿袭执行者错误的计划。去掉执行过程中的即时修改，成功率为 62.86%；把文件夹换成一个长技能文件，为 66.67%。在复用方面，按元数据给技能打分，在全部 12 个 MobileWorld 复用案例中都找到了正确的技能包，而匹配技能全文只找对了一个。在 AndroidWorld 的 116 个任务及随后 116 个相关变体上，技能库从第 10 个任务时的 9 个技能增长到第 110 个任务时的 69 个，最终达到 98 个；在后半段，每个任务都复用演化出的技能库，成功率从 55.2% 升到 61.2%。</p>
+</section>
+<section class="chap" id="answers">
+<h2>四种回答</h2>
+<p>合起来看，这四篇论文把技能文件看作一组选择，而不是一成不变的固定物。当任务来自固定的任务族、模型可以训练时，技能可以是脚手架，策略吸收之后就撤走，智能体随后每步只需 0.38k token。当相关任务源源不断时，可以训练智能体自己写技能，并按下一个任务的结果来评判它。当智能体用眼睛看世界时，技能可以是一幅解法的图，按棋盘的形状来检索。当模型无法训练、界面又不断变化时，技能可以是一个文件夹，由智能体根据自己的失败，一个文件一个文件地修补。</p>
+<p>每篇论文回答其中一个问题，所以它们是四个独立的回答，而不是同一个系统的四个阶段。它们共享的是问题的形状：技能有它的位置、作者、形式和生命周期，而每一项都可以被学习或修订，不必事先定死。四个项目的代码都已开源，包括 Skill0 的 SkillBank 和训练脚本、SkillRise 的任务序列、ViSkill 训练好的推箱子和 FrozenLake 模型，以及 EvoSkill-GUI 的 MobileWorld 集成。</p>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@inproceedings{lu2026skill0,
+  title     = {Skill0: In-Context Agentic Reinforcement Learning for Skill Internalization},
+  author    = {Lu, Zhengxi and Yao, Zhiyuan and Wu, Jinyang and Han, Chengcheng and Gu, Qi and Cai, Xunliang and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2026},
+  year      = {2026},
+  url       = {https://aclanthology.org/2026.findings-emnlp.215/}
+}
+
+@article{yao2026skillrise,
+  title   = {SkillRise: Agentic Reinforcement Learning for Cross-Task Skill Evolution},
+  author  = {Yao, Zhiyuan and Chen, Yuxin and Lu, Zhengxi and Xu, Zishan and Sun, Yueqing and Guo, Yifu and Lu, Yuquan and Cai, Zhengzhou and Zhang, Kangning and Han, Zhuowen and Wang, Zi-Han and Ye, Ziang and Gu, Qi and Cai, Xunliang and Liu, Weiwen and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2607.26784},
+  year    = {2026}
+}
+
+@article{li2026viskill,
+  title   = {ViSkill: Reinforcing VLM Agents with Evolving Visual-Native Skills},
+  author  = {Li, Hongxing and Li, Dingming and Li, Yixin and Du, Yong and Zhang, Wenqi and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2610.12403},
+  year    = {2026}
+}
+
+@article{chen2026evoskillgui,
+  title   = {Reflect, Revise, Reuse: Training-Free Skill Evolution for GUI Agents},
+  author  = {Chen, Bofan and Zhang, Boxuan and Tang, Fei and Lu, Zhengxi and Du, Yong and Chen, Tongbo and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2609.17653},
+  year    = {2026}
+}</pre></div>
+<p style="margin-top:22px;font-size:14.5px">论文：<a class="tx" href="https://aclanthology.org/2026.findings-emnlp.215/" rel="noopener" target="_blank">Skill0</a>（EMNLP 2026 Findings；<a class="tx" href="https://arxiv.org/abs/2604.02268" rel="noopener" target="_blank">arXiv</a>）、<a class="tx" href="https://arxiv.org/abs/2607.26784" rel="noopener" target="_blank">SkillRise</a>、<a class="tx" href="https://arxiv.org/abs/2610.12403" rel="noopener" target="_blank">ViSkill</a>、<a class="tx" href="https://arxiv.org/abs/2609.17653" rel="noopener" target="_blank">EvoSkill-GUI</a>（<a class="tx" href="https://zju-real.github.io/EvoSkill-GUI/" rel="noopener" target="_blank">项目主页</a>）。代码：<a class="tx" href="https://github.com/ZJU-REAL/SkillZero" rel="noopener" target="_blank">ZJU-REAL/SkillZero</a>、<a class="tx" href="https://github.com/Within-yao/SkillRise" rel="noopener" target="_blank">Within-yao/SkillRise</a>、<a class="tx" href="https://github.com/ZJU-REAL/ViSkill" rel="noopener" target="_blank">ZJU-REAL/ViSkill</a>、<a class="tx" href="https://github.com/ZJU-REAL/EvoSkill-GUI" rel="noopener" target="_blank">ZJU-REAL/EvoSkill-GUI</a>。提示词、证明、完整表格和更多案例见各论文附录。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="../../../blog/agent-skills/post.js?v=20261220"></script>
+</body>
+</html>

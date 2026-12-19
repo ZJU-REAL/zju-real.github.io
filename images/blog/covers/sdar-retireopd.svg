@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A thick ink line and a thin dashed guide line run side by side across a torn paper card; the guide line stops at a dot while the ink line carries on and rises past it">
+  <rect width="600" height="400" fill="#f4f3ee"/>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M140 108 L460 98 L468 306 L134 316 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M140 108 L460 98 L462 148 L138 154 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round">
+    <path class="g" pathLength="1" d="M70 262 C160 250 230 236 292 222" stroke-width="5" stroke-dasharray="0.02 0.03"/>
+    <path class="m" pathLength="1" d="M70 280 C160 266 230 250 292 236 C360 220 430 170 540 118" stroke-width="12"/>
+  </g>
+  <circle class="h" opacity="0" cx="292" cy="222" r="26" fill="none" stroke="#141414" stroke-width="3"/>
+  <g fill="#141414">
+    <circle class="d0" cx="70" cy="280" r="14"/>
+    <circle class="r" cx="292" cy="222" r="11" fill="#f4f3ee" stroke="#141414" stroke-width="5"/>
+    <circle class="d1" cx="292" cy="236" r="13"/>
+    <circle class="d2" cx="540" cy="118" r="15"/>
+  </g>
+</svg>

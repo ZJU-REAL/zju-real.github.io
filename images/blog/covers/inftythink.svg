@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="A thick ink line climbs across a torn paper card, drops to a dot, climbs again and drops again in a sawtooth that never reaches a dashed ceiling, and runs on past the card's edge">
+  <rect width="600" height="400" fill="#f4f3ee"/>
+  <defs>
+    <filter id="torn" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <path filter="url(#torn)" fill="#e4d3a6" d="M146 98 L456 90 L462 312 L140 318 Z"/>
+  <path filter="url(#torn)" fill="#d8c48f" d="M146 98 L456 90 L458 136 L144 142 Z" opacity=".6"/>
+  <g filter="url(#ink)" fill="none" stroke="#141414" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 156 L550 150" stroke-width="4" opacity=".7" stroke-dasharray="3 14"/>
+    <path pathLength="1" d="M62 290 L150 196 L164 272 L250 190 L264 268 L350 186 L364 264 L450 182 L464 260 L548 178" stroke-width="12"/>
+  </g>
+  <g fill="#141414">
+    <circle cx="62" cy="290" r="14"/>
+    <circle cx="164" cy="272" r="11"/>
+    <circle cx="264" cy="268" r="11"/>
+    <circle cx="364" cy="264" r="11"/>
+    <circle cx="464" cy="260" r="11"/>
+    <circle cx="548" cy="178" r="14"/>
+  </g>
+</svg>

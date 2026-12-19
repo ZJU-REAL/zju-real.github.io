@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Step In, Step Out, Stand In：教师在在线策略学习中的位置 · REAL Lab 博客</title>
+<meta content="REAL Lab 关于在线策略学习中教师信号的三篇论文。Pass the Baton 只在学生推理出错的地方让教师接手，RetireOPD 在教师的建议开始与奖励冲突时让教师退休，TTPO 在测试时让模型充当自己的教师，并只在多数投票可靠的地方信任它。" name="description"/>
+<link href="https://zjureal.com/zh/blog/step-in-step-out/" rel="canonical"/><link href="https://zjureal.com/blog/step-in-step-out/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/step-in-step-out/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/step-in-step-out/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="Step In, Step Out, Stand In：教师在在线策略学习中的位置" property="og:title"/>
+<meta content="一个为每个 token 打分的教师，并不总是值得听从。在推理转错的地方介入（Pass the Baton），在建议与奖励冲突时退出（RetireOPD），在测试时没有教师的情况下自己顶上（TTPO）。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/step-in-step-out-banner.jpg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/step-in-step-out/" property="og:url"/>
+<meta content="2026-09-17" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/step-in-step-out/post.css?v=20261220" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/step-in-step-out/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 9 月 17 日</span><span class="dot"></span><span>强化学习 · 蒸馏</span><span class="dot"></span><span>阅读约 16 分钟</span></p>
+<h1>Step In, Step Out, Stand In：教师在在线策略学习中的位置</h1>
+<p class="post-dek">在线策略蒸馏让学生从自己的尝试中学习，同时由教师为它写下的每个 token 打分。我们的三篇论文追问：这个教师应该出现在哪里？在一条轨迹内部，它只应在推理转错的地方介入；在训练过程中，一旦它的建议开始与奖励冲突，它就应该退出；到了测试时，没有人知道答案，模型可以充当自己的教师，但只在安全的 rollout 上信任它。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="Pass the Baton"><span class="au">Haolei Xu</span><sup>1,2*</sup>, <span class="au">Xiaowen Xu</span><sup>2*</sup>, <span class="au">Haiwen Hong</span><sup>2*‡</sup>, <span class="au">Yan Yu</span><sup>1*</sup>, <span class="au">Zhengxi Lu</span><sup>1*</sup>, <span class="au">Aozhe Wang</span><sup>1,2*</sup>, <span class="au">Zixuan Ni</span><sup>1</sup>, <span class="au">Hongxing Li</span><sup>1,2</sup>, <span class="au">Yiwen Qiu</span><sup>1</sup>, <span class="au">Yizhou Liu</span><sup>1</sup>, <span class="au">Yichen Pan</span><sup>1</sup>, <span class="au">Qipeng Chen</span><sup>1</sup>, <span class="au">Shangke Lv</span><sup>1</sup>, <span class="au">Jianze Wang</span><sup>2</sup>, <span class="au">Ying Liu</span><sup>2</sup>, <span class="au">Wenqi Zhang</span><sup>1</sup>, <span class="au">Hua Yang</span><sup>2</sup>, <span class="au">Qianglong Chen</span><sup>2†</sup>, <span class="au">Weiming Lu</span><sup>1†</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>阿里巴巴集团 · *共同第一作者（Pass the Baton：Haolei Xu、Xiaowen Xu 与 Haiwen Hong；RetireOPD：Yan Yu 与 Zhengxi Lu；TTPO：Aozhe Wang 与 Zhengxi Lu） ‡项目负责人 †通讯作者</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2607.26057" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>Pass the Baton</a> <a class="pill-btn solid" href="https://openreview.net/forum?id=YQIZC1KVGt" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>RetireOPD · ICLR 2027</a> <a class="pill-btn solid" href="https://openreview.net/forum?id=LycBsXuKmv" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>TTPO · ICLR 2027</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/Relay-OPD" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>Relay-OPD 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/SDAR" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>RetireOPD 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/TTPO" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>TTPO 代码</a></div>
+</div>
+<figure class="post-banner"><img alt="水彩接力赛：老师机器人陪跌跌撞撞的学生机器人跑完一小段，交还接力棒后在跑道边挥手；终点处，学生的几个小分身举起卡片投票" height="467" src="../../../images/blog/step-in-step-out-banner.jpg" style="aspect-ratio:1800/467" width="1800"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#intro"><span class="n"></span>每个 token 都有教师</a></li>
+<li><a href="#step-in"><span class="n">1</span>介入：传递接力棒</a></li>
+<li class="sub"><a href="#dose">教师写多少、多早介入</a></li>
+<li><a href="#step-out"><span class="n">2</span>退出：让教师退休</a></li>
+<li class="sub"><a href="#rule">从训练过程中读出的规则</a></li>
+<li><a href="#stand-in"><span class="n">3</span>顶上：做自己的教师</a></li>
+<li class="sub"><a href="#loop">一个越投越准的投票</a></li>
+<li><a href="#closing"><span class="n">4</span>超越所得的监督</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#intro">每个 token 都有教师</a></li>
+<li><a href="#step-in">介入：传递接力棒</a></li>
+<li><a href="#step-out">退出：让教师退休</a></li>
+<li><a href="#stand-in">顶上：做自己的教师</a></li>
+<li><a href="#closing">超越所得的监督</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="intro">
+<p class="lede">一个小模型正在解一道应用题。苹果每个 3 RM，芒果 4 RM，木瓜 5 RM；Danial 恰好花掉 50 RM，每种水果至少买一个，想买尽可能多的水果。模型试了 15 个苹果，算出还剩 5 RM，然后写道：“We can buy 1 papaya (5 RM), and at least 1 mango (4 RM). So that’s valid.” 其实并不成立：一个芒果加一个木瓜要 9 RM。模型此后写下的每一句都建立在这个失误之上，最后它自信地给出 17 个水果。正确答案是 15。</p>
+<p>这正是<strong>在线策略蒸馏</strong>（on-policy distillation，OPD）的场景，也是如今后训练阶段强模型教弱模型的常用做法。学生自己写出解答，教师读同一段文字，为学生实际写下的每个 token 打分：教师认为比学生更可能出现的 token 得分高，认为更不可能出现的得分低（优势为 log π<sub>T</sub> − log π<sub>θ</sub>）。由于监督落在学生自己的文本上，学生不会在自己到不了的状态上训练；它在每个 token 上都能得到信号，而不是每个答案只有一个奖励。</p>
+<p>OPD 默认了三件事：教师的打分在轨迹的每个 token 上都值得要，在训练的每一步都值得要，而且总有一个教师在场。本文的三篇论文各自找到其中一条失效的地方。沿着轨迹看，教师把分数花在了上面那段 17 个水果的续写上，而这个方向在好几句之前就已经错了；<a class="tx" href="https://arxiv.org/abs/2607.26057" rel="noopener" target="_blank">Pass the Baton</a> 让教师在推理转向的地方<em>介入</em>几句，然后把接力棒交还。沿着训练看，智能体迟早会找到教师不会走的动作，此时教师的打分开始与奖励反向拉扯；<a class="tx" href="https://openreview.net/forum?id=YQIZC1KVGt" rel="noopener" target="_blank">RetireOPD</a> 让学生在这时<em>退出</em>教师的监督。到了测试时，没有答案可以交给教师；<a class="tx" href="https://openreview.net/forum?id=LycBsXuKmv" rel="noopener" target="_blank">TTPO</a> 让模型用自己的多数投票<em>顶上</em>，充当自己的教师，并且只在与投票一致的 rollout 上信任这个教师。</p>
+<p>三篇论文对教师的取舍，都来自训练过程本身已经产生的信号：教师与学生对下一个词的分歧、不再缩小的师生差距、rollout 与投票是否一致。它们都不需要答案标签、验证器，也不需要训练前就定死的调度。</p>
+</section>
+<section class="chap" id="step-in">
+<h2><span class="n">1</span>介入：在推理转向处传递接力棒</h2>
+<p>回到学生写下“So that’s valid.”的那一刻，分别问两个模型下一个 token 是什么。教师 Qwen3-4B-Instruct-2507 把 74.4% 的概率给了 <code>But</code>；学生 Qwen3-1.7B（关闭思考）把 50.6% 给了 <code>So</code>，21.1% 给了 <code>Now</code>，它的前五个候选里没有一个词会让问题重新被审视。Pass the Baton 把这种现象称为<strong>师生续写不对称</strong>：在已经出错的前缀上，教师倾向于停下来重新检查，学生则倾向于继续往前推。</p>
+<figure class="fig" id="fig-1">
+<div class="rl sc" data-phase="0" id="rl">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>学生独自跑<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>触发<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>教师的一棒<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>学生跑完<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="rl-main sc-main">
+<p class="prob fx" data-a="100" data-b="500"><b class="qtag">Q</b>Danial went to a fruit stall that sells apples, mangoes, and papayas. Each apple costs 3 RM, each mango costs 4 RM, and each papaya costs 5 RM. He bought at least one of each fruit and paid exactly 50 RM. What is the maximum number of fruits that he could have bought?</p>
+<div class="tracks">
+<div class="trk" id="trk-a"><span class="trk-n">标准 OPD</span><div class="lane-t"></div><span class="trk-o" id="trk-ao"></span></div>
+<div class="trk" id="trk-b"><span class="trk-n">Relay-OPD</span><div class="lane-t"></div><span class="trk-o" id="trk-bo"></span></div>
+<p class="trk-key"><span><i class="kk s"></i>学生棒</span><span><i class="kk m"></i>失误之后</span><span><i class="kk t"></i>教师棒</span><span class="bud" id="rl-bud">接力预算 <b></b><b></b> <em>M = 2 棒 · L = 3 段</em></span></p>
+</div>
+<div class="rl-body">
+<div class="sheet">
+<p class="sh-k">学生的 rollout</p>
+<p class="ln s"><span class="who fx" data-a="500" data-b="700">S</span><span class="fx-type" data-a="600" data-b="1300">Now, try 15 apples:</span></p>
+<p class="ln s sub"><span class="fx-type" data-a="1300" data-b="2300">• 15 × 3 = 45 • Remaining: 50 − 45 = 5</span></p>
+<p class="ln s sub"><span class="fx-type" data-a="2300" data-b="3500">We can buy 1 papaya (5 RM), and at least 1 mango (4 RM).</span> <mark class="slip-m" data-on="4300"><span class="fx-type" data-a="3500" data-b="4000">So that’s valid.</span></mark></p>
+<div class="opd-c">
+<p class="ln s m"><span class="who fx" data-a="4800" data-b="5000">S</span><span class="fx-type" data-a="4900" data-b="6300">So: 15 apples, 1 mango, 1 papaya. Total fruits: 15 + 1 + 1 = 17</span></p>
+<p class="ln s m sub"><span class="fx-type" data-a="6300" data-b="7600">Is this the maximum possible? Let’s check. Try 14 apples: … 16 fruits. Smaller than 17.</span></p>
+<p class="ans badx fx" data-a="7800" data-b="8200">最终答案：17 <b>✗</b></p>
+<p class="ghost fx" data-a="8400" data-b="8800">标准 OPD 会在全部内容上训练：教师为那段 17 个水果的续写逐个 token 打分，而这个方向早已经错了。</p>
+</div>
+<div class="relay-c">
+<div class="tleg">
+<p class="ln t"><span class="who fx" data-a="17200" data-b="17400">T</span><span class="fx-type" data-a="17300" data-b="19300">But we have only 5 RM left after 15 apples — we would have to spend 4 RM on mango and 5 on papaya — total 9, which exceeds 5.</span></p>
+<p class="ln t sub"><span class="fx-type" data-a="19500" data-b="21800">Wait — no: we have 5 RM left, and we must spend at least 4 RM for mango and 5 RM for papaya, but only 5 RM is available. So both cannot be bought.</span></p>
+<p class="ln t sub"><span class="fx-type" data-a="22000" data-b="22900">We need at least one mango and one papaya.</span></p>
+<p class="paras" id="rl-paras">段落 <b></b><b></b><b></b></p>
+</div>
+<p class="ln s"><span class="who fx" data-a="25100" data-b="25300">S</span><span class="fx-type" data-a="25200" data-b="25900">So 15 apples is not valid.</span> <span class="fx" data-a="25900" data-b="26100">…</span></p>
+<p class="ln s sub"><span class="fx-type" data-a="26100" data-b="27100">Try 12 apples: • 12 × 3 = 36 • Remaining: 50 − 36 = 14</span></p>
+<p class="ln s sub"><span class="fx-type" data-a="27100" data-b="28000">• 1 mango = 4, 2 papayas = 10 → total = 14 → valid!</span></p>
+<p class="ln s sub"><span class="fx-type" data-a="28000" data-b="28800">Total = 12 + 1 + 2 = 15 fruits</span> <span class="fx" data-a="28800" data-b="29000">…</span></p>
+<p class="ans good fx" data-a="29000" data-b="29400">最终答案：15 <b>✓</b></p>
+<p class="ghost fx" data-a="29800" data-b="30200">学生在这整条接力轨迹上训练，包括教师写的那一棒，使用的仍是常规的 token 分数 log π<sub>T</sub> − log π<sub>θ</sub>。</p>
+</div>
+</div>
+<div class="nt fx" data-a="10200" data-b="10600" data-x="16300" id="rl-nt">
+<p class="sc-k">“So that’s valid.”之后的下一个 token</p>
+<div class="nt-cols">
+<div class="nt-col t"><p class="nt-h"><span class="who">T</span>教师 · Qwen3-4B</p><div class="dist" id="rl-dt"></div></div>
+<div class="nt-col s"><p class="nt-h"><span class="who">S</span>学生 · Qwen3-1.7B</p><div class="dist" id="rl-ds"></div></div>
+</div>
+<p class="rw">反思词： <span>Wait</span><span>But</span><span>Hmm</span><span>Actually</span><span>Hold</span><span>However</span><span>Yet</span><span>Oh</span><span>Alternatively</span><span>No</span><span>Ah</span><span>Oops</span><span>Well</span></p>
+<p class="cond" data-on="13400"><i>✓</i>教师的首选是反思词</p>
+<p class="cond" data-on="14200"><i>✓</i>学生的前 5 个候选里没有反思词</p>
+<p class="go fx" data-a="15000" data-b="15400">触发：把接力棒交给教师</p>
+</div>
+</div>
+</div>
+</div>
+<figcaption><b>图 1.</b> 一道训练题上的接力。题目、两条轨迹和两组下一个 token 分布均引自论文的案例分析（附录 E.1、表 8）；“…”表示论文省略的文字。轨道长度只示意两种 rollout 的形状，并非实测长度。默认预算下，rollout 在第二棒教师结束时终止；本例展示的是第一棒。点击阶段可跳转。</figcaption>
+</figure>
+<p><strong>接力式在线策略蒸馏</strong>（Relay-OPD）把这种不对称变成一个<em>交接触发器</em>。在学生 rollout 的每个位置，它检查两件事：教师最可能的下一个 token 是不是反思词（Wait、But、However 等 13 个词及其大小写和空格变体），以及学生最可能的五个 token 里是否一个反思词都没有。两者同时成立时，教师接过接力棒。它先写出这个反思词，再写一段 L 个段落的<em>教师棒</em>，之后学生从修正后的前缀继续往下写。触发器只看两个模型的下一个 token 分布，因此不需要答案、验证器或过程奖励。</p>
+<h3 id="dose">教师写多少、多早介入</h3>
+<p>在设计训练方法之前，论文先在 128 道 DAPO-Math 题上测量了这类接管对学生自身准确率的影响（图 2）。只让教师在每个触发点替换那一个反思词，教师 token 只占全文的 0.35%，准确率就从 27.73% 提升到 34.96%。每次接管写三段时达到 41.99%；再往上，准确率在 43% 左右趋于平稳，而教师写的文字越来越多。时机比长度更重要。在同样三段的接管下，每次跳过第一个触发点会让准确率降到 33.98%，跳过三个则降到 29.49%。师生差距也会随回答变长而缩小：教师读着一段很长的错误前缀，自己也会被它带着走，所以太晚接管就再也扭转不了推理方向。</p>
+<p>这两个发现决定了方法的设计。接力预算 (M, L) = (2, 3) 允许最多两棒教师接管，每棒三段（平均每段 23.2 个 token），并在第二棒结束时终止 rollout，这样教师的帮助集中在轨迹前部，也就是失败开始的地方。随后，学生在接力轨迹的每个 token 上用标准的反向 KL token 分数训练，教师写的 token 也包括在内：教师棒既为后文提供了修正过的上下文，也是一段如何纠错的简短示范。整个接力过程在同一个投机解码引擎中完成，学生作为草稿模型，教师作为目标模型。在学生棒中，草稿全部被接受；在教师棒中，教师像普通投机采样那样验证草稿，验证时算出的教师 logits 还能顺便判断是否触发，不增加额外开销。</p>
+<figure class="fig" id="fig-2">
+<div class="fig-box ch" id="ch-rl-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="ch-rl-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">教师写多少</button>
+<button aria-pressed="false" data-v="1" type="button">多晚介入</button>
+<button aria-pressed="false" data-v="2" type="button">训练之后</button>
+</div>
+</div>
+<div id="ch-rl"></div>
+</div>
+<figcaption><b>图 2.</b> <b>教师写多少</b>：教师在每个触发点写 L 段时，Qwen3-1.7B 学生的准确率（128 道 DAPO-Math 题，mean@4），下方为教师 token 占全部 token 的比例（论文图 2a）。<b>多晚介入</b>：同样 L = 3 的接管，作用在最早的触发点上，或每次跳过 r 个触发点。<b>训练之后</b>：1.7B 学生在八个数学基准上的平均准确率与训练时平均 rollout 长度的关系（论文表 1）。所有数字均来自论文。</figcaption>
+</figure>
+<p>这样训练后，1.7B 学生在 AIME 2024、2025、2026，MATH500，AMC23，OlympiadBench 和两场 HMMT 上平均达到 <strong>46.96%</strong>，比标准 OPD 高 5.73 个点，比干预轨迹类基线中最强的 FastOPD 高 1.49 个点；Relay-OPD 在第 35 步就达到这一结果，训练 rollout 平均只有 2,296 个 token，是 OPD 的 4,658 个的一半。0.6B 学生比 OPD 高 3.01 个点，rollout 缩短 63.9%。两组消融单独考察了教师棒的作用。在第一个触发点直接停止、不写任何教师文字，得到 43.48%；加上三段教师棒，得到 46.25%，说明收益不只来自提前截断。在教师棒位置改用学生被拒绝的草稿 token 训练，得到 44.56%；用前向 KL 拟合教师的完整分布，得到 44.08%。</p>
+<p>训练中的另一个数字引出了下一篇论文。训练开始时教师大约写 13% 的 token，约 20 步之后降到 2–3%：学生越来越强，越来越少需要接力棒。</p>
+</section>
+<section class="chap" id="step-out">
+<h2><span class="n">2</span>退出：当建议开始违背奖励时，让教师退休</h2>
+<p>如果教师的帮助随着学生进步而减少，那是否存在一个时刻，应该彻底停掉它？RetireOPD 在多轮智能体上研究这个问题，环境是文本家居世界 ALFWorld 和模拟网店 WebShop。这里每个回合的奖励只是一个成功标志，所以由 OPD 提供稠密信号。教师是同一个基座模型，额外看到从技能库中检索出的特权技能；学生从来看不到这些技能，要学会像拥有它们一样行动。</p>
+<p>论文首先确定用哪个教师。只在提示中给出技能的模型是一个很差的教师：在 ALFWorld 上，3B 只有 28.9% 的成功率，7B 只有 23.4%。因此 RetireOPD 先用 GRPO 训练这个带技能的教师（分别达到 79.7% 和 90.6%），再把它冻结，用来指导学生。我们关于 <a class="tx" href="../sdar-retireopd/">SDAR 与 RetireOPD 的文章</a>逐个 token 讲了这一部分。这里关注另一个问题：时间。</p>
+<p>学生用 GRPO 加上权重 λ = 0.01 的反向 KL OPD 项训练。起初两者方向一致：模仿一个知道东西通常放在哪、拿到后该做什么的教师，本身就是拿到奖励的办法，师生差距随之缩小。然后差距不再缩小，在继续联合训练时又重新变大。论文附录给出了训练后期一个成功的回合：学生拿着已经冷却的番茄走向微波炉，把番茄放进去，环境给出了奖励；而教师给“走向微波炉”这一步打了强烈的负分。学生找到了一个教师不会走、却能成功的动作，而 OPD 项此时要求它把这个动作忘掉。</p>
+<figure class="fig" id="fig-3">
+<div class="rt sc" data-phase="0" id="rt">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>建议与奖励一致<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>教师反对<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>六次训练，六次退休<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>超过教师<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="rt-main sc-main">
+<div class="rt-top">
+<div class="rt-left">
+<div class="who-row">
+<div class="actor t fx" data-a="200" data-b="600"><span class="who">T</span><div><p class="ac-n">教师 · 已冻结，能看到技能</p><div class="skills"><span class="fx" data-a="700" data-b="1000">Search likely containers</span><span class="fx" data-a="1000" data-b="1300">Pick target object</span><span class="fx" data-a="1300" data-b="1600">Verify object state</span><span class="fx" data-a="1600" data-b="1900">Place after cleaning</span></div></div></div>
+<div class="actor s fx" data-a="400" data-b="800"><span class="who">S</span><div><p class="ac-n">学生 · 没有技能</p><p class="ac-d">同时从奖励和教师的 token 打分中学习</p></div></div>
+</div>
+<div class="obj fx" data-a="2200" data-b="2600"><p class="sc-k">学生的损失</p><p class="obj-f"><span class="o-g">L<sub>GRPO</sub></span> + <span class="o-t" data-on="13900">0.01 · L<sub>OPD</sub></span></p><p class="obj-n">来自环境的奖励，加上教师对学生写下的每个 token 的打分</p></div>
+<div class="ep" id="rt-ep">
+<p class="sc-k">训练后期一个成功的 ALFWorld 回合</p>
+<div class="room" id="rt-room">
+<div class="spot" data-k="0"><span class="ic">🍅</span><small>tomato 2</small></div>
+<div class="spot" data-k="1"><span class="ic">🧊</span><small>fridge 1</small></div>
+<div class="spot" data-k="2"><span class="ic">📦</span><small>microwave 1</small></div>
+<span class="agent" id="rt-agent">S</span>
+</div>
+<div class="steps-t">
+<div class="st fx" data-a="7100" data-b="7500"><span class="st-n">1</span><span class="st-s">寻找番茄</span><span class="st-a"><code>take</code><code>tomato</code><code>2</code></span><span class="st-r" data-on="7700">+1</span></div>
+<div class="st fx" data-a="8600" data-b="9000"><span class="st-n">2</span><span class="st-s">拿着番茄；需要冷却</span><span class="st-a"><code>go</code><code>to</code><code>fridge</code><code>1</code></span><span class="st-r" data-on="9200">+1</span></div>
+<div class="st fx" data-a="10100" data-b="10500"><span class="st-n">3</span><span class="st-s">拿着已冷却的番茄；需要微波炉</span><span class="st-a"><code>go</code><code>to</code><code class="hot" data-on="10900">microwave</code><code>1</code><em class="stamp fx" data-a="11000" data-b="11300">教师：强烈负分</em></span><span class="st-r" data-on="10700">+1</span></div>
+<div class="st fx" data-a="11800" data-b="12200"><span class="st-n">4</span><span class="st-s">在微波炉旁</span><span class="st-a"><code>put</code><code>tomato</code><code>in</code><code>microwave</code></span><span class="st-r" data-on="12400">+1</span></div>
+</div>
+</div>
+</div>
+<div class="forces">
+<p class="sc-k">学生受到的两股拉力</p>
+<svg aria-hidden="true" class="fz" id="rt-fz" viewbox="0 0 300 220">
+<defs>
+<marker id="ah-g" markerheight="5" markerwidth="5" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10"><path d="M0 0 L10 5 L0 10 z" fill="#3f8a4c"></path></marker>
+<marker id="ah-t" markerheight="5" markerwidth="5" orient="auto-start-reverse" refx="8" refy="5" viewbox="0 0 10 10"><path d="M0 0 L10 5 L0 10 z" fill="#c0642a"></path></marker>
+</defs>
+<path class="fz-arc" d="" id="rt-arc"></path>
+<line class="fz-g" id="rt-g" marker-end="url(#ah-g)" x1="150" x2="150" y1="132" y2="132"></line>
+<line class="fz-t" id="rt-t" marker-end="url(#ah-t)" x1="150" x2="150" y1="132" y2="132"></line>
+<circle class="fz-dot" cx="150" cy="132" r="11"></circle>
+<text class="fz-s" text-anchor="middle" x="150" y="136">S</text>
+<text class="fz-l g" id="rt-gl" x="0" y="0">reward (GRPO)</text>
+<text class="fz-l t" id="rt-tl" x="0" y="0">teacher (OPD)</text>
+</svg>
+<p class="fz-say" id="rt-say"></p>
+<div class="gap">
+<p class="gap-k">师生差距</p>
+<svg aria-hidden="true" class="gap-s" viewbox="0 0 300 64"><path d="" id="rt-gap"></path><circle cx="0" cy="0" id="rt-gapd" r="3.5"></circle></svg>
+<p class="gap-v" id="rt-gapv"></p>
+</div>
+</div>
+</div>
+<div class="board" id="rt-board">
+<div class="bd-head"><span class="sc-k">每 5 步检查一次：当差距不再缩小（ρ ≥ 0）且学生达到教师成功率的 0.9 倍（η ≥ 0.9）时退休</span><span class="bd-step" id="rt-step">第 0 步</span></div>
+<div class="bd-rows" id="rt-rows"></div>
+<div class="bd-axis" id="rt-axis"></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 3.</b> 教师何时该离开。阶段 1：教师的技能名称来自论文的 ALFWorld 案例（附录 C）。阶段 2：回合、状态摘要、动作和回报均来自论文图 9，其中只有走向微波炉这一步被标为教师不认可。阶段 1–2 中的箭头和差距曲线是示意，依据论文的一阶分析（附录 A）和实测差距曲线的形状（图 2）绘制。阶段 3–4：各模型与环境的退休步数（附录 E）以及最终成功率或准确率（表 1）来自论文；泳道只用来表示时间。点击阶段可跳转。</figcaption>
+</figure>
+<h3 id="rule">从训练过程中读出的规则</h3>
+<p>论文用一阶分析把这种冲突说清楚。记 <span class="mi">g</span> 为奖励梯度，<span class="mi">h</span> 为师生差异的梯度。步长为 η 的一次联合更新使期望奖励变化 η(‖<span class="mi">g</span>‖² − λ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩)：当 ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ &lt; 0 时，教师的拉力与奖励的拉力相加；一旦它变为正，教师的拉力就在抵消奖励。与此同时，差异以 ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ − λ‖<span class="mi">h</span>‖² 的速率变化，所以只有当 ⟨<span class="mi">g</span>, <span class="mi">h</span>⟩ 已经转正，或教师信号已经趋于平坦时，差异才会停止下降。无论哪种情况，去掉 OPD 项都比保留它带来更大的一阶奖励增益。</p>
+<p>RetireOPD 把这一点变成每五步检查一次的规则。它对每个窗口内的 token 级差距取平均，在第一个同时满足以下条件的窗口让教师退休：差距的相对变化不再为负（ρ ≥ δ，δ = 0），并且学生在两个窗口上平均的成功率至少达到教师的 γ = 0.9 倍。第二个条件防止训练早期一段带噪声的平台期在技能还没学会时就把教师打发走。此后学生只用 GRPO 训练，也不再需要教师的前向计算。在六种模型与环境组合中，这条规则在第 60 到 90 步之间触发；跨度之大，意味着任何一个固定的调度都会对一些训练来说太早，对另一些来说太晚。</p>
+<figure class="fig" id="fig-4">
+<div class="fig-box ch" id="ch-rt-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="ch-rt-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">学生与教师</button>
+<button aria-pressed="false" data-v="1" type="button">用哪个教师</button>
+<button aria-pressed="false" data-v="2" type="button">退休规则</button>
+</div>
+<div aria-label="运行环境" class="seg" id="ch-rt-e" role="group">
+<button aria-pressed="true" data-e="0" type="button">ALFWorld</button>
+<button aria-pressed="false" data-e="1" type="button">WebShop</button>
+</div>
+</div>
+<div id="ch-rt"></div>
+</div>
+<figcaption><b>图 4.</b> <b>学生与教师</b>：Qwen2.5 各尺寸模型的 ALFWorld 成功率和 WebShop 准确率（%）（论文表 1）。技能教师是经 GRPO 训练、以技能为条件的模型，评测时提供技能；GRPO+OPD 在整个训练中保留教师。<b>用哪个教师</b>：仅提示或经 GRPO 训练的教师的 ALFWorld 成功率，以及在它指导下、退休或不退休的 3B 学生的成功率（论文图 5）。<b>退休规则</b>：去掉规则的部分条件后 3B 模型的 ALFWorld 成功率，以及各变体退休的步数（论文表 2；这些训练与表 1 相互独立）。</figcaption>
+</figure>
+<p>在所有设置中，学生最终都超过了它学习的教师：ALFWorld 3B 上 <strong>93.8%</strong> 对 79.7%，WebShop 准确率 77.3% 对 64.8%。相比单独使用 GRPO，ALFWorld 提升 14.1–18.8 个点，WebShop 提升 11.8–19.0 个点。规则的两个条件都不可少：在同一组消融中，从不退休得到 82.8%，只依据差距停滞或只依据相对能力退休各得 89.0%，完整规则得到 92.2%。这条规则也不需要精细调参：γ 在 0.80 到 0.96 之间、δ 在 −0.10 到 0.04 之间时，退休步数与默认设置相差不超过五步。若改用 ATOD 式的蒸馏权重线性退火，前期学得快，后期进入平台。退休还减轻了学生对教师质量的依赖：始终保留教师时，7B 技能教师教出的 3B 学生明显好于 3B 技能教师（89.8% 对 82.8%）；加上退休后，两个学生都超过 91%。</p>
+</section>
+<section class="chap" id="stand-in">
+<h2><span class="n">3</span>顶上：在测试时做自己的教师</h2>
+<p>前两篇论文都假设教师知道学生不知道的东西：要么是更大的模型，要么是拿到了技能的同一个模型。测试时训练把这一点拿走了。模型要在它必须解答的题目上更新，而没有人知道这些题的答案。通常的信号来源是模型自己的多数投票：采样许多解答，把最常见的最终答案当作伪标签。TTRL 把它当作奖励。在线策略自蒸馏（OPSD）可以更充分地利用它：把答案作为特权信息给同一个模型，让这个教师为学生 rollout 的每个 token 打分。风险在于，稠密的监督也会让标签错误变得稠密。错误的奖励每条轨迹只误导一次；以错误答案为条件的教师，会在每个 token 上误导。</p>
+<p>在竞赛题上，投票通常是错的。Qwen3-1.7B 在 AIME 2026 上，约 85% 的题目伪标签是错的。TTPO 从这些失败中的一种不对称出发：即使投票错了，与它不一致的 rollout 中仍有约 79% 也是错的。一个只说“你不属于多数”的惩罚，因此即使在多数错了的时候，大多数情况下仍然正确，因为它从不使用多数的答案。而被告知这个答案的教师就没有这层保护。</p>
+<figure class="fig" id="fig-5">
+<div class="tp sc" data-phase="0" id="tp">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>采样与投票<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>当投票出错<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>一致：蒸馏<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>不一致：惩罚<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="4" type="button"><span class="sc-tn">5</span>循环<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="tp-main sc-main">
+<p class="prob"><b class="qtag">Q</b>Given square ABCD with L on CD and K on the extension of DA beyond A, ∠KBL = 90°, KD = 19 and CL = 6. Find LD.</p>
+<div class="vote" id="tp-vote">
+<div class="pool" id="tp-pool"><p class="sc-k">当前模型的 rollout（64 条中显示 16 条）</p><div class="chips" id="tp-chips"></div></div>
+<div class="bins">
+<div class="bin a"><p class="sc-k">与投票一致</p><div class="bin-in" id="tp-ba"></div><p class="lab">伪标签 <b id="tp-pl">?</b></p></div>
+<div class="bin d"><p class="sc-k">不一致</p><div class="bin-in" id="tp-bd"></div></div>
+</div>
+</div>
+<div class="wrong" id="tp-wrong">
+<div class="dots-w"><p class="sc-k">投票出错的题目上的 rollout</p><div class="dots" id="tp-dots"></div>
+<p class="dl"><span><i class="g0"></i>一致（13%），因此是错的</span><span><i class="g1"></i>不一致且错误（占其中 79%）</span><span><i class="g2"></i>不一致但正确（21%）</span></p></div>
+<div class="verdicts">
+<div class="vd bad fx" data-a="9200" data-b="9600"><p class="vd-h">把每条 rollout 都向投票蒸馏</p><p>教师被告知了一个错误答案，并据此为每条 rollout 的每个 token 打分。</p></div>
+<div class="vd ok fx" data-a="10600" data-b="11000"><p class="vd-h">只惩罚不一致</p><p>对大约五分之四的不一致 rollout 是正确的，而且从不使用投票的答案。</p></div>
+</div>
+</div>
+<div class="branch pos" id="tp-pos">
+<div class="br-who"><div class="actor t"><span class="who">T</span><div><p class="ac-n">教师 · 同一模型，开启思考</p><p class="ac-d">题目 + “Reference solution: <b>7</b>”（伪标签）</p></div></div><div class="actor s"><span class="who">S</span><div><p class="ac-n">学生 · 同一模型，关闭思考</p><p class="ac-d">只有题目</p></div></div></div>
+<p class="sc-k">一条一致的 rollout（答案 7 ✓），逐 token 加权做前向 KL 蒸馏</p>
+<p class="toks" id="tp-ptoks"></p>
+<p class="br-note fx" data-a="17600" data-b="18000">权重 = 熵 ⊕ 差异（软或）：学生已与教师一致的位置接近 0，学生不确定或自信地与教师不同的位置权重高</p>
+</div>
+<div class="branch neg" id="tp-neg">
+<p class="sc-k">一条不一致的 rollout（答案 √397 ≠ 7），只对一半的 token 施加 GRPO 惩罚</p>
+<p class="toks" id="tp-ntoks"></p>
+<p class="br-note fx" data-a="24400" data-b="24800">得分 = −log p × (1 − 熵)；只惩罚得分最高的一半：自信却不太可能的断言。正确的计算和格式被屏蔽。</p>
+</div>
+<div class="loop" id="tp-loop">
+<div class="cyc"><svg aria-hidden="true" class="cyc-s" viewbox="0 0 260 220"> <circle class="cyc-r" cx="130" cy="110" r="72"></circle> <path class="cyc-a" d="" id="tp-arc"></path> </svg> <span class="cn c0">策略</span><span class="cn c1">64 条 rollout</span><span class="cn c2">投票</span><span class="cn c3">更新</span> <span class="cyc-n" id="tp-cyc">第 0 步</span></div>
+<div class="lchart"><p class="sc-k">HMMT 2026 · Qwen3-1.7B · 测试时训练</p><div id="tp-lc"></div></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 5.</b> TTPO 在一道题上和整个训练过程中的表现。几何题、一致的 rollout（答案 7）和不一致的 rollout（答案 √397）引自论文的案例分析（附录 C），论文标出了高权重与低权重片段、保留与屏蔽片段；这里画出的权重高低依照这些标注，并非实测数值。阶段 1 中其余采样答案为示意。阶段 2 按论文图 1a 的比例（Qwen3-1.7B，AIME 2026）画出 100 条 rollout。阶段 5 绘制的是论文图 6。点击阶段可跳转。</figcaption>
+</figure>
+<p><strong>测试时策略优化</strong>（TTPO）在每种信号可靠的地方使用它。它每道题采样 64 个解答并投票。与投票一致的 rollout，用前向 KL 向以答案为条件的教师蒸馏。即使伪标签是错的，这里的危害也有限，原因很具体：教师被告知的正是这条 rollout 自己得出的答案，所以更新退化为把模型的思考模式（教师使用）蒸馏到它的非思考模式（学生使用），而不是把它拉向一个外来的答案。与投票不一致的 rollout，则根据二值的多数奖励受到 GRPO 惩罚，权重 λ = 0.1，使两个分支的梯度大小相当。每次更新从 64 条 rollout 中取 8 条，一致与不一致各占一半。</p>
+<p>两个分支还会挑选 token。在一致的 rollout 上，每个 token 的权重是学生熵与师生差异的软或，因此学生已经掌握的位置，比如图 5 中的坐标 (0, a) 和 (0, 0)，几乎没有权重，而决定解题思路的步骤权重最高。在不一致的 rollout 上，只有按 −log p × (1 − 熵) 排序的前一半 token 受到惩罚。这些是自信却不太可能的断言，比如在 CD 本应水平的坐标系里说 CD 是竖直的。正确的计算被屏蔽，这一点在这里很重要：GRPO 只作用于负样本，没有正样本来抵消对正确步骤的错误惩罚。</p>
+<h3 id="loop">一个越投越准的投票</h3>
+<p>投票来自模型本身，所以模型变好，投票也随之变好。在 HMMT 2026 上做测试时训练时，1.7B 模型的单样本准确率从 28.8% 升到 33.6%，追平了基座模型 33.3% 的多数投票准确率；同时它的多数投票准确率也从 33.3% 升到 42.4%，为后续训练抬高了上限。论文还尝试把投票换成真实答案。在 AIME 2026 上，这样反而更差（第 100 步 44.4% 对 47.8%）。在难题上，很少有 rollout 与真实答案一致，蒸馏分支几乎无从学起，GRPO 的优势也趋近于零；而投票总能分出一个多数。</p>
+<figure class="fig" id="fig-6">
+<div class="fig-box ch" id="ch-tp-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="ch-tp-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">测试时训练</button>
+<button aria-pressed="false" data-v="1" type="button">信号用在哪里</button>
+<button aria-pressed="false" data-v="2" type="button">投票与真实答案</button>
+<button aria-pressed="false" data-v="3" type="button">关闭思考</button>
+</div>
+</div>
+<div id="ch-tp"></div>
+</div>
+<figcaption><b>图 6.</b> <b>测试时训练</b>：各方法在 AIME 2026、HMMT 2026 和 BRUMO 2025 这些无标签题目上训练后的平均 Avg@12（论文表 2）。<b>信号用在哪里</b>：对一致（P）与不一致（N）的 rollout 分别采用不同更新时，Qwen3-1.7B 在 AIME 2026 上的准确率（论文图 3）。<b>投票与真实答案</b>：训练过程中 AIME 2026 准确率，分别为多数投票分流、真实答案分流，以及用答案在 AIME 2026 上训练的 OPSD（论文图 5）。<b>关闭思考</b>：在 OpenThoughts 上训练后、评测时关闭思考的五个基准平均准确率；OPSD 使用标签，TTPO 不使用（论文表 7）。</figcaption>
+</figure>
+<p>直接在无标签的测试题上训练，TTPO 把 Qwen3-1.7B 的平均准确率从 38.0% 提升到 <strong>45.2%</strong>，高于 TTRL（40.2%）和 OPSD-TTT（41.9%）；4B 模型达到 61.1%，超过未经训练的 8B 模型（60.7%）。在 OpenThoughts 上训练且不使用其标签时，它在三个尺寸上都达到或超过使用标签的 OPSD（40.1 对 39.7，58.6 对 58.4，62.6 对 61.7）。评测时关闭思考，它把基座模型分别提升 25.2、30.6 和 36.4 个点，而 OPSD 只有 7.1、5.8 和 3.5。更新策略的消融几乎就是方法本身的总结：一致的 rollout 用前向 KL、不一致的用 GRPO，在 AIME 2026 上得到 48.9%；把两者对调只得到 37.2%，低于基座模型的 37.8%。在三个基准中任意一个上训练，另外两个也会提升。</p>
+</section>
+<section class="chap" id="closing">
+<h2><span class="n">4</span>超越所得的监督</h2>
+<p>放在一起看，三篇论文在三个尺度上回答同一个问题：教师的 token 级信号在哪里比学生自己能学到的更有价值？在一条轨迹内，它在推理第一次转向的地方最有价值。在一次训练中，它在学生吸收教师的知识之前最有价值。在测试时，由投票构造的教师只在已经与它一致的 rollout 上值得信任。每篇论文都用训练过程中已经算出的量找到了这个位置。</p>
+<div class="tbl-wrap">
+<table class="btable txt wrap">
+<thead><tr><th></th><th>教师信号用在</th><th>由什么决定</th><th>不需要</th></tr></thead>
+<tbody>
+<tr><td><b>Pass the Baton</b></td><td>rollout 前部最多两段简短的教师棒</td><td>教师首选 token 是反思词，学生前 5 个候选中没有</td><td>标签、验证器</td></tr>
+<tr><td><b>RetireOPD</b></td><td>退休之前的每个动作</td><td>差距不再缩小，且学生达到教师成功率的 0.9 倍</td><td>固定调度</td></tr>
+<tr><td><b>TTPO</b></td><td>与投票一致的 rollout</td><td>是否与多数答案一致</td><td>真实答案</td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:18px">三篇论文中，学生最终都超越了它所得到的监督。Relay-OPD 的学生在二十步之后只需要教师写 2–3% 的 token，并且在训练 rollout 只有标准 OPD 一半长的情况下，胜过所有蒸馏基线。RetireOPD 的学生在全部六种设置中都超过了它学习的教师。TTPO 的模型用自己的投票训练，胜过了用真实答案训练的同一方法，因为投票会随模型一起前进，而固定的答案可能一直在它够不着的地方。在每种情况下，教师最有用的时候，都是它知道何时开口、何时离开、何时不该被信任的时候。</p>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@article{xu2026passbaton,
+  title   = {Pass the Baton: Trajectory-Relayed On-Policy Distillation},
+  author  = {Xu, Haolei and Xu, Xiaowen and Hong, Haiwen and Ni, Zixuan and Li, Hongxing and Qiu, Yiwen and Lu, Weiming and Shen, Yongliang},
+  journal = {arXiv preprint arXiv:2607.26057},
+  year    = {2026}
+}
+
+@inproceedings{yu2027retireopd,
+  title     = {RetireOPD: Self-Retiring On-Policy Distillation for Agentic Reinforcement Learning},
+  author    = {Yu, Yan and Lu, Zhengxi and Liu, Yizhou and Pan, Yichen and Wang, Aozhe and Chen, Qipeng and Yang, Hua and Zhang, Wenqi and Lu, Weiming and Chen, Qianglong and Shen, Yongliang},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}
+
+@inproceedings{wang2027ttpo,
+  title     = {TTPO: Test-Time Policy Optimization},
+  author    = {Wang, Aozhe and Lu, Zhengxi and Wang, Jianze and Lv, Shangke and Liu, Ying and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Yang, Hua and Chen, Qianglong and Shen, Yongliang},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}</pre></div>
+<p style="margin-top:22px;font-size:14.5px">算法、提示词、超参数和完整结果见论文：<a class="tx" href="https://arxiv.org/abs/2607.26057" rel="noopener" target="_blank">Pass the Baton</a>（arXiv 2607.26057）、<a class="tx" href="https://openreview.net/forum?id=YQIZC1KVGt" rel="noopener" target="_blank">RetireOPD</a>（ICLR 2027；<a class="tx" href="https://arxiv.org/abs/2609.20784" rel="noopener" target="_blank">arXiv 2609.20784</a>）和 <a class="tx" href="https://openreview.net/forum?id=LycBsXuKmv" rel="noopener" target="_blank">TTPO</a>（ICLR 2027；<a class="tx" href="https://arxiv.org/abs/2608.27448" rel="noopener" target="_blank">arXiv 2608.27448</a>，<a class="tx" href="https://zju-real.github.io/TTPO" rel="noopener" target="_blank">项目主页</a>）。代码：<a class="tx" href="https://github.com/ZJU-REAL/Relay-OPD" rel="noopener" target="_blank">ZJU-REAL/Relay-OPD</a>、<a class="tx" href="https://github.com/ZJU-REAL/SDAR" rel="noopener" target="_blank">ZJU-REAL/SDAR</a>（RetireOPD）和 <a class="tx" href="https://github.com/ZJU-REAL/TTPO" rel="noopener" target="_blank">ZJU-REAL/TTPO</a>。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="../../../blog/step-in-step-out/post.js?v=20261220"></script>
+</body>
+</html>

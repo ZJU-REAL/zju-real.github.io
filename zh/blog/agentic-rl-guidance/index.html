@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL · REAL Lab 博客</title>
+<meta content="REAL Lab 关于引导长程智能体强化学习的三篇论文。BEACON 在环境本就报告的里程碑处切分轨迹，Agent-G² 从专家轨迹的中途开始 rollout，起点深度从高斯分布中采样，VALVE 让 PPO 评论家（critic）决定教师的 token 级建议用多少。在 ALFWorld 上，1.5B 智能体用 BEACON 达到 91.4%，用 Agent-G² 达到 95.3%，而 GRPO 为 72.8%；VALVE 比最强的其他蒸馏方法高出 5.3–11.7 个百分点。" name="description"/>
+<link href="https://zjureal.com/zh/blog/agentic-rl-guidance/" rel="canonical"/><link href="https://zjureal.com/blog/agentic-rl-guidance/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/agentic-rl-guidance/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/agentic-rl-guidance/" hreflang="x-default" rel="alternate"/>
+
+
+
+<meta content="index, follow, max-image-preview:large" name="robots"/>
+<meta content="article" property="og:type"/>
+<meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
+<meta content="How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL" property="og:title"/>
+<meta content="长程智能体只在回合结束时得到一个比特的反馈。里程碑、专家的领先起步和教师的 token 级建议都能填补这段沉默；而在每一种做法里，用多少帮助都由智能体自己的 rollout 来决定。" property="og:description"/>
+<meta content="https://zjureal.com/images/blog/agentic-rl-guidance-banner.jpg" property="og:image"/>
+<meta content="https://zjureal.com/zh/blog/agentic-rl-guidance/" property="og:url"/>
+<meta content="2026-08-24" property="article:published_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="@zjureal" name="twitter:site"/>
+<link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/agentic-rl-guidance/post.css?v=20261220" rel="stylesheet"/>
+
+</head>
+<body id="top">
+<nav class="topbar">
+<div class="inner">
+<div class="brand"><a href="../../index.html"><img alt="" class="brand-mark" height="34" src="../../../assets/logo-mark.svg" width="34"/>REAL Lab</a></div>
+<input aria-label="展开菜单" class="nav-toggle" id="nav-toggle-post" type="checkbox"/>
+<label aria-hidden="true" class="nav-burger" for="nav-toggle-post"><span></span><span></span><span></span></label>
+<ul>
+<li><a href="../../index.html">首页</a></li>
+<li><a href="../../about.html">关于</a></li>
+<li><a href="../../research.html">研究</a></li>
+<li><a href="../../projects.html">项目</a></li>
+<li><a class="active" href="../../blog.html">博客</a></li>
+<li><a href="../../publications.html">论文</a></li>
+<li><a href="../../people.html">成员</a></li>
+<li><a href="../../join.html">加入我们</a></li>
+
+<li class="lang-switch"><a href="../../../blog/agentic-rl-guidance/" hreflang="en" lang="en" title="English">EN</a></li></ul>
+</div>
+</nav>
+<main class="post">
+<header class="post-head">
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 8 月 24 日</span><span class="dot"></span><span>强化学习 · 智能体</span><span class="dot"></span><span>阅读约 17 分钟</span></p>
+<h1>How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL</h1>
+<p class="post-dek">在长程的家务或购物任务上用强化学习训练智能体，它要走上最多三十步，才在结尾听到一个比特的反馈。我们的三篇论文从三个地方补充引导：环境本就会报告的里程碑（BEACON）、沿专家轨迹的领先起步（Agent-G²），以及为每个 token 点评的教师模型（VALVE）。每种来源都在奖励稀疏的地方提供了密集信号，也都可能误导或用力过猛，所以每种方法都让智能体自己的 rollout 决定用多少。</p>
+<div class="post-byline">
+<div>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="VALVE"><span class="au">Zixuan Wang</span><sup>1,2*</sup>, <span class="au">Yanrui Miao</span><sup>1,3*</sup>, <span class="au">Qianhao Zhu</span><sup>1</sup>, <span class="au">Yuchen Yan</span><sup>1</sup>, <span class="au">Zhengxi Lu</span><sup>1</sup>, <span class="au">Teng Pan</span><sup>1,2</sup>, <span class="au">Hongxing Li</span><sup>1</sup>, <span class="au">Peng Qiu</span><sup>2</sup>, <span class="au">Yiwen Qiu</span><sup>1</sup>, <span class="au">Kaiwen Zhang</span><sup>1</sup>, <span class="au">Dingming Li</span><sup>1</sup>, <span class="au">Yingqi Qu</span><sup>2</sup>, <span class="au">Ruiqing Zhang</span><sup>2</sup>, <span class="au">Jing Liu</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>百度 <sup>3</sup>山东大学 · *共同第一作者（Agent-G²） †通讯作者</p>
+</div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2605.06078" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>BEACON · ICML 2026</a> <a class="pill-btn solid" href="https://aclanthology.org/2026.emnlp-main.268/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>Agent-G² · EMNLP 2026</a> <a class="pill-btn solid" href="https://openreview.net/forum?id=4rfBmjHP2Z" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>VALVE · ICLR 2027</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/BEACON" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>BEACON 代码</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/Agent-G2" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>Agent-G² 代码</a></div>
+</div>
+<figure class="post-banner"><img alt="水彩屋内场景：机器人中途踏上专家留下的脚印，经过依次亮起的绿色里程碑小旗；教练机器人拿着扩音器喊话，机器人转动手腕上的旋钮决定听多少；走廊尽头挂着一只铃" height="467" src="../../../images/blog/agentic-rl-guidance-banner.jpg" style="aspect-ratio:1800/467" width="1800"/></figure>
+</header>
+<div class="post-body">
+<nav aria-label="目录" class="toc">
+<p class="toc-title">目录</p>
+<ol>
+<li><a href="#intro"><span class="n"></span>结尾的一个比特</a></li>
+<li><a href="#silence"><span class="n">1</span>一个比特说不出什么</a></li>
+<li><a href="#milestones"><span class="n">2</span>沿途的路标</a></li>
+<li><a href="#headstart"><span class="n">3</span>领先起步，但要多远</a></li>
+<li><a href="#gaussian"><span class="n">4</span>让 rollout 决定深度</a></li>
+<li><a href="#teacher"><span class="n">5</span>每个 token 都有教师</a></li>
+<li><a href="#results"><span class="n">6</span>实验结果</a></li>
+<li><a href="#closing"><span class="n">7</span>可以被 rollout 否决的帮助</a></li>
+<li><a href="#cite"><span class="n"></span>引用</a></li>
+</ol>
+</nav>
+<article>
+<details class="toc-inline">
+<summary>目录</summary>
+<ol>
+<li><a href="#intro">结尾的一个比特</a></li>
+<li><a href="#silence">一个比特说不出什么</a></li>
+<li><a href="#milestones">沿途的路标</a></li>
+<li><a href="#headstart">领先起步，但要多远</a></li>
+<li><a href="#gaussian">让 rollout 决定深度</a></li>
+<li><a href="#teacher">每个 token 都有教师</a></li>
+<li><a href="#results">实验结果</a></li>
+<li><a href="#closing">可以被 rollout 否决的帮助</a></li>
+<li><a href="#cite">引用</a></li>
+</ol>
+</details>
+<section class="chap" id="intro">
+<p class="lede">在纯文本家居环境 ALFWorld 中，智能体可能被要求找到一块肥皂放到某处，或者找到两块。它读取房间描述，输入“go to countertop 1”这样的动作，读取结果，如此反复，最多三十步。直到回合结束，它才知道自己做得怎样：一个比特，成功或失败。</p>
+<p>组相对策略优化（GRPO）是用强化学习训练这类智能体的常用方法：对同一任务采样一组尝试，抬高表现优于组内平均的那些。它学到的一切都来自这些尝试之间的差异，而在长任务上，差异越来越少。用 1.5B 模型训练后，GRPO 能完成 76.7% 的短 ALFWorld 任务，长任务却只有 53.5%。</p>
+<p>显而易见的办法，是给智能体比最终比特更多的依据。本文介绍我们从三个方向这样做的三篇论文：<strong>BEACON</strong>（ICML 2026）读取环境沿途本就会报告的里程碑，<strong>Agent-G²</strong>（EMNLP 2026）让智能体从专家轨迹的中途出发，<strong>VALVE</strong>（ICLR 2027）让教师模型点评每一个 token。它们遵循同一条设计原则：额外的帮助从不被全盘信任，在每种方法中，用多少都由智能体自己 rollout 的统计量决定。</p>
+</section>
+<section class="chap" id="silence">
+<h2><span class="n">1</span>一个比特说不出什么</h2>
+<p>BEACON 论文首先观察 GRPO 在 ALFWorld 上训练 1.5B 模型的过程。它把每条采样轨迹分成三类：完全成功；<em>部分</em>成功，即至少完成了一个子目标（比如拿起了正确的物体）但任务失败；以及完全失败。在整个训练过程中，部分成功占全部样本的 39–47%。在 GRPO 下，它们和完全失败一样得到零，而完全成功始终低于 27%，因此超过 73% 的样本根本没有奖励。</p>
+<figure class="fig" id="fig-1">
+<div class="sc bt" data-phase="0" id="bt">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>一次运行，一个比特<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>一组八条<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>无从比较<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="bt-main sc-main">
+<div class="room-wrap"><svg aria-hidden="true" class="room" id="bt-room" viewbox="0 0 400 300"></svg><p class="room-cap">ALFWorld · 浴室</p></div>
+<div class="bt-right">
+<div class="bt-one" id="bt-one">
+<p class="k">一条轨迹 · GRPO 给每一步的信用</p>
+<ol class="tape" id="bt-tape"></ol>
+<p class="stamp bad fx" data-a="6600" data-b="7000">回合结束 · R = 0</p>
+</div>
+<div class="bt-grp" id="bt-grp"></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 1.</b> GRPO 如何分配信用。阶段 1 重放 BEACON 论文案例研究（图 8a）中的失败 ALFWorld 轨迹：其中五步，两步完成了里程碑（S3 和 S4），以及 GRPO 给每一步的 −2.50 优势。论文没有给出任务指令，房间布局为示意。阶段 2 和 3 是示意性的八条 rollout，优势按 GRPO 的公式计算：在阶段 2，部分成功得到与完全失败完全相同的负信用；在阶段 3，没有一条成功，所有优势都为零。点击阶段可跳转。</figcaption>
+</figure>
+<p>确实带有信号的轨迹还有第二个问题。GRPO 给一条轨迹中的每个动作相同的优势，于是只要后面某一步失败，前面正确的一步也会受罚；同一状态下的同一动作，在一条 rollout 中得到正信用，在另一条中得到负信用。论文把得到相反符号优势的重复状态–动作对所占比例称为<em>矛盾动作比例</em>。它的峰值超过 40%，相互冲突的更新抵消之后，留下的梯度不足 20%。</p>
+<p>第三个问题就是图 1 的阶段 3。当八次尝试全部失败或全部成功时，所有优势都为零，这个任务什么也教不了。在 GRPO 训练初期这是常态：几乎 100% 的样本优势为零，训练 150 轮后仍有约 55%。Agent-G² 论文称之为优势坍缩。</p>
+<div class="finding">
+<p><span class="k">问题所在</span>最终的比特说不出哪些步骤要紧，而当一组结果一致时，它什么也说不出。任何更密集的引导都必须提供以下两者之一：轨迹内部的信用，或者有成功也有失败的尝试组。</p>
+</div>
+<p>三篇论文从不同的地方获取这种引导。BEACON 在智能体自己的轨迹中、在环境可以验证的子目标里找到它。Agent-G² 从专家轨迹借来它，让智能体从专家走过的路的中途出发。VALVE 从为智能体写下的每个 token 打分的教师模型那里获得它。本文按这个顺序展开：从环境免费给出的帮助，到最密集、也最不可靠的帮助。</p>
+</section>
+<section class="chap" id="milestones">
+<h2><span class="n">2</span>沿途的路标</h2>
+<p>长任务并非平铺直叙。要把猫从锁着的储藏室里放出来，智能体先要找到正确的柜子，再拿到钥匙，然后打开门。每一步都是一个<em>里程碑</em>：环境会报告、无需学习模型即可核验的状态变化。在 ALFWorld 中，它是物体状态的改变（被拿起、被加热、被清洗）；在 WebShop 中，是朝目标商品推进的页面跳转；在 ScienceWorld 中，是环境本就发出的子目标信号。BEACON 分三步利用里程碑。</p>
+<p><strong>在里程碑处切分轨迹。</strong>检测器 Φ 标记每个完成子目标的转移，轨迹在这些位置被切成若干段。这种切分依赖一个近似的马尔可夫性质：钥匙一旦到手，接下来会发生什么取决于钥匙在手，而不取决于之前怎样翻找柜子。</p>
+<p><strong>在每个完成的段内分配信用。</strong>以里程碑结束的段中，每个动作获得朝里程碑递增的奖励 <span class="mi">R</span><sub>ms</sub>·γ<sup><span class="mi">t</span><sub>k</sub>−<span class="mi">t</span></sup>，γ = 0.95，因此即使任务后来失败，推动了进展的步骤也会被记功。智能体没有走完的那一段得零。</p>
+<p><strong>只比较到达了同一里程碑的 rollout。</strong>对第 <span class="mi">k</span> 段中的动作，BEACON 再计算一个优势，只与组内同样到达了里程碑 <span class="mi">k</span> 的轨迹比较。里程碑 <span class="mi">k</span> 之后发生的事不再进入这一比较。最终优势把两个尺度相加，<span class="mi">Â</span> = <span class="mi">A</span><sup>traj</sup> + λ·<span class="mi">A</span><sup>seg</sup>，λ = 1，因此最终结果仍然计入。</p>
+<figure class="fig" id="fig-2">
+<div class="sc ms" data-phase="0" id="ms">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>在里程碑处切分<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>信用向里程碑递增<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>同类相比<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="ms-main sc-main">
+<p class="ms-task">You hear your cat meowing inside the locked storage room. It must have slipped in before the door was shut. You need the blue key to unlock the door and let it out. You recall putting the key in a cabinet, but cannot remember which one.</p>
+<div class="ms-top">
+<div class="room-wrap"><svg aria-hidden="true" class="room" id="ms-room" viewbox="0 0 400 260"></svg></div>
+<div class="ms-side"><div class="mtape" id="ms-tape"></div><div class="ms-grp" id="ms-grp"></div></div>
+</div>
+<p class="ms-eq fx" data-a="19600" data-b="20000">第 <span class="mi">k</span> 段中一步的最终信用：<span class="mi">Â</span> = <span class="mi">A</span><sup>traj</sup>（所有 rollout，最终结果）+ λ · <span class="mi">A</span><sup>seg</sup>（只比较到达里程碑 <span class="mi">k</span> 的 rollout）</p>
+</div>
+</div>
+<figcaption><b>图 2.</b> 用论文图 1 的例子演示 BEACON。任务文本和里程碑名称（走到柜子、拿到钥匙、打开门）来自论文；各个具体步骤、平面图以及阶段 3 中的四条 rollout 为示意。阶段 2 的柱高按论文的塑形规则计算，γ = 0.95，里程碑奖励取任意值。点击阶段可跳转。</figcaption>
+</figure>
+<p>论文的案例研究展示了这在真实轨迹上带来的变化。在一条先完成两个里程碑、随后出错的失败 ALFWorld 轨迹中，GRPO 给每一步 −2.50。GiGPO 比较跨 rollout 重访同一状态的步骤，却给 S3 处的里程碑最低的信用（−4.00），因为这个状态也出现在成功的轨迹中。BEACON 为两个里程碑记功，并惩罚之后的步骤。在一条带有多余绕路的成功轨迹中，GRPO 给每一步同样的奖励（+7.50），GiGPO 给绕路的奖励最高（+8.10），只有 BEACON 给它负信用（−1.10）。</p>
+<figure class="fig" id="fig-3">
+<div class="sc cs" data-phase="0" id="cs">
+<div class="sc-bar">
+<div aria-label="方法" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>GRPO<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>GiGPO<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>BEACON<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="cs-main sc-main">
+<div class="cs-run" id="cs-a"><p class="k">(a) 失败轨迹 · R = 0</p><div class="cs-steps"></div></div>
+<div class="cs-run" id="cs-b"><p class="k">(b) 带绕路的成功轨迹 · R = 1</p><div class="cs-steps"></div></div>
+<p class="cs-say" id="cs-say"></p>
+</div>
+</div>
+<figcaption><b>图 3.</b> 三种方法给同两条 ALFWorld 轨迹分配的信用。状态、动作、里程碑标记（✓）和每个优势值均来自 BEACON 论文的案例研究（图 8），那里每条轨迹只给出了五步。每根柱是一步的优势，刻度统一。点击方法可跳转。</figcaption>
+</figure>
+<p>两个数字概括了训练上的效果。有效样本利用率，即能提供有用梯度的轨迹所占比例，从 GRPO 的 23.7% 提升到 82.0%；到第 150 轮，BEACON 的样本中只有 13% 是得不到奖励的部分成功，GRPO 则为 39%。BEACON 在第 50 轮就达到 60% 的成功率，GRPO 要到第 120 轮。</p>
+<p>这份帮助同样有剂量控制。里程碑并不取代最终结果：去掉轨迹级优势、只保留段级信用，ALFWorld 成功率跌到 23.4%，因为智能体学会了在最终仍会失败的轨迹里收集里程碑。给段内每一步相同的信用（γ = 1），比完全不做段内塑形还差（71.8% 对 81.2%）。里程碑本身也不必完美：随机丢掉一半，BEACON 仍达到 82.8%，比 GRPO 高十个百分点；而在五个随机位置切分轨迹，只比 GRPO 高 1.4 个百分点。</p>
+</section>
+<section class="chap" id="headstart">
+<h2><span class="n">3</span>领先起步，但要多远</h2>
+<p>里程碑只有在智能体到达时才有用。训练刚开始时，智能体常常到不了：即便是 BEACON，开局也有 45% 的样本优势为零，GRPO 则接近 100%。对最难的任务，比如要求智能体找到并放置两个物体的 ALFWorld Pick Two，从初始状态出发的 rollout 很少能走得足够远，形成任何比较。</p>
+<p>基于提示的强化学习走了一条更直接的路。每个训练任务配有一条专家轨迹。在 rollout 之前，环境先重放专家的前几个动作，智能体从那里接着走。起点离目标更近，八次尝试中有的成功、有的失败，GRPO 就有了可比较的东西。问题在于要重放多少步专家动作。Agent-G² 把它称为引导深度，以专家轨迹的比例来衡量。</p>
+<figure class="fig" id="fig-4">
+<div class="sc hd" data-phase="0" id="hd">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>太少<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>太多<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>落在区间内<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>是区间，不是点<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="hd-main sc-main">
+<p class="hd-task"><span class="qtag">T</span>put two soapbar in garbagecan.</p>
+<div class="hd-top">
+<div class="room-wrap"><svg aria-hidden="true" class="room" id="hd-room" viewbox="0 0 400 270"></svg></div>
+<div class="hd-side">
+<ol class="xp" id="hd-xp"></ol>
+<div class="hd-meter" id="hd-meter"></div>
+</div>
+</div>
+<div class="hd-band" id="hd-band"></div>
+</div>
+</div>
+<figcaption><b>图 4.</b> 引导深度的作用。阶段 1–3：重放的专家前缀（实线）、从前缀终点继续的八条 rollout，以及成功的比例 <span class="mi">p</span>。<span class="mi">p</span> 接近一半时 rollout 信息量最大；论文把 <span class="mi">p</span> 在 0.4 到 0.6 之间的深度视为有效区间。任务、专家动作和 rollout 结果为示意。阶段 4 使用论文的测量（图 3b 和表 6）：把每个任务对齐到它自己的最佳深度后，信息量 <span class="mi">p</span>(1−<span class="mi">p</span>) 按宽度 σ = 0.22 的高斯形状衰减（R² = 0.92），这一拟合在训练早、中、后期都成立。点击阶段可跳转。</figcaption>
+</figure>
+<p>引导太少，几乎每条 rollout 都失败；引导太多，全都成功。两种情况下组内结果一致，优势消失。两者之间有一段深度能让组内出现分化，Agent-G² 论文直接测量了它的形状。在 ALFWorld 上用 1.5B 模型、于训练第 50 步，它对每个任务扫描一组深度，用 32 条 rollout 估计每个深度的成功率。由此得到两个观察：有用的区域是一段相邻的深度，而不是一个点；把任务对齐到各自的最佳深度后，其周围的训练信号是单峰、近似对称的，很好地符合高斯分布（σ = 0.22，R² = 0.92）。</p>
+<p>现有的基于提示的方法却把深度当作一个数。调度器根据训练步数或批次成功率选定深度，并让批次内所有任务共用。当任务各不相同时，这在结构上就行不通：两步的 Pick 和二十步的 Pick Two 不需要同样的领先起步。论文测试的三种按步数调度的方法，只把 15–23% 的 rollout 组放进有效区间，其余大多引导过度；即便是按批次成功率调整深度的 Target-acc，也有 38% 落在区间外。逐任务探测会尝试候选深度、为每个任务找一个深度，但每次探测都是一次 rollout。每个探测深度用两条 rollout 时，二分搜索仍有 75% 的任务放错；每个深度用四条 rollout 的枚举在两倍于 GRPO 的 rollout 预算下达到 47%，而要接近零，每个深度需要 32 条，是预算的二十倍。</p>
+<figure class="fig" id="fig-5">
+<div class="fig-box ch" id="sd-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="sd-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">共用深度落在哪里</button>
+<button aria-pressed="false" data-v="1" type="button">每个训练步的开销</button>
+</div>
+</div>
+<div id="sd"></div>
+</div>
+<figcaption><b>图 5.</b> 选定单一深度的两种方式。<b>共用深度落在哪里</b>：在 ALFWorld 上用 Qwen2.5-1.5B、于第 50 步，各共用深度调度器使 rollout 组引导不足、处于有效区间或引导过度的比例（Agent-G² 论文，图 2a）。<b>每个训练步的开销</b>：各深度规则每个梯度步的墙钟时间中位数（表 2），以及各方法在 1.5B 上的 ALFWorld 成功率（表 1）。探测方法为额外的 rollout 付出了时间，得分却仍不是最高。</figcaption>
+</figure>
+</section>
+<section class="chap" id="gaussian">
+<h2><span class="n">4</span>让 rollout 决定深度</h2>
+<p>既然正确的深度是一个区间，就可以从中采样，而不必把它钉死。Agent-G² 为每个任务在引导比例上设一个高斯分布，每个批次为每个任务从中抽取一个深度；该任务的八条 rollout 都从同一个重放前缀出发。高斯分布的两个参数来自 GRPO 更新本就收集的统计量，因此不需要为探测花费 rollout，也不需要训练预测深度的模型。</p>
+<ul class="clean">
+<li><strong>全局基线</strong> μ<sub>global</sub> 跟踪整体策略。它从 0.8 开始，每个批次后朝着让批次成功率接近一半的方向移动 0.1：批次大多失败时加深前缀，大多成功时变浅。</li>
+<li><strong>三个难度簇</strong>按专家轨迹长度离线划分，记录各自任务成功率的滑动平均 <span class="mi">A</span><sub>k</sub> 及其波动 <span class="mi">V</span><sub>k</sub>。任务的中心是全局基线加上所在簇的修正，μ = μ<sub>global</sub> + (0.5 − <span class="mi">A</span><sub>k</sub>)，因此表现差的簇得到更深的前缀。分布宽度取簇的方差，下限为 0.1，因此任务反应参差不齐的簇在更宽的区间内采样。</li>
+<li><strong>一个闭环。</strong>策略用 rollout 上的 GRPO 损失加上重放专家前缀上的教师强制损失（权重 0.5）更新。同一批 rollout 的结果随后为下一批次刷新 μ<sub>global</sub>、<span class="mi">A</span><sub>k</sub> 和 <span class="mi">V</span><sub>k</sub>。</li>
+</ul>
+<figure class="fig" id="fig-6">
+<div class="sc gs" data-phase="0" id="gs">
+<div class="sc-bar">
+<div aria-label="训练步" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>第 5 步：深起点<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>第 30 步：各簇分开<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>第 75 步：宽度达到峰值<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="3" type="button"><span class="sc-tn">4</span>第 200 步：放手<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="gs-main sc-main">
+<div class="gs-head"><p class="gs-t" id="gs-t"></p><div class="gs-track"><i id="gs-ph"></i></div></div>
+<div class="gs-rows" id="gs-rows"></div>
+<p class="gs-loop"><span>从采样的前缀出发 rollout</span><b>→</b><span>GRPO + 前缀损失更新策略</span><b>→</b><span>同一批结果刷新 μ<sub>global</sub>、<span class="mi">A</span><sub>k</sub>、<span class="mi">V</span><sub>k</sub></span></p>
+</div>
+</div>
+<figcaption><b>图 6.</b> 在 ALFWorld 上用 Qwen2.5-1.5B 训练 200 步过程中学到的调度。每行是一个难度簇：左侧是它在引导比例上的高斯分布，右侧是从中抽取的深度以及每次抽取所重放的专家前缀。第 5、75、200 步的均值与宽度以及第 30 步的均值来自 Agent-G² 论文（附录 B 与图 7）；第 30 步的宽度从该图的曲线读取，四个快照之间的过渡为插值。专家轨迹长度和具体抽样为示意。点击训练步可跳转。</figcaption>
+</figure>
+<p>这份调度不是人写的。第 5 步时，策略还无法自行到达可学习的状态，各处成功率都低，三个簇都停在接近完整深度的位置。到第 30 步，它们已按任务长度分开，短、中、长任务的均值分别为 0.19、0.35 和 0.68。第 75 步前后，均值降到接近零，而宽度达到峰值（0.15、0.21 和 0.23），采样仍能深到让最难的任务保持可学。到第 200 步，智能体几乎处处从头开始，只有长任务簇保留较宽的分布（0.16）。与最佳固定调度相比，收敛差距在第 50 到 150 步之间最大，这正是分布最宽的阶段。</p>
+<p>消融实验指向采样本身。把抽样换成均值、让每个任务每次都取高斯中心，ALFWorld 成功率从 95.3% 降到 89.8%。换成方差相同的均匀分布得到 88.3%，可见确切形状不如覆盖整个区间重要。把中心固定为全局基线损失 3.9 个百分点；把宽度固定在下限，整体损失 1.5，长任务却损失 16.4；把所有任务放进一个簇，整体损失 6.2，长任务损失 29.3。前缀损失有助于稳定训练（去掉后低 8.6 个百分点），但增益并非来自它：只在重放前缀上训练、不用强化学习损失，只能达到 26.6%。</p>
+</section>
+<section class="chap" id="teacher">
+<h2><span class="n">5</span>每个 token 都有教师</h2>
+<p>里程碑和专家前缀仍然只从结果中学习，它们改变的只是哪些结果被拿来比较。教师模型能说得更多。在<em>在线策略蒸馏</em>（OPD）中，学生照常行动，一个更强的、冻结的教师为学生写下的每个动作的每个 token 打分，而且正是在学生实际访问的状态上；学生在每个 token 处被拉向教师的分布。这是三者中最密集的引导，每个 token 一个信号，而不是每段或每个回合一个；VALVE 把它与 PPO 结合，让学生也从回报中学习。</p>
+<p>它也最容易用力过猛，因为很多智能体任务不止一个正确答案。在 VALVE 论文的引例中，WebShop 智能体要购买 10 码的黑色跑鞋。先选尺码再选颜色的学生，与先选颜色的教师不一致，但仍然完成了任务。选了 9 码的学生同样与教师不一致，结果失败。OPD 对这两种分歧一视同仁，在两处都把学生拉回去。</p>
+<p>论文测量了两类分歧各有多常见。在 ALFWorld 上用 Qwen2.5-3B 学生，它在学生与教师会采取不同动作的每一步恢复模拟器，从两个动作出发搜索能完成任务的后续路径，并用环境的成功验证器检查。合理的替代（<em>多解</em>分歧）占全部动作步的 25.42%，真正的错误（<em>冲突</em>分歧）占 9.85%。在每个动作之后重放 128 条后续，结果显示两类分歧方向相反：在合理替代处，教师的动作比学生的低 7.65 个百分点；在错误处，高 7.01 个百分点。现有方法用来调节蒸馏强度的局部信号无法区分二者：学生熵的区分 AUC 为 0.63，师生散度为 0.69。也没有哪个固定的蒸馏强度在整个训练中都最好：训练初期，强系数（w = 10）胜过弱系数（0.622 对 0.431），到第 125–150 步，次序反了过来（0.673 对 0.811）。</p>
+<figure class="fig" id="fig-7">
+<div class="sc vv" data-phase="0" id="vv">
+<div class="sc-bar">
+<div aria-label="阶段" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>两种分歧<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>局部信号看起来一样<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>阀门<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="vv-main sc-main">
+<p class="vv-task"><span class="qtag">T</span>Buy black running shoes in size 10.</p>
+<div class="vv-lanes" id="vv-lanes"></div>
+<div class="vv-stats" id="vv-stats"></div>
+</div>
+</div>
+<figcaption><b>图 7.</b> VALVE 为何按回报给蒸馏加权。阶段 1 沿用 VALVE 论文的引例（图 1）：任务、学生的两种偏离以及下一动作概率均来自论文。阶段 2 展示论文在 ALFWorld 上用 Qwen2.5-3B 的测量（图 2 与第 2 节）；两组分布为示意画法，只有 AUC、占比和动作价值差是实测值。阶段 3 把 VALVE 的门控 <span class="mi">g</span> = σ(β·<span class="mi">A</span><sup>RL</sup>·<span class="mi">A</span><sup>OPD</sup>)（β = 10）用于两个偏离 token 的示意信号值。点击阶段可跳转。</figcaption>
+</figure>
+<p>VALVE 把决定权交给评论家（critic）。PPO 本就会训练一个评论家，VALVE 让它为完整的交互动作打分：评论家估计每个动作前后状态的价值，广义优势 <span class="mi">A</span><sup>RL</sup> 表示该动作预计会带来比该状态下通常更多还是更少的回报。动作中的每个 token 共享同一个数值。对每个 token，教师支持度是教师与学生对数概率之差 <span class="mi">A</span><sup>OPD</sup>，其绝对值被截断在 |<span class="mi">A</span><sup>RL</sup>| 以内，以免某个信号压倒另一个。两者的乘积表示它们是否一致，再经 sigmoid 变成 0 到 1 之间的权重：</p>
+<p class="eq"><span class="mi">g</span><sub>k,t</sub> = σ(β · <span class="mi">A</span><sup>RL</sup><sub>k</sub> · <span class="mi">A</span><sup>OPD</sup><sub>k,t</sub>), β = 10, 损失 = <span class="mi">L</span><sub>PPO</sub> + 均值(<span class="mi">g</span><sub>k,t</sub> · ℓ<sup>OPD</sup><sub>k,t</sub>)</p>
+<p>当教师青睐评论家看好的动作中的 token，或不看好评论家不看好的动作中的 token 时，权重升到一半以上，蒸馏被加强。当教师不看好一个正在奏效的动作中的 token 时，比如那个先选尺码的学生，权重下降，学生保留自己的路线。这个权重不需要额外的 rollout 或模型调用，因为评论家的价值和教师的概率本来就要计算；它也会随训练变化：起初权重集中在 0 和 1 两端，之后分散到一半附近。用 128 条后续的估计来检验，VALVE 赋予一半以上权重的步骤中，教师动作确实更好的比例在训练第 10、50、150 步分别为 56.3%、71.9% 和 78.4%，而所有分歧步骤中这一比例为 47.6%。</p>
+<figure class="fig" id="fig-8">
+<div class="sc ws" data-phase="0" id="ws">
+<div class="sc-bar">
+<div aria-label="路线" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>教师偏好的路线<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>另一条路线<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="2" type="button"><span class="sc-tn">3</span>自我纠正的路线<i class="sc-prog"></i></button>
+</div>
+<button aria-pressed="false" class="ctl-btn sc-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button>
+</div>
+<div class="ws-main sc-main">
+<p class="vv-task"><span class="qtag">T</span>Buy a loose-fit women’s top in black, size small, for under $40.</p>
+<div class="ws-grid">
+<div class="browser" id="ws-br"></div>
+<div class="ws-steps" id="ws-steps"></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 8.</b> 同一 WebShop 购买任务的三条成功路线，来自 VALVE 论文的案例研究（图 6）。每一步显示用 VALVE、GRPO 或普通 OPD 训练的策略（Qwen2.5-3B）赋予该动作的概率；动作和概率均来自论文。浏览器窗格为示意，只显示每个动作所作用的页面。点击路线可跳转。</figcaption>
+</figure>
+<p>在教师自己的路线上，三种策略直到最后一步都很有把握，而最后一步 GRPO 给“buy now”的概率只有 0.10，OPD 不到 0.01。在另一条路线上，智能体改写了搜索、选了不同的商品和颜色选项，GRPO 与 OPD 给改写搜索的概率为 0.03，给另一种颜色的概率为 0.09 和 0.15；VALVE 给它们 0.38 和 0.87。用 GRPO 和 OPD 训练的策略各自只保留一条窄路可走，VALVE 三条都保留了。</p>
+</section>
+<section class="chap" id="results">
+<h2><span class="n">6</span>实验结果</h2>
+<p>BEACON 和 Agent-G² 使用相同的骨干模型 Qwen2.5-1.5B 和 7B Instruct 评测，而且 Agent-G² 论文把 BEACON 作为最强的无提示基线，因此两者可以放在同一标尺上比较。在 1.5B 的 ALFWorld 上，GRPO 为 72.8%，GiGPO 为 86.1%，BEACON 为 91.4%，Agent-G² 为 95.3%；在 7B 上依次为 77.6%、90.2%、94.5% 和 98.4%。1.5B 的 Agent-G² 已经超过 7B 的 BEACON，两个 1.5B 模型也都超过以 ReAct 方式使用的 GPT-4o（48.0%）和 Gemini-2.5-Pro（60.3%）。</p>
+<figure class="fig" id="fig-9">
+<div class="fig-box ch" id="rs-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="rs-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">按任务长度</button>
+<button aria-pressed="false" data-v="1" type="button">ALFWorld</button>
+<button aria-pressed="false" data-v="2" type="button">WebShop</button>
+<button aria-pressed="false" data-v="3" type="button">保留的信号</button>
+</div>
+</div>
+<div id="rs"></div>
+</div>
+<figcaption><b>图 9.</b> BEACON 与 Agent-G²。<b>按任务长度</b>：Qwen2.5-1.5B 在不同长度 ALFWorld 任务上的成功率（BEACON 论文，表 1）。<b>ALFWorld</b> 与 <b>WebShop</b>：两种规模下的 ALFWorld 总体成功率与 WebShop 购买成功率（Agent-G² 论文表 1，其中 BEACON 作为基线；Target acc 和 Enumeration 是其中最强的调度类和探测类基线）。<b>保留的信号</b>：训练过程中采样轨迹在完全成功、部分成功和完全失败之间的分布（BEACON 论文，图 4）；未标数字的窄条是印出比例之外的剩余部分。</figcaption>
+</figure>
+<p>任务越长，增益越大。BEACON 相对 GRPO 的提升从短 ALFWorld 任务的 26.2% 增长到长任务的 73.6%；在长任务上，GRPO 跌到 53.5%，BEACON 保持在 92.9%。在最难的 Pick Two 任务上，Agent-G² 在 1.5B 上达到 94.7%。在 ALFWorld 之外，BEACON 把 1.5B 的 ScienceWorld 成功率从 21.1%（GRPO）和 25.8%（GiGPO）提升到 45.3%，WebShop 成功率从 56.8% 提升到 75.6%。在 WebShop 上，Agent-G² 在两种规模下得分均为 92.3，购买成功率为 78.9% 和 84.4%；在 7B 上，探测式枚举在这里得分更高（89.8%），而它在 ALFWorld 上每个训练步的开销是 Agent-G² 的 4.8 倍。</p>
+<p>VALVE 的评测设置不同：学生模型从 1.7B 到 7B，各自配一个训练了 150 步的 GRPO 检查点作为冻结教师，并在 128 个验证环境上评测。对比的基线包括纯强化学习、固定与退火的蒸馏、按熵或散度加权的蒸馏，以及七种结合强化学习与蒸馏的近期方法；VALVE 在每种设置下都取得最好或并列最好的成功率。在 ALFWorld 上，它用 Qwen2.5-3B、Qwen2.5-7B 和 Qwen3-1.7B 分别达到 91.4%、95.3% 和 92.2%，比最强的竞争方法高 5.3–11.7 个百分点。每个学生在 ALFWorld 上都超过了自己的教师，包括 4B 教师带出的 1.7B 学生（92.2% 对 81.3%）；只训练了 50 步的弱教师（34%）也能带出 68% 的学生。在 BFCL 多轮工具调用上，VALVE 把 Qwen3-4B 学生从普通 OPD 的 37.9% 提升到 42.0%。</p>
+<figure class="fig" id="fig-10">
+<div class="fig-box ch" id="vr-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="vr-v" role="group">
+<button aria-pressed="true" data-v="0" type="button">ALFWorld</button>
+<button aria-pressed="false" data-v="1" type="button">WebShop</button>
+<button aria-pressed="false" data-v="2" type="button">GPU 小时</button>
+<button aria-pressed="false" data-v="3" type="button">不同解</button>
+</div>
+</div>
+<div id="vr"></div>
+</div>
+<figcaption><b>图 10.</b> VALVE。<b>ALFWorld</b> 与 <b>WebShop</b>：三个学生模型的成功率，对比 GRPO、固定权重蒸馏以及各组中最强的其他方法（VALVE 论文，表 1）。<b>GPU 小时</b>：Qwen2.5-3B 达到 GRPO 教师成功率 25%、50% 和 100% 所需的累计开销（表 2）。<b>不同解</b>：在 111 个有多个合理解的 ALFWorld 问题上、每题采样八次，至少解出一次的比例（pass@8）以及以至少两种经验证的不同方式解出的比例（图 4）。</figcaption>
+</figure>
+<p>额外的成功并没有以速度或多样性为代价。普通 OPD 最快达到教师水平，但随后停滞。VALVE 在 WebShop 上用 7.54 GPU 小时、在 ALFWorld 上用 14.60 GPU 小时达到教师水平，GRPO 则需要 22.05 和 45.31，开销减少 66–68%，而且 VALVE 之后还在继续提升。在有多个解的 ALFWorld 问题上，VALVE 在八次采样内解出 94.6%，OPD 为 64.0%，GRPO 为 63.1%；VALVE 为其中 42% 的问题找到两个及以上经验证的不同解，另两者分别为 17% 和 13%。</p>
+<p>消融实验指向剂量，而不是教师。在评论家和教师都相同的情况下，给每个 token 相同权重（<span class="mi">g</span> = 1）在 ALFWorld 上得到 74.2%；从门控中去掉评论家的信用得到 81.2%，去掉教师支持度得到 83.5%；把门控反过来、奖励分歧，成功率回落到均匀权重的水平。用回合唯一的奖励替换动作级信用，成功率崩落到 28.1%。按整条轨迹保留或丢弃蒸馏的 RG-OPD，用 Qwen3-1.7B 只达到 73.4%，VALVE 为 92.2%；在有分歧的轨迹中，58.6% 同时包含教师正确的步骤和学生正确的步骤。</p>
+<p>三种方法也都胜过单纯照搬各自的引导。在 oracle 轨迹上微调，ALFWorld 达到 43%，而只用里程碑奖励的 BEACON（γ = 0）达到 81%，完整方法达到 91.4%。在完整专家轨迹上微调达到 56.3%，只在 Agent-G² 重放的前缀上微调为 26.6%，Agent-G² 为 95.3%。处处全强度蒸馏得到 74.2%，VALVE 得到 91.4%。</p>
+</section>
+<section class="chap" id="closing">
+<h2><span class="n">7</span>可以被 rollout 否决的帮助</h2>
+<p>放在一起看，三篇论文沿着同一条轴推进。BEACON 使用环境免费给出、几乎总是正确的帮助：拿起的钥匙就是拿起的钥匙。Agent-G² 借来一整条专家轨迹，它知道怎样完成任务，但可能帮得太多。VALVE 在每个 token 上请教教师，这是最密集的引导，也最可能不适合这个学生在这个状态下的选择，因为完成任务的方式往往不止一种。</p>
+<p>帮助越可能误导，智能体自己的 rollout 就越要精细地控制剂量。BEACON 在每个优势中保留最终结果，里程碑永远不会压过成败。Agent-G² 用它正在训练的那些 rollout 的成功率决定每次领先起步的长度。VALVE 让一个以学生实际获得的回报训练的评论家，逐个 token 地开大或关小教师的影响。在每种做法里，引导决定智能体往哪里看，奖励决定它留下什么。</p>
+</section>
+<section class="chap" id="cite">
+<h2>引用</h2>
+<div class="bibtex"><button type="button">复制</button><pre>@inproceedings{wang2026beacon, title = {Milestone-Guided Policy Learning for Long-Horizon Language Agents}, author = {Wang, Zixuan and Yan, Yuchen and Li, Hongxing and Pan, Teng and Li, Dingming and Zhang, Ruiqing and Lu, Weiming and Xiao, Jun and Zhuang, Yueting and Shen, Yongliang}, booktitle = {Proceedings of the 43rd International Conference on Machine Learning (ICML)}, year = {2026}, note = {arXiv:2605.06078} } @inproceedings{wang-etal-2026-agent-g2, title = {{A}gent-{G}$^2$: {G}aussian Guidance for Agentic Reinforcement Learning}, author = {Wang, Zixuan and Miao, Yanrui and Lu, Zhengxi and Pan, Teng and Qiu, Yiwen and Li, Hongxing and Qiu, Peng and Zhang, Ruiqing and Shen, Yongliang}, booktitle = {Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing}, pages = {6096--6111}, year = {2026}, url = {https://aclanthology.org/2026.emnlp-main.268/} } @inproceedings{wang2027valve, title = {{VALVE}: Critic-Guided On-Policy Distillation for Agentic Reinforcement Learning}, author = {Wang, Zixuan and Zhu, Qianhao and Qiu, Peng and Lu, Zhengxi and Zhang, Kaiwen and Pan, Teng and Qu, Yingqi and Zhang, Ruiqing and Liu, Jing and Shen, Yongliang}, booktitle = {International Conference on Learning Representations (ICLR)}, year = {2027}, url = {https://openreview.net/forum?id=4rfBmjHP2Z} }</pre></div>
+<p style="margin-top:22px;font-size:14.5px">论文：<a class="tx" href="https://arxiv.org/abs/2605.06078" rel="noopener" target="_blank">BEACON</a> （ICML 2026）、<a class="tx" href="https://aclanthology.org/2026.emnlp-main.268/" rel="noopener" target="_blank">Agent-G²</a> （EMNLP 2026）、<a class="tx" href="https://openreview.net/forum?id=4rfBmjHP2Z" rel="noopener" target="_blank">VALVE</a> （ICLR 2027）。代码：<a class="tx" href="https://github.com/ZJU-REAL/BEACON" rel="noopener" target="_blank">ZJU-REAL/BEACON</a>、<a class="tx" href="https://github.com/ZJU-REAL/Agent-G2" rel="noopener" target="_blank">ZJU-REAL/Agent-G2</a>。基准：ALFWorld、WebShop 和 ScienceWorld。</p>
+</section>
+</article>
+</div>
+</main>
+<footer>
+<div class="foot-panel">
+<div class="foot-cta">
+<h3>跨越数字与物理世界，构建终身学习的通才智能体</h3>
+<p>浙江大学 REAL Lab</p>
+</div>
+<div class="foot-side">
+<div class="foot-icons">
+<a aria-label="GitHub" class="foot-social" href="https://github.com/ZJU-REAL" rel="noopener" target="_blank" title="GitHub"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg></a>
+<a aria-label="Hugging Face" class="foot-social" href="https://huggingface.co/ZJU-REAL" rel="noopener" target="_blank" title="Hugging Face"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M1.4446 11.5059c0 1.1021.1673 2.1585.4847 3.1563-.0378-.0028-.0691-.0058-.1058-.0058-.4209 0-.8015.16-1.0704.4512-.3454.3737-.4984.8335-.4316 1.293a1.576 1.576 0 0 0 .2148.5978c-.2319.1864-.4018.4456-.4844.7578-.0646.2448-.131.7543.2149 1.2794a1.4552 1.4552 0 0 0-.0625.1055c-.208.3923-.2207.8372-.0371 1.25.2783.6258.9696 1.1175 2.3126 1.6467.8356.3292 1.5988.5411 1.6056.543 1.1046.2847 2.104.4277 2.969.4277 1.4173 0 2.4754-.3849 3.1525-1.1446 1.538.2651 2.791.1403 3.592.006.6773.7555 1.7332 1.1387 3.1467 1.1387.8649 0 1.8643-.143 2.969-.4278.0068-.0019.77-.2138 1.6056-.543 1.343-.5292 2.0343-1.0208 2.3126-1.6466.1836-.4129.171-.8577-.037-1.25a1.4685 1.4685 0 0 0-.0626-.1056c.346-.525.2795-1.0346.2149-1.2793-.0826-.3122-.2525-.5714-.4844-.7579.11-.1816.1831-.3788.2148-.5977.0669-.4595-.0862-.9193-.4316-1.293-.2688-.2913-.6495-.4513-1.0704-.4513-.0209 0-.0376.0008-.0588.0018.3162-.9966.4846-2.0518.4846-3.1523 0-5.807-4.7362-10.5144-10.5789-10.5144-5.8426 0-10.5788 4.7073-10.5788 10.5144Zm10.5788-9.4831c5.2727 0 9.5476 4.246 9.5476 9.483a9.4201 9.4201 0 0 1-.2696 2.2365c-.0039-.0047-.0079-.011-.0117-.0156-.274-.3255-.6679-.5059-1.1075-.5059-.352 0-.714.1155-1.0763.3438-.2403.1517-.5058.422-.7793.7598-.2534-.3492-.608-.5832-1.0137-.6465a1.5174 1.5174 0 0 0-.2344-.0176c-.9263 0-1.4828.7993-1.6935 1.5177-.1046.2426-.6065 1.3482-1.3614 2.0978-1.1681 1.1601-1.4458 2.3534-.8396 3.6382-.843.1029-1.5836.0927-2.365-.006.5906-1.212.3626-2.4388-.8426-3.6322-.755-.7496-1.2568-1.8552-1.3614-2.0978-.2107-.7184-.7673-1.5177-1.6935-1.5177-.078 0-.1568.0054-.2344.0176-.4057.0633-.7604.2973-1.0137.6465-.2735-.3379-.539-.6081-.7794-.7598-.3622-.2283-.7243-.3438-1.0762-.3438-.4266 0-.8094.171-1.0821.4786a9.4208 9.4208 0 0 1-.2598-2.1936c0-5.237 4.2749-9.483 9.5475-9.483zM8.6443 7.0036c-.4838.0043-.9503.2667-1.1934.7227-.3536.6633-.1006 1.4873.5645 1.84.351.1862.4883-.5261.836-.6485.3107-.1095.841.399 1.0078.086.3536-.6634.1025-1.4874-.5625-1.84a1.3659 1.3659 0 0 0-.6524-.1602Zm6.8403 0c-.2199-.002-.4426.05-.6504.1602-.665.3526-.9181 1.1766-.5645 1.84.1669.313.6971-.1955 1.0079-.086.3476.1224.4867.8347.838.6485.6649-.3527.916-1.1767.5624-1.84-.243-.456-.7096-.7184-1.1934-.7227Zm-9.7565 1.418a.8768.8768 0 0 0-.877.877c0 .4846.3925.877.877.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zm12.6434 0c-.4845 0-.879.3925-.879.877 0 .4846.3945.877.879.877a.8768.8768 0 0 0 .877-.877.8768.8768 0 0 0-.877-.877zM8.7927 11.459c-.179-.003-.2793.1107-.2793.416 0 .8097.3874 2.125 1.4279 2.924.207-.7123 1.3453-1.2832 1.5079-1.2012.2315.1167.2191.4417.6074.7266.3884-.285.374-.6098.6056-.7266.1627-.082 1.3009.4889 1.5079 1.2012 1.0404-.799 1.4278-2.1144 1.4278-2.924 0-1.2212-1.583.6402-3.5413.6485-1.4686-.0061-2.7266-1.0558-3.2639-1.0645zM4.312 14.4768c.5792.365 1.6964 2.2751 2.1056 3.0177.1371.2488.371.3536.582.3536.4188 0 .7465-.4138.0391-.9395-1.0636-.791-.6914-2.0846-.1836-2.1642a.4302.4302 0 0 1 .0664-.004c.4616 0 .666.7892.666.7892s.5959 1.4898 1.6213 2.508c.942.9356 1.062 1.703.4961 2.6661-.0164-.004-.0159.0236-.1484.2149-.1853.2673-.4322.4688-.7188.6152-.5062.2269-1.1397.2696-1.7833.2696-1.037 0-2.1017-.1824-2.6975-.336-.0293-.0075-3.6505-.9567-3.1916-1.8224.0771-.1454.2033-.2031.3633-.2031.6463 0 1.823.9551 2.3283.9551.113 0 .196-.0865.2285-.2031.2249-.8045-3.2787-1.0522-2.9846-2.1642.0519-.1967.193-.2757.3907-.2754.854 0 2.7704 1.4923 3.172 1.4923.0307 0 .0525-.0085.0645-.0274.2012-.3227.1096-.5865-1.3087-1.4395-1.4182-.8533-2.4315-1.329-1.8653-1.9416.0651-.0707.1574-.1015.2695-.1015.8611.0002 2.8948 1.84 2.8948 1.84s.5487.5683.8809.5683c.0762 0 .1416-.0315.1855-.1054.2355-.3946-2.1858-2.2183-2.3224-2.971-.0926-.51.0641-.7676.3555-.7676-.0006.008.1701-.0285.4942.1759zm16.2257.5918c-.1366.7526-2.5579 2.5764-2.3224 2.9709.044.074.1092.1055.1855.1055.3321 0 .881-.5684.881-.5684s2.0336-1.8397 2.8947-1.84c.1121 0 .2044.0308.2695.1016.5662.6125-.447 1.0882-1.8653 1.9415-1.4183.853-1.51 1.1168-1.3087 1.4396.012.0188.0337.0273.0644.0273.4016 0 2.3181-1.4923 3.1721-1.4923.1977-.0002.3388.0787.3907.2754.294 1.112-3.2095 1.3597-2.9846 2.1642.0325.1166.1156.2032.2285.2032.5054 0 1.682-.9552 2.3283-.9552.16 0 .2862.0577.3633.2032.459.8656-3.1623 1.8149-3.1916 1.8224-.5958.1535-1.6605.336-2.6975.336-.6351 0-1.261-.0409-1.7638-.2599-.2949-.1472-.5488-.3516-.7383-.625-.0411-.0682-.1026-.1476-.1426-.205-.5726-.9679-.455-1.7371.4903-2.676 1.0254-1.0182 1.6212-2.508 1.6212-2.508s.2044-.7891.666-.7891a.4318.4318 0 0 1 .0665.0039c.5078.0796.88 1.3732-.1836 2.1642-.7074.5257-.3797.9395.039.9395.211 0 .445-.1047.5821-.3535.4092-.7426 1.5264-2.6527 2.1056-3.0178.5588-.3524.99-.1816.8497.5918z"></path></svg></a>
+<a aria-label="小红书" class="foot-social" href="https://www.xiaohongshu.com/user/profile/67d84bef000000000d008f18" rel="noopener" target="_blank" title="小红书"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"></path></svg></a>
+<a aria-label="X" class="foot-social" href="https://x.com/zjureal" rel="noopener" target="_blank" title="X"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"></path></svg></a>
+<a aria-label="Google Scholar" class="foot-social" href="https://scholar.google.com/citations?user=UT3NzFAAAAAJ" rel="noopener" target="_blank" title="Google Scholar"><svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24"><path d="M5.242 13.769L0 9.5 12 0l12 9.5-5.242 4.269C17.548 11.249 14.978 9.5 12 9.5c-2.977 0-5.548 1.748-6.758 4.269zM12 10a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"></path></svg></a>
+</div>
+<p>syl [AT] zju.edu.cn</p>
+</div>
+</div>
+<div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
+</footer>
+<script src="../blog.js?v=20261122b"></script>
+<script src="../../../blog/agentic-rl-guidance/post.js?v=20261220"></script>
+</body>
+</html>

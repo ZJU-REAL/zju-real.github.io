@@ -1,0 +1,46 @@
+# Mirror the site to the lab server a3 (120.46.13.24), which serves https://www.zjureal.com.
+# The server cannot reach GitHub, so GitHub pushes to it. The key in A3_DEPLOY_KEY belongs to the
+# server account zjudeploy and is locked to `rrsync /opt/zjureal-site` (no shell, no other paths).
+name: Deploy to a3 (www.zjureal.com)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-a3
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.A3_DEPLOY_KEY }}
+          HOSTS: ${{ secrets.A3_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/a3_deploy && chmod 600 ~/.ssh/a3_deploy
+          printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts
+
+      - name: Rsync site to a3
+        run: |
+          rsync -rlptz --delete --omit-dir-times \
+            --exclude '.git' --exclude '.github' --exclude '_fl' --exclude 'tools' --exclude '.claude' \
+            --exclude 'CNAME' --exclude '.DS_Store' \
+            -e "ssh -i ~/.ssh/a3_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30" \
+            ./ zjudeploy@120.46.13.24:./
+
+      - name: Check https://www.zjureal.com
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://www.zjureal.com/) && [ "$code" = 200 ] && { echo "www.zjureal.com 200 at $sha"; exit 0; }
+            sleep 10
+          done
+          echo "www.zjureal.com returned $code"; exit 1

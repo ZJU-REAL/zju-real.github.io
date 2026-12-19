@@ -16,17 +16,17 @@
 <meta property="og:description" content="Show the teacher only what the current repair stage needs, one stage at a time: 9.6% → 16.4% pass@1 on SWE-bench Verified with a 4B model.">
 <meta property="og:image" content="https://zjureal.com/images/blog/swe-ladder-banner.jpg">
 <meta property="og:url" content="https://zjureal.com/blog/swe-ladder/">
-<meta property="article:published_time" content="2026-11-15">
+<meta property="article:published_time" content="2026-10-24">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zjureal">
 <link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="../../styles.css?v=20261220b">
-<link rel="stylesheet" href="../blog.css?v=20261122d">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
 <link rel="stylesheet" href="post.css?v=20261122">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation","datePublished":"2026-11-15","image":"https://zjureal.com/images/blog/swe-ladder-banner.jpg","url":"https://zjureal.com/blog/swe-ladder/","author":[{"@type":"Person","name":"Xudong Cai"},{"@type":"Person","name":"Zhengxi Lu"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Jian Shao"},{"@type":"Person","name":"Jun Xiao"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2610.33667"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation","datePublished":"2026-10-24","image":"https://zjureal.com/images/blog/swe-ladder-banner.jpg","url":"https://zjureal.com/blog/swe-ladder/","author":[{"@type":"Person","name":"Xudong Cai"},{"@type":"Person","name":"Zhengxi Lu"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Jian Shao"},{"@type":"Person","name":"Jun Xiao"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2610.33667"}</script>
 </head>
 <body id="top">
 
@@ -52,7 +52,7 @@
 <main class="post">
 
 <header class="post-head">
-  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>November 15, 2026</span><span class="dot"></span><span>Code agents · Reinforcement learning</span><span class="dot"></span><span>12 min read</span></p>
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>October 24, 2026</span><span class="dot"></span><span>Code agents · Reinforcement learning</span><span class="dot"></span><span>12 min read</span></p>
   <h1>SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation</h1>
   <p class="post-dek">A software-engineering agent has to find the bug, reproduce it and fix it, but its training signal usually comes from one test result at the end. SWE-Ladder gives a frozen teacher only the slice of the verified repair that the current stage needs, and climbs the stages in repair order.</p>
   <div class="post-byline">

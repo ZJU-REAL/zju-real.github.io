@@ -15,17 +15,17 @@
 <meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
 <meta content="Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG" property="og:title"/>
 <meta content="同一个修复，能补全一个问题缺失的一跳，也会让另一个证据本已充分的问题走偏。Remedy-RAG 从过去的运行中学习工作流何时胜过不干预，并只在那里部署它。" property="og:description"/>
-<meta content="https://zjureal.com/images/blog/covers/remedy-rag.svg" property="og:image"/>
+<meta content="https://zjureal.com/images/blog/remedy-rag-banner.jpg" property="og:image"/>
 <meta content="https://zjureal.com/zh/blog/remedy-rag/" property="og:url"/>
-<meta content="2026-12-10" property="article:published_time"/>
+<meta content="2026-11-22" property="article:published_time"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <meta content="@zjureal" name="twitter:site"/>
 <link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220b" rel="stylesheet"/>
-<link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
 <link href="../../../blog/remedy-rag/post.css?v=20261212" rel="stylesheet"/>
 
 </head>
@@ -50,7 +50,7 @@
 </nav>
 <main class="post">
 <header class="post-head">
-<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 10 日</span><span class="dot"></span><span>智能体 RAG · 自进化智能体</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 11 月 22 日</span><span class="dot"></span><span>智能体 RAG · 自进化智能体</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
 <h1>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h1>
 <p class="post-dek">智能体 RAG 系统会留下成千上万次运行记录，其中蕴含大量修复不良证据的经验。把这些经验处处套用，会让一些答案变得更差：能补全一个问题缺失一跳的修复，会让另一个证据本已充分的问题走偏。Remedy-RAG 从过去的运行中找出有哪些工作流，在每个工作流将被使用的证据条件下检验它是否胜过不干预，并只在增益得到认证的地方部署它。</p>
 <div class="post-byline">
@@ -60,7 +60,7 @@
 </div>
 <div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2612.11788" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/Remedy-RAG" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a></div>
 </div>
-<figure class="post-cover"><img alt="动画插图：一条粗墨线穿过一张撕开的纸片，到达一个圆点后分成三支；两支虚线在空心圆环处停下，只有一支继续延伸到远端" height="400" src="../../../images/blog/covers/remedy-rag-animated.svg" width="600"/></figure>
+<figure class="post-banner"><img alt="水彩图书馆场景：机器人先用小仪表检查三张检索到的卡片，再从配方盒中抽出一张发光的卡片；另一个手持完整卡片的机器人径直走过，没有打开配方盒" height="465" src="../../../images/blog/remedy-rag-banner.jpg" style="aspect-ratio:1800/465" width="1800"/></figure>
 </header>
 <div class="post-body">
 <nav aria-label="目录" class="toc">

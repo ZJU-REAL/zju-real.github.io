@@ -15,17 +15,17 @@
 <meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
 <meta content="EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering" property="og:title"/>
 <meta content="将干预向量作为推理服务功能：在 vLLM 中按请求施加干预，比现有框架快 10.8–22.3 倍。" property="og:description"/>
-<meta content="https://zjureal.com/images/blog/covers/easysteer.svg" property="og:image"/>
+<meta content="https://zjureal.com/images/blog/easysteer-banner.jpg" property="og:image"/>
 <meta content="https://zjureal.com/zh/blog/easysteer/" property="og:url"/>
-<meta content="2026-11-17" property="article:published_time"/>
+<meta content="2025-09-29" property="article:published_time"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <meta content="@zjureal" name="twitter:site"/>
 <link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220b" rel="stylesheet"/>
-<link href="../../../blog/blog.css?v=20261122d" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
 <link href="../../../blog/easysteer/post.css?v=20261122" rel="stylesheet"/>
 
 </head>
@@ -50,7 +50,7 @@
 </nav>
 <main class="post">
 <header class="post-head">
-<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 11 月 17 日</span><span class="dot"></span><span>大模型激活干预 · 推理系统</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2025 年 9 月 29 日</span><span class="dot"></span><span>大模型激活干预 · 推理系统</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
 <h1>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h1>
 <p class="post-dek">激活干预在推理时调整模型的隐藏状态，无需重新训练即可改变模型行为。EasySteer 将其作为推理服务的一项功能：干预向量内置于 vLLM，按请求挂载，仅损失少量吞吐量。</p>
 <div class="post-byline">
@@ -60,7 +60,7 @@
 </div>
 <div class="post-links"><a class="pill-btn solid" href="https://aclanthology.org/2026.emnlp-demos.3/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/EasySteer" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://zjureal.com/EasySteer/latest/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M8 7h8M8 11h6"></path></svg>文档</a></div>
 </div>
-<figure class="post-cover"><img alt="动画：一条墨线向右上方延伸，在节点处停顿，随后被轻推至新的方向，穿过一把撕裂的纸扇" height="400" src="../../../images/blog/covers/easysteer-animated.svg" width="600"/></figure>
+<figure class="post-banner"><img alt="水彩场景：机器人用一张笑脸卡和一张哭脸卡锻造出发光的箭头；高速传送带上的包裹各自带着小箭头穿过推理引擎，出来时变成不同颜色的对话气泡" height="467" src="../../../images/blog/easysteer-banner.jpg" style="aspect-ratio:1800/467" width="1800"/></figure>
 </header>
 <div class="post-body">
 <nav aria-label="目录" class="toc">

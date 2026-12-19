@@ -36,6 +36,11 @@ PAGES = [('index.html', '', 1.0), ('about.html', 'about.html', .8), ('research.h
          ('blog/papergym/index.html', 'blog/papergym/', .8),
          ('blog/knowu-memu/index.html', 'blog/knowu-memu/', .8),
          ('blog/remedy-rag/index.html', 'blog/remedy-rag/', .8),
+         ('blog/sdar-retireopd/index.html', 'blog/sdar-retireopd/', .8),
+         ('blog/inftythink/index.html', 'blog/inftythink/', .8),
+         ('blog/agentic-rl-guidance/index.html', 'blog/agentic-rl-guidance/', .8),
+         ('blog/step-in-step-out/index.html', 'blog/step-in-step-out/', .8),
+         ('blog/agent-skills/index.html', 'blog/agent-skills/', .8),
          ('people.html', 'people.html', .7), ('join.html', 'join.html', .7)]
 
 
@@ -195,7 +200,12 @@ lines = ['# REAL Lab, Zhejiang University', '',
          f'[ageval: Composable and Durable Evaluation for Long-Running Agents]({SITE}/blog/ageval/), '
          f'[PaperGym: Turning Papers into Training Environments for Research Planning]({SITE}/blog/papergym/), '
          f'[Knowing the User: Memory, Preference and Initiative for Personal Phone Agents]({SITE}/blog/knowu-memu/), '
-         f'[Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG]({SITE}/blog/remedy-rag/)',
+         f'[Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG]({SITE}/blog/remedy-rag/), '
+         f'[Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL]({SITE}/blog/sdar-retireopd/), '
+         f'[Think, Summarize, Continue: Reasoning Past the Context Window]({SITE}/blog/inftythink/), '
+         f'[How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL]({SITE}/blog/agentic-rl-guidance/), '
+         f'[Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning]({SITE}/blog/step-in-step-out/), '
+         f'[Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes]({SITE}/blog/agent-skills/)',
          f'- [People]({SITE}/people.html) and [Join Us]({SITE}/join.html)',
          f'- Chinese version of the whole site (中文版): {SITE}/zh/', '',
          '## Links', '',

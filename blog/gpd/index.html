@@ -14,19 +14,19 @@
 <meta property="og:site_name" content="REAL Lab, Zhejiang University">
 <meta property="og:title" content="GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models">
 <meta property="og:description" content="Use the scene's true geometry as a teacher's privilege during training, and deploy an RGB-only model that has absorbed it.">
-<meta property="og:image" content="https://zjureal.com/images/blog/covers/gpd.svg">
+<meta property="og:image" content="https://zjureal.com/images/blog/gpd-banner.jpg">
 <meta property="og:url" content="https://zjureal.com/blog/gpd/">
-<meta property="article:published_time" content="2026-10-20">
+<meta property="article:published_time" content="2026-10-08">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zjureal">
 <link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="../../styles.css?v=20261220b">
-<link rel="stylesheet" href="../blog.css?v=20261122d">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
 <link rel="stylesheet" href="post.css?v=20261122">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models","datePublished":"2026-10-20","image":"https://zjureal.com/images/blog/covers/gpd.svg","url":"https://zjureal.com/blog/gpd/","author":[{"@type":"Person","name":"Hongxing Li"},{"@type":"Person","name":"Yixin Li"},{"@type":"Person","name":"Dingming Li"},{"@type":"Person","name":"Zixuan Wang"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2610.12355"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models","datePublished":"2026-10-08","image":"https://zjureal.com/images/blog/gpd-banner.jpg","url":"https://zjureal.com/blog/gpd/","author":[{"@type":"Person","name":"Hongxing Li"},{"@type":"Person","name":"Yixin Li"},{"@type":"Person","name":"Dingming Li"},{"@type":"Person","name":"Zixuan Wang"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://arxiv.org/abs/2610.12355"}</script>
 </head>
 <body id="top">
 
@@ -52,7 +52,7 @@
 <main class="post">
 
 <header class="post-head">
-  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>October 20, 2026</span><span class="dot"></span><span>Spatial intelligence · Reinforcement learning</span><span class="dot"></span><span>10 min read</span></p>
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>October 8, 2026</span><span class="dot"></span><span>Spatial intelligence · Reinforcement learning</span><span class="dot"></span><span>10 min read</span></p>
   <h1>GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models</h1>
   <p class="post-dek">Vision-language models misjudge depth and direction because RGB frames carry no geometry. GPD hands the scene's true geometry to a teacher during training, only the parts each question needs, and deploys a model that still sees RGB alone.</p>
   <div class="post-byline">
@@ -65,7 +65,7 @@
       <a class="pill-btn" href="https://github.com/ZJU-REAL/GPD" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a>
     </div>
   </div>
-  <figure class="post-cover"><img src="../../images/blog/covers/gpd-animated.svg" alt="Animated drawing: an ink path leaves a torn paper cube, bends at a node and reaches a flat sheet, on which a faint outline of the cube appears" width="600" height="400"></figure>
+  <figure class="post-banner"><img src="../../images/blog/gpd-banner.jpg" style="aspect-ratio:1800/467" alt="Watercolour scene: a teacher robot with three-lens spectacles picks one of three views of a living room, depth, object outlines or a floor plan, and whispers to a student robot who sees only the ordinary photo and pictures the distance between the sofa and the lamp" width="1800" height="467"></figure>
 </header>
 
 <div class="post-body">

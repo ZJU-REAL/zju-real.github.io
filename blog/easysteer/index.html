@@ -14,19 +14,19 @@
 <meta property="og:site_name" content="REAL Lab, Zhejiang University">
 <meta property="og:title" content="EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering">
 <meta property="og:description" content="Steering vectors as a serving feature: per-request steering inside vLLM, 10.8–22.3× faster than existing frameworks.">
-<meta property="og:image" content="https://zjureal.com/images/blog/covers/easysteer.svg">
+<meta property="og:image" content="https://zjureal.com/images/blog/easysteer-banner.jpg">
 <meta property="og:url" content="https://zjureal.com/blog/easysteer/">
-<meta property="article:published_time" content="2026-11-17">
+<meta property="article:published_time" content="2025-09-29">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zjureal">
 <link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="../../styles.css?v=20261220b">
-<link rel="stylesheet" href="../blog.css?v=20261122d">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
 <link rel="stylesheet" href="post.css?v=20261122">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering","datePublished":"2026-11-17","image":"https://zjureal.com/images/blog/covers/easysteer.svg","url":"https://zjureal.com/blog/easysteer/","author":[{"@type":"Person","name":"Haolei Xu"},{"@type":"Person","name":"Xinyu Mei"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Rui Zhou"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://aclanthology.org/2026.emnlp-demos.3/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering","datePublished":"2025-09-29","image":"https://zjureal.com/images/blog/easysteer-banner.jpg","url":"https://zjureal.com/blog/easysteer/","author":[{"@type":"Person","name":"Haolei Xu"},{"@type":"Person","name":"Xinyu Mei"},{"@type":"Person","name":"Yuchen Yan"},{"@type":"Person","name":"Rui Zhou"},{"@type":"Person","name":"Wenqi Zhang"},{"@type":"Person","name":"Weiming Lu"},{"@type":"Person","name":"Yueting Zhuang"},{"@type":"Person","name":"Yongliang Shen"}],"publisher":{"@type":"ResearchOrganization","name":"REAL Lab, Zhejiang University","url":"https://zjureal.com/"},"isBasedOn":"https://aclanthology.org/2026.emnlp-demos.3/"}</script>
 </head>
 <body id="top">
 
@@ -52,7 +52,7 @@
 <main class="post">
 
 <header class="post-head">
-  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>November 17, 2026</span><span class="dot"></span><span>LLM steering · Inference systems</span><span class="dot"></span><span>12 min read</span></p>
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>September 29, 2025</span><span class="dot"></span><span>LLM steering · Inference systems</span><span class="dot"></span><span>12 min read</span></p>
   <h1>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h1>
   <p class="post-dek">Steering changes what a language model does by nudging its hidden states at inference time, with no retraining. EasySteer makes it a serving feature: steering vectors are built into vLLM, attached per request, and cost only a small fraction of throughput.</p>
   <div class="post-byline">
@@ -66,7 +66,7 @@
       <a class="pill-btn" href="https://zjureal.com/EasySteer/latest/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>Docs</a>
     </div>
   </div>
-  <figure class="post-cover"><img src="../../images/blog/covers/easysteer-animated.svg" alt="Animated drawing: an ink path heads up and to the right, pauses at a node, and is nudged onto a new course across a torn paper fan" width="600" height="400"></figure>
+  <figure class="post-banner"><img src="../../images/blog/easysteer-banner.jpg" style="aspect-ratio:1800/467" alt="Watercolour scene: a robot forges a glowing arrow from a smiling card and a frowning card, parcels on a fast conveyor each carry their own small arrow through a serving machine, and come out as speech bubbles of different colours" width="1800" height="467"></figure>
 </header>
 
 <div class="post-body">

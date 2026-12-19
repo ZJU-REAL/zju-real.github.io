@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261220b">
-<link rel="stylesheet" href="blog/blog.css?v=20261122h">
+<link rel="stylesheet" href="styles.css?v=20261220c">
+<link rel="stylesheet" href="blog/blog.css?v=20261220c">
 </head>
 <body>
 
@@ -77,93 +77,138 @@
       </div>
     </div>
     <div class="blog-list">
-      <a class="bcard" href="blog/ageval/">
-        <img src="blog/ageval/media/ageval-2min.jpg" alt="ageval walkthrough title card: an owl mascot with a map beside the question how do we evaluate long-running agents" loading="lazy">
+      <a class="bcard titlecard" href="blog/ageval/">
+        <img src="images/blog/covers/ageval-card.jpg" alt="Title card: the ageval owl in a cap holds a pencil over a map, beside the question how do we evaluate long-running agents" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Agent evaluation</span><span>December 19, 2026</span><span>14 min read</span></p>
+          <p class="bcard-meta"><span class="tag">Agent evaluation</span><span>December 17, 2026</span><span>14 min read</span></p>
           <h3>ageval: Composable and Durable Evaluation for Long-Running Agents</h3>
           <p>Keep the task and its grading fixed, swap models, harnesses and environments through plugins locked before launch, and resume a crashed run from paired logs and snapshots. At a 10% request fault rate, resuming completes 75.6% of runs against 33.3% for restarting; seven models diverge by task type.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard drawing" href="blog/remedy-rag/">
-        <img src="images/blog/covers/remedy-rag-animated.svg" alt="Animated drawing: a thick ink line crosses a torn paper card into a dot and branches three ways; two dashed branches stop short at open rings, and one carries on" loading="lazy">
+      <a class="bcard titlecard" href="blog/drbenchpro/">
+        <img src="images/blog/covers/drbenchpro-card.jpg" alt="Watercolour title card: two robots hold up reports beside a knowledge tree, one lit wide and one lit deep, with the question how wide, how deep is a research report" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Agentic RAG</span><span>December 10, 2026</span><span>12 min read</span></p>
-          <h3>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h3>
-          <p>The repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG tests each workflow from past runs against doing nothing, state by state, and deploys only certified gains: 50.8 macro F1 with a frozen Qwen3-8B and 80.1% less offline compute.</p>
-          <span class="bcard-more">Read the post →</span>
-        </div>
-      </a>
-      <a class="bcard drawing" href="blog/knowu-memu/">
-        <img src="images/blog/covers/knowu-memu-animated.svg" alt="Animated drawing: a thick ink line loops back through a trail of dots before reaching a torn paper phone" loading="lazy">
-        <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Mobile agents</span><span>December 2, 2026</span><span>14 min read</span></p>
-          <h3>Knowing the User: Memory, Preference and Initiative for Personal Phone Agents</h3>
-          <p>A personal phone agent must bring in the user’s own context: what they did, what they like, and whether they want help. MemU-Bench and KnowU-Bench test all three. GPT-5.5 needs app-organized memory to go from 15.7 to 66.9 SPL, and no open model passes 12% on hard personalized tasks.</p>
-          <span class="bcard-more">Read the post →</span>
-        </div>
-      </a>
-      <a class="bcard" href="blog/papergym/">
-        <img src="images/blog/papergym-banner.jpg" alt="A paper split into a question and a rubric, a student robot writing a plan in an outdoor gym, and a robot checking it against the rubric" loading="lazy">
-        <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">AI Scientist</span><span>December 1, 2026</span><span>12 min read</span></p>
-          <h3>PaperGym: Turning Papers into Training Environments for Research Planning</h3>
-          <p>Each paper becomes a question and a rubric drawn from different sections, so only 3.7% of criteria leak from the question. Training uses the rubric twice, for self-distillation and then as the GRPO reward; a trained Qwen3-8B scores 73.48 on ResearchQA, above Kimi K2.6.</p>
-          <span class="bcard-more">Read the post →</span>
-        </div>
-      </a>
-      <a class="bcard drawing" href="blog/drbenchpro/">
-        <img src="images/blog/covers/drbenchpro-animated.svg" alt="Animated drawing: ink rays of different lengths grow from one root dot across a torn paper fan" loading="lazy">
-        <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Deep research</span><span>November 26, 2026</span><span>13 min read</span></p>
+          <p class="bcard-meta"><span class="tag">Deep research</span><span>November 25, 2026</span><span>13 min read</span></p>
           <h3>DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents</h3>
           <p>Two reports can satisfy the same number of rubrics and still be wide and shallow or narrow and deep. 144 Wikipedia-derived cases with hidden rubric trees score breadth and depth separately; the best of 16 agents covers 57.04%.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard" href="blog/worldmembench/">
-        <video src="blog/worldmembench/media/cover-cube.mp4" poster="blog/worldmembench/media/cover-cube.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+      <a class="bcard titlecard" href="blog/remedy-rag/">
+        <img src="images/blog/covers/remedy-rag-card.jpg" alt="Watercolour title card: a librarian robot pulls one card from a recipe box after checking its search results, beside the question when does a workflow actually help" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">World models</span><span>November 22, 2026</span><span>12 min read</span></p>
-          <h3>WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models</h3>
-          <p>Turn the camera away and come back: is it the same world, and did what was happening keep happening? 260 cases, nine video world models, and memory that fades with every return.</p>
+          <p class="bcard-meta"><span class="tag">Agentic RAG</span><span>November 22, 2026</span><span>12 min read</span></p>
+          <h3>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h3>
+          <p>The repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG tests each workflow from past runs against doing nothing, state by state, and deploys only certified gains: 50.8 macro F1 with a frozen Qwen3-8B and 80.1% less offline compute.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard" href="blog/agent-jev/">
-        <img src="images/blog/agent-jev-banner.jpg" alt="An amber actor robot, a blue judge robot with a magnifying glass, and a green teacher robot at a board" loading="lazy">
+      <a class="bcard titlecard" href="blog/agent-jev/">
+        <img src="images/blog/covers/agent-jev-card.jpg" alt="An amber actor robot, a blue judge robot with a magnifying glass, and a green teacher robot at a board" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Agentic AI</span><span>November 22, 2026</span><span>14 min read</span></p>
+          <p class="bcard-meta"><span class="tag">Agentic AI</span><span>November 12, 2026</span><span>14 min read</span></p>
           <h3>Actor, Judge, or Teacher? Understanding Decision Models in Long-Horizon Agents</h3>
           <p>Decision models such as JEV struggle to act when subgoals must be met in order, yet judged in hindsight they teach a 1.5B policy that outperforms them: 72.8% → 82.9% on ALFWorld and 56.8% → 71.4% on WebShop.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard drawing" href="blog/easysteer/">
-        <img src="images/blog/covers/easysteer-animated.svg" alt="Animated drawing: an ink path is nudged onto a new course across a torn paper fan" loading="lazy">
+      <a class="bcard titlecard" href="blog/knowu-memu/">
+        <img src="images/blog/covers/knowu-memu-card.jpg" alt="Watercolour title card: a robot at a café table offers the user a coffee card and a tea card and asks a question, with the question does your phone agent know you" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">LLM steering</span><span>November 17, 2026</span><span>12 min read</span></p>
-          <h3>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h3>
-          <p>Steering vectors built into vLLM and attached per request: 81–91% of vLLM's throughput with steering on, and 10.8–22.3× faster than existing steering frameworks. EMNLP 2026 System Demonstrations.</p>
+          <p class="bcard-meta"><span class="tag">Mobile agents</span><span>October 30, 2026</span><span>14 min read</span></p>
+          <h3>Knowing the User: Memory, Preference and Initiative for Personal Phone Agents</h3>
+          <p>A personal phone agent must bring in the user’s own context: what they did, what they like, and whether they want help. MemU-Bench and KnowU-Bench test all three. GPT-5.5 needs app-organized memory to go from 15.7 to 66.9 SPL, and no open model passes 12% on hard personalized tasks.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard" href="blog/swe-ladder/">
-        <img src="images/blog/swe-ladder-banner.jpg" alt="A student robot climbs a ladder with LOC, REP and PATCH rungs while a frozen teacher holds up one evidence card" loading="lazy">
+      <a class="bcard titlecard" href="blog/swe-ladder/">
+        <img src="images/blog/covers/swe-ladder-card.jpg" alt="A student robot climbs a ladder with LOC, REP and PATCH rungs while a frozen teacher holds up one evidence card" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Code agents</span><span>November 15, 2026</span><span>12 min read</span></p>
+          <p class="bcard-meta"><span class="tag">Code agents</span><span>October 24, 2026</span><span>12 min read</span></p>
           <h3>SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation</h3>
           <p>Show a frozen teacher only the slice of the verified repair that the current stage needs, and teach localization, reproduction and patching in repair order: 9.6% → 16.4% pass@1 on SWE-bench Verified with a 4B model.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>
-      <a class="bcard drawing" href="blog/gpd/">
-        <img src="images/blog/covers/gpd-animated.svg" alt="Animated drawing: an ink path runs from a torn paper cube to a flat sheet, where a faint outline of the cube appears" loading="lazy">
+      <a class="bcard titlecard" href="blog/worldmembench/">
+        <img src="images/blog/covers/worldmembench-card.jpg" alt="Watercolour title card: the same room after the camera returns, with a faint extra cube marking a memory error and a referee robot with a checklist, beside the question does a world model remember what it showed" loading="lazy">
         <div class="bcard-in">
-          <p class="bcard-meta"><span class="tag">Spatial intelligence</span><span>October 20, 2026</span><span>10 min read</span></p>
+          <p class="bcard-meta"><span class="tag">World models</span><span>October 13, 2026</span><span>12 min read</span></p>
+          <h3>WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models</h3>
+          <p>Turn the camera away and come back: is it the same world, and did what was happening keep happening? 260 cases, nine video world models, and memory that fades with every return.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/gpd/">
+        <img src="images/blog/covers/gpd-card.jpg" alt="Watercolour title card: a teacher robot with three-lens spectacles picks one 3D view of a living room for its student, with the question which 3D view should the teacher see" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Spatial intelligence</span><span>October 8, 2026</span><span>10 min read</span></p>
           <h3>GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models</h3>
           <p>A teacher that sees question-routed depth, semantic and bird's-eye-view cues trains an RGB-only model: 57.1 on VSI-Bench with Qwen3-VL-4B, ahead of GRPO and answer-privileged self-distillation.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/agent-skills/">
+        <img src="images/blog/covers/agent-skills-card.jpg" alt="Watercolour title card: robots at a workbench hold skills as a note dissolving into one robot, a note being written, and a picture card, beside the question where should an agent’s skills live" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Self-evolving agents</span><span>October 8, 2026</span><span>16 min read</span></p>
+          <h3>Rethinking the Agent Skill: Where It Lives, Who Writes It, What It Looks Like, When It Changes</h3>
+          <p>Agent skills are usually text files written in advance and pasted into the prompt unchanged. Four papers each change one default: Skill0 trains skills into the weights, SkillRise trains agents to write skills for the next task, ViSkill draws them as images, and EvoSkill-GUI repairs them at deployment without training.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/sdar-retireopd/">
+        <img src="images/blog/covers/sdar-retireopd-card.jpg" alt="Watercolour title card: a teacher robot waves from a bench as its student robot walks on alone toward a bowl of lettuce, beside the question when should an agent stop listening to its teacher" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Reinforcement learning</span><span>September 17, 2026</span><span>13 min read</span></p>
+          <h3>Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL</h3>
+          <p>An agent can learn from its own skill-conditioned self, but only on the tokens the teacher endorses, from a teacher trained to use the skill, and only until the student catches up. SDAR and RetireOPD take a 3B ALFWorld agent from 75.0% to 93.8%, past its teacher.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/step-in-step-out/">
+        <img src="images/blog/covers/step-in-step-out-card.jpg" alt="Watercolour title card: a teacher robot runs one short relay leg with a student robot, beside the question where does the teacher belong" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Reinforcement learning</span><span>September 17, 2026</span><span>16 min read</span></p>
+          <h3>Step In, Step Out, Stand In: Where the Teacher Belongs in On-Policy Learning</h3>
+          <p>A teacher that scores every token is not always worth hearing. Pass the Baton lets it step in only where reasoning turns wrong, RetireOPD retires it once its advice fights the reward, and TTPO makes the model its own teacher at test time, trusted only where the vote is safe.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/papergym/">
+        <img src="images/blog/covers/papergym-card.jpg" alt="A paper split into a question and a rubric, a student robot writing a plan in an outdoor gym, and a robot checking it against the rubric" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">AI Scientist</span><span>August 31, 2026</span><span>12 min read</span></p>
+          <h3>PaperGym: Turning Papers into Training Environments for Research Planning</h3>
+          <p>Each paper becomes a question and a rubric drawn from different sections, so only 3.7% of criteria leak from the question. Training uses the rubric twice, for self-distillation and then as the GRPO reward; a trained Qwen3-8B scores 73.48 on ResearchQA, above Kimi K2.6.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/agentic-rl-guidance/">
+        <img src="images/blog/covers/agentic-rl-guidance-card.jpg" alt="Watercolour title card: a robot crosses a house past glowing milestone flags while a coach robot calls advice, beside the question how much help should a learning agent take" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Reinforcement learning</span><span>August 24, 2026</span><span>17 min read</span></p>
+          <h3>How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL</h3>
+          <p>A long-horizon agent hears one bit when its episode ends. BEACON credits milestones the environment reports, Agent-G² starts rollouts part-way along an expert trajectory at a Gaussian-sampled depth, and VALVE lets a critic dose a teacher's token-level advice. Each time, the agent's own rollouts decide how much help to take.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/inftythink/">
+        <img src="images/blog/covers/inftythink-card.jpg" alt="Watercolour title card: a robot writes a page and pins short summary cards on a line above its desk, beside the question how do you think past the context window" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">Reasoning</span><span>February 6, 2026</span><span>14 min read</span></p>
+          <h3>Think, Summarize, Continue: Reasoning Past the Context Window</h3>
+          <p>Reasoning models think in one long breath until the context runs out. InftyThink splits reasoning into rounds joined by summaries, so a model thinks past its window at bounded cost. InftyThink+ trains the loop with RL, lifting a 1.5B model on AIME24 from 29.5 to 50.9 at lower latency.</p>
+          <span class="bcard-more">Read the post →</span>
+        </div>
+      </a>
+      <a class="bcard titlecard" href="blog/easysteer/">
+        <img src="images/blog/covers/easysteer-card.jpg" alt="Watercolour title card: a robot forges a steering arrow while parcels with small arrows ride a fast conveyor, with the question how fast can you steer an LLM" loading="lazy">
+        <div class="bcard-in">
+          <p class="bcard-meta"><span class="tag">LLM steering</span><span>September 29, 2025</span><span>12 min read</span></p>
+          <h3>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h3>
+          <p>Steering vectors built into vLLM and attached per request: 81–91% of vLLM's throughput with steering on, and 10.8–22.3× faster than existing steering frameworks. EMNLP 2026 System Demonstrations.</p>
           <span class="bcard-more">Read the post →</span>
         </div>
       </a>

@@ -7,9 +7,6 @@
 <title>博客 · 浙江大学 REAL Lab</title>
 <meta content="浙江大学 REAL Lab 研究工作的技术解读。" name="description"/>
 <link href="https://zjureal.com/zh/blog.html" rel="canonical"/><link href="https://zjureal.com/blog.html" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog.html" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog.html" hreflang="x-default" rel="alternate"/>
-
-
-
 <meta content="index, follow, max-image-preview:large" name="robots"/>
 <meta content="website" property="og:type"/>
 <meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
@@ -22,8 +19,8 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../styles.css?v=20261220b" rel="stylesheet"/>
-<link href="../blog/blog.css?v=20261122h" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../blog/blog.css?v=20261220c" rel="stylesheet"/>
 </head>
 <body>
 <nav class="topbar">
@@ -72,93 +69,138 @@
 </div>
 </div>
 <div class="blog-list">
-<a class="bcard" href="blog/ageval/">
-<img alt="ageval walkthrough title card: an owl mascot with a map beside the question how do we evaluate long-running agents" loading="lazy" src="../blog/ageval/media/ageval-2min.jpg"/>
+<a class="bcard titlecard" href="blog/ageval/">
+<img alt="标题卡：戴帽子的 ageval 猫头鹰手握铅笔在地图上标注，旁边是问题“如何评估长时运行的智能体？”" loading="lazy" src="../images/blog/covers/ageval-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">智能体评测</span><span>2026 年 12 月 19 日</span><span>阅读约 14 分钟</span></p>
+<p class="bcard-meta"><span class="tag">智能体评测</span><span>2026 年 12 月 17 日</span><span>阅读约 14 分钟</span></p>
 <h3>ageval: Composable and Durable Evaluation for Long-Running Agents</h3>
 <p>Keep the task and its grading fixed, swap models, harnesses and environments through plugins locked before launch, and resume a crashed run from paired logs and snapshots. At a 10% request fault rate, resuming completes 75.6% of runs against 33.3% for restarting; seven models diverge by task type.</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard drawing" href="blog/remedy-rag/">
-<img alt="动画插图：一条粗墨线穿过一张撕开的纸片，到达一个圆点后分成三支；两支虚线在空心圆环处停下，只有一支继续向前" loading="lazy" src="../images/blog/covers/remedy-rag-animated.svg"/>
+<a class="bcard titlecard" href="blog/drbenchpro/">
+<img alt="水彩标题卡：两个机器人在知识树旁举起报告，一份覆盖得广、一份挖得深，旁边是问题“研究报告覆盖得多广、多深？”" loading="lazy" src="../images/blog/covers/drbenchpro-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">智能体 RAG</span><span>2026 年 12 月 10 日</span><span>阅读约 12 分钟</span></p>
-<h3>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h3>
-<p>能补全一个问题缺失一跳的修复，会让另一个证据本已充分的问题走偏。Remedy-RAG 把过去运行中得到的每个工作流逐个证据状态与不干预对照检验，只部署经过认证的增益：冻结的 Qwen3-8B 达到 50.8 宏平均 F1，离线算力少 80.1%。</p>
-<span class="bcard-more">阅读全文 →</span>
-</div>
-</a>
-<a class="bcard drawing" href="blog/knowu-memu/">
-<img alt="动画插图：一道粗墨线穿过一串圆点、绕了一圈，最后落到一张撕纸做成的手机上" loading="lazy" src="../images/blog/covers/knowu-memu-animated.svg"/>
-<div class="bcard-in">
-<p class="bcard-meta"><span class="tag">移动智能体</span><span>2026 年 12 月 2 日</span><span>阅读约 14 分钟</span></p>
-<h3>Knowing the User: Memory, Preference and Initiative for Personal Phone Agents</h3>
-<p>个人手机智能体必须把用户自己的上下文带进任务：他们做过什么、喜欢什么、是否需要帮忙。MemU-Bench 和 KnowU-Bench 检验这三点。GPT-5.5 要靠按应用组织的记忆才能把 SPL 从 15.7 提升到 66.9，而在困难的个性化任务上没有开源模型超过 12%。</p>
-<span class="bcard-more">阅读全文 →</span>
-</div>
-</a>
-<a class="bcard" href="blog/papergym/">
-<img alt="一篇论文被拆成问题和评分细则，学生机器人在户外训练场写研究计划，另一个机器人对照评分细则检查" loading="lazy" src="../images/blog/papergym-banner.jpg"/>
-<div class="bcard-in">
-<p class="bcard-meta"><span class="tag">AI 科学家</span><span>2026 年 12 月 1 日</span><span>阅读约 12 分钟</span></p>
-<h3>PaperGym: Turning Papers into Training Environments for Research Planning</h3>
-<p>每篇论文被拆成取自不同章节的问题与评分细则，仅 3.7% 的细则会被问题泄露。训练中两次使用评分细则，先用于自蒸馏，再作为 GRPO 的奖励；训练后的 Qwen3-8B 在 ResearchQA 上得到 73.48 分，超过 Kimi K2.6。</p>
-<span class="bcard-more">阅读全文 →</span>
-</div>
-</a>
-<a class="bcard drawing" href="blog/drbenchpro/">
-<img alt="Animated drawing: ink rays of different lengths grow from one root dot across a torn paper fan" loading="lazy" src="../images/blog/covers/drbenchpro-animated.svg"/>
-<div class="bcard-in">
-<p class="bcard-meta"><span class="tag">深度研究</span><span>2026 年 11 月 26 日</span><span>阅读约 13 分钟</span></p>
+<p class="bcard-meta"><span class="tag">深度研究</span><span>2026 年 11 月 25 日</span><span>阅读约 13 分钟</span></p>
 <h3>DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents</h3>
 <p>两份报告满足的评分细则数量相同，却可能一份宽而浅、一份窄而深。DRBench Pro 以 144 个维基百科样例和隐藏的评分细则树分别衡量广度与深度，16 个智能体中最好的总体覆盖率为 57.04%。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard" href="blog/worldmembench/">
-<video aria-hidden="true" autoplay="" loop="" muted="" playsinline="" poster="../blog/worldmembench/media/cover-cube.jpg" preload="metadata" src="../blog/worldmembench/media/cover-cube.mp4"></video>
+<a class="bcard titlecard" href="blog/remedy-rag/">
+<img alt="水彩标题卡：图书管理员机器人先检查检索结果，再从配方盒里抽出一张卡片，旁边是问题“工作流什么时候真正有用？”" loading="lazy" src="../images/blog/covers/remedy-rag-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">世界模型</span><span>2026 年 11 月 22 日</span><span>阅读约 12 分钟</span></p>
-<h3>WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models</h3>
-<p>镜头移开后再返回，视频世界模型能否保持场景一致，并让进行中的事件继续发展？WorldMemBench 以 260 个样例评测 9 个模型，发现记忆随返回次数增加而逐步衰减。</p>
+<p class="bcard-meta"><span class="tag">智能体 RAG</span><span>2026 年 11 月 22 日</span><span>阅读约 12 分钟</span></p>
+<h3>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h3>
+<p>能补全一个问题缺失一跳的修复，会让另一个证据本已充分的问题走偏。Remedy-RAG 把过去运行中得到的每个工作流逐个证据状态与不干预对照检验，只部署经过认证的增益：冻结的 Qwen3-8B 达到 50.8 宏平均 F1，离线算力少 80.1%。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard" href="blog/agent-jev/">
-<img alt="琥珀色的执行者机器人、手持放大镜的蓝色裁判机器人，以及站在黑板前的绿色教师机器人" loading="lazy" src="../images/blog/agent-jev-banner.jpg"/>
+<a class="bcard titlecard" href="blog/agent-jev/">
+<img alt="琥珀色的执行者机器人、手持放大镜的蓝色裁判机器人，以及站在黑板前的绿色教师机器人" loading="lazy" src="../images/blog/covers/agent-jev-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">智能体</span><span>2026 年 11 月 22 日</span><span>阅读约 14 分钟</span></p>
+<p class="bcard-meta"><span class="tag">智能体</span><span>2026 年 11 月 12 日</span><span>阅读约 14 分钟</span></p>
 <h3>Actor, Judge, or Teacher? Understanding Decision Models in Long-Horizon Agents</h3>
 <p>JEV 等决策模型在需要按序完成子目标时难以正确执行；但作为事后评判者提供逐步信号，可训练出更强的 1.5B 策略：ALFWorld 成功率由 72.8% 提升至 82.9%，WebShop 由 56.8% 提升至 71.4%。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard drawing" href="blog/easysteer/">
-<img alt="动画插图：一条墨迹路径被推向新的方向，穿过一把撕开的纸扇" loading="lazy" src="../images/blog/covers/easysteer-animated.svg"/>
+<a class="bcard titlecard" href="blog/knowu-memu/">
+<img alt="水彩标题卡：咖啡桌旁的机器人举着咖啡和茶两张卡片向用户提问，旁边是问题“你的手机智能体了解你吗？”" loading="lazy" src="../images/blog/covers/knowu-memu-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">激活干预</span><span>2026 年 11 月 17 日</span><span>阅读约 12 分钟</span></p>
-<h3>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h3>
-<p>将干预向量内置于 vLLM 并按请求加载：开启干预时仍保持 vLLM 81–91% 的吞吐量，速度为现有干预框架的 10.8–22.3 倍。EMNLP 2026 系统演示论文。</p>
+<p class="bcard-meta"><span class="tag">移动智能体</span><span>2026 年 10 月 30 日</span><span>阅读约 14 分钟</span></p>
+<h3>Knowing the User: Memory, Preference and Initiative for Personal Phone Agents</h3>
+<p>个人手机智能体必须把用户自己的上下文带进任务：他们做过什么、喜欢什么、是否需要帮忙。MemU-Bench 和 KnowU-Bench 检验这三点。GPT-5.5 要靠按应用组织的记忆才能把 SPL 从 15.7 提升到 66.9，而在困难的个性化任务上没有开源模型超过 12%。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard" href="blog/swe-ladder/">
-<img alt="学生机器人沿标有 LOC、REP、PATCH 的梯子向上攀爬，冻结的教师举着一张证据卡片" loading="lazy" src="../images/blog/swe-ladder-banner.jpg"/>
+<a class="bcard titlecard" href="blog/swe-ladder/">
+<img alt="学生机器人沿标有 LOC、REP、PATCH 的梯子向上攀爬，冻结的教师举着一张证据卡片" loading="lazy" src="../images/blog/covers/swe-ladder-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">代码智能体</span><span>2026 年 11 月 15 日</span><span>阅读约 12 分钟</span></p>
+<p class="bcard-meta"><span class="tag">代码智能体</span><span>2026 年 10 月 24 日</span><span>阅读约 12 分钟</span></p>
 <h3>SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation</h3>
 <p>冻结的教师模型仅获取已验证修复中与当前阶段相关的证据，按定位、复现、修补的顺序逐阶段蒸馏：4B 模型在 SWE-bench Verified 上的 pass@1 由 9.6% 提升至 16.4%。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
-<a class="bcard drawing" href="blog/gpd/">
-<img alt="动画插图：墨迹从一个撕开的纸立方体延伸到一张平铺的纸上，纸上浮现出立方体的淡淡轮廓" loading="lazy" src="../images/blog/covers/gpd-animated.svg"/>
+<a class="bcard titlecard" href="blog/worldmembench/">
+<img alt="水彩标题卡：摄像机移回后的同一个房间，一个多出来的淡色魔方标出记忆错误，裁判机器人拿着清单核对，旁边是问题“世界模型记得它展示过的内容吗？”" loading="lazy" src="../images/blog/covers/worldmembench-card.jpg"/>
 <div class="bcard-in">
-<p class="bcard-meta"><span class="tag">空间智能</span><span>2026 年 10 月 20 日</span><span>阅读约 10 分钟</span></p>
+<p class="bcard-meta"><span class="tag">世界模型</span><span>2026 年 10 月 13 日</span><span>阅读约 12 分钟</span></p>
+<h3>WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models</h3>
+<p>镜头移开后再返回，视频世界模型能否保持场景一致，并让进行中的事件继续发展？WorldMemBench 以 260 个样例评测 9 个模型，发现记忆随返回次数增加而逐步衰减。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/gpd/">
+<img alt="水彩标题卡：戴三镜片眼镜的老师机器人为学生挑选客厅的一种三维视图，旁边是问题“老师该看哪种三维视图？”" loading="lazy" src="../images/blog/covers/gpd-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">空间智能</span><span>2026 年 10 月 8 日</span><span>阅读约 10 分钟</span></p>
 <h3>GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models</h3>
 <p>教师模型在训练中获取按问题路由的深度、语义与鸟瞰图信息，并将其蒸馏至仅使用 RGB 输入的学生模型：Qwen3-VL-4B 在 VSI-Bench 上达到 57.1，优于 GRPO 与以答案为特权信息的自蒸馏。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/agent-skills/">
+<img alt="水彩标题卡：工作台旁的机器人以不同方式持有技能——融入身体的便签、正在书写的便签和图片卡，旁边是问题“智能体的技能该放在哪里？”" loading="lazy" src="../images/blog/covers/agent-skills-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">自进化智能体</span><span>2026 年 10 月 8 日</span><span>阅读约 16 分钟</span></p>
+<h3>重新思考智能体技能：它在哪里、由谁来写、长什么样、何时改变</h3>
+<p>智能体技能通常是提前写好、原封不动贴进提示的文本文件。四篇论文各改变一个默认设定：Skill0 把技能训练进权重，SkillRise 训练智能体为下一个任务编写技能，ViSkill 把技能画成图像，EvoSkill-GUI 在部署时无需训练即可修补技能。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/sdar-retireopd/">
+<img alt="水彩标题卡：老师机器人坐在长椅上挥手，学生机器人独自走向一碗生菜，旁边是问题“智能体何时该不再听老师的？”" loading="lazy" src="../images/blog/covers/sdar-retireopd-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 9 月 17 日</span><span>阅读约 13 分钟</span></p>
+<h3>Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL</h3>
+<p>智能体可以向带技能的自己学习，但只应学教师认可的 token，只应向学会使用技能的教师学，而且只学到学生追上为止。SDAR 与 RetireOPD 让 3B 智能体在 ALFWorld 上从 75.0% 提升到 93.8%，超过了它的教师。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/step-in-step-out/">
+<img alt="水彩标题卡：老师机器人陪学生机器人跑完一小段接力，旁边是问题“老师该站在哪里？”" loading="lazy" src="../images/blog/covers/step-in-step-out-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 9 月 17 日</span><span>阅读约 16 分钟</span></p>
+<h3>Step In, Step Out, Stand In：教师在在线策略学习中的位置</h3>
+<p>为每个 token 打分的教师并不总是值得听从。Pass the Baton 只在推理转错处让教师介入，RetireOPD 在教师建议与奖励冲突时让它退休，TTPO 在测试时让模型做自己的教师，只在投票可靠的地方信任它。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/papergym/">
+<img alt="一篇论文被拆成问题和评分细则，学生机器人在户外训练场写研究计划，另一个机器人对照评分细则检查" loading="lazy" src="../images/blog/covers/papergym-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">AI 科学家</span><span>2026 年 8 月 31 日</span><span>阅读约 12 分钟</span></p>
+<h3>PaperGym: Turning Papers into Training Environments for Research Planning</h3>
+<p>每篇论文被拆成取自不同章节的问题与评分细则，仅 3.7% 的细则会被问题泄露。训练中两次使用评分细则，先用于自蒸馏，再作为 GRPO 的奖励；训练后的 Qwen3-8B 在 ResearchQA 上得到 73.48 分，超过 Kimi K2.6。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/agentic-rl-guidance/">
+<img alt="水彩标题卡：机器人穿过屋子，经过点亮的里程碑小旗，教练机器人在旁喊话，旁边是问题“学习中的智能体该接受多少帮助？”" loading="lazy" src="../images/blog/covers/agentic-rl-guidance-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 8 月 24 日</span><span>阅读约 17 分钟</span></p>
+<h3>How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL</h3>
+<p>长程智能体只在回合结束时得到一个比特的反馈。BEACON 为环境报告的里程碑记功，Agent-G² 从专家轨迹的中途开始 rollout、起点深度按高斯分布采样，VALVE 让评论家调节教师的 token 级建议。每一次，用多少帮助都由智能体自己的 rollout 决定。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/inftythink/">
+<img alt="水彩标题卡：机器人写完一页，把简短的摘要卡片挂到桌子上方的绳上，旁边是问题“如何越过上下文窗口继续思考？”" loading="lazy" src="../images/blog/covers/inftythink-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">推理</span><span>2026 年 2 月 6 日</span><span>阅读约 14 分钟</span></p>
+<h3>Think, Summarize, Continue: Reasoning Past the Context Window</h3>
+<p>推理模型一口气想下去，直到上下文用尽。InftyThink 把推理拆成由摘要连接的多轮，让模型以有界开销越过上下文窗口继续思考；InftyThink+ 用强化学习训练这个循环，把 1.5B 模型的 AIME24 准确率从 29.5 提升到 50.9，耗时更低。</p>
+<span class="bcard-more">阅读全文 →</span>
+</div>
+</a>
+<a class="bcard titlecard" href="blog/easysteer/">
+<img alt="水彩标题卡：机器人锻造转向箭头，带着小箭头的包裹在高速传送带上前进，旁边是问题“操控大模型能有多快？”" loading="lazy" src="../images/blog/covers/easysteer-card.jpg"/>
+<div class="bcard-in">
+<p class="bcard-meta"><span class="tag">激活干预</span><span>2025 年 9 月 29 日</span><span>阅读约 12 分钟</span></p>
+<h3>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h3>
+<p>将干预向量内置于 vLLM 并按请求加载：开启干预时仍保持 vLLM 81–91% 的吞吐量，速度为现有干预框架的 10.8–22.3 倍。EMNLP 2026 系统演示论文。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>

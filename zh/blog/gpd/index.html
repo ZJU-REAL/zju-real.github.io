@@ -15,17 +15,17 @@
 <meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
 <meta content="GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models" property="og:title"/>
 <meta content="训练阶段以场景的真实几何作为教师的特权信息，部署阶段使用已吸收该信息、仅以 RGB 为输入的模型。" property="og:description"/>
-<meta content="https://zjureal.com/images/blog/covers/gpd.svg" property="og:image"/>
+<meta content="https://zjureal.com/images/blog/gpd-banner.jpg" property="og:image"/>
 <meta content="https://zjureal.com/zh/blog/gpd/" property="og:url"/>
-<meta content="2026-10-20" property="article:published_time"/>
+<meta content="2026-10-08" property="article:published_time"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <meta content="@zjureal" name="twitter:site"/>
 <link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220b" rel="stylesheet"/>
-<link href="../../../blog/blog.css?v=20261122d" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261220c" rel="stylesheet"/>
+<link href="../../../blog/blog.css?v=20261220c" rel="stylesheet"/>
 <link href="../../../blog/gpd/post.css?v=20261122" rel="stylesheet"/>
 
 </head>
@@ -50,7 +50,7 @@
 </nav>
 <main class="post">
 <header class="post-head">
-<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 10 月 20 日</span><span class="dot"></span><span>空间智能 · 强化学习</span><span class="dot"></span><span>阅读约 10 分钟</span></p>
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 10 月 8 日</span><span class="dot"></span><span>空间智能 · 强化学习</span><span class="dot"></span><span>阅读约 10 分钟</span></p>
 <h1>GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models</h1>
 <p class="post-dek">RGB 图像不包含几何信息，视觉语言模型因而常在深度和方向上判断失误。GPD 在训练中将场景的真实几何提供给教师，且仅提供每个问题所需的部分；部署的模型仍只以 RGB 为输入。</p>
 <div class="post-byline">
@@ -60,7 +60,7 @@
 </div>
 <div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2610.12355" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/GPD" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a></div>
 </div>
-<figure class="post-cover"><img alt="动画：一条墨迹路径从撕开的纸质立方体出发，在节点处转折，抵达一张平整的纸面，纸面上浮现出立方体的淡淡轮廓" height="400" src="../../../images/blog/covers/gpd-animated.svg" width="600"/></figure>
+<figure class="post-banner"><img alt="水彩场景：戴着三镜片眼镜的老师机器人从客厅的三种视图（深度、物体轮廓、平面图）中挑出一种，并向只看到普通照片的学生机器人耳语；学生想象着沙发与台灯之间的距离" height="467" src="../../../images/blog/gpd-banner.jpg" style="aspect-ratio:1800/467" width="1800"/></figure>
 </header>
 <div class="post-body">
 <nav aria-label="目录" class="toc">

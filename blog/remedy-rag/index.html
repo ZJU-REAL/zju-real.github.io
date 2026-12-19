@@ -14,19 +14,19 @@
 <meta property="og:site_name" content="REAL Lab, Zhejiang University">
 <meta property="og:title" content="Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG">
 <meta property="og:description" content="The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there.">
-<meta property="og:image" content="https://zjureal.com/images/blog/covers/remedy-rag.svg">
+<meta property="og:image" content="https://zjureal.com/images/blog/remedy-rag-banner.jpg">
 <meta property="og:url" content="https://zjureal.com/blog/remedy-rag/">
-<meta property="article:published_time" content="2026-12-10">
+<meta property="article:published_time" content="2026-11-22">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@zjureal">
 <link rel="icon" href="../../assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap">
-<link rel="stylesheet" href="../../styles.css?v=20261220b">
-<link rel="stylesheet" href="../blog.css?v=20261122h">
+<link rel="stylesheet" href="../../styles.css?v=20261220c">
+<link rel="stylesheet" href="../blog.css?v=20261220c">
 <link rel="stylesheet" href="post.css?v=20261212">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG", "datePublished": "2026-12-10", "image": "https://zjureal.com/images/blog/covers/remedy-rag.svg", "url": "https://zjureal.com/blog/remedy-rag/", "author": [{"@type": "Person", "name": "Hua Ye"}, {"@type": "Person", "name": "Yuqin Dai"}, {"@type": "Person", "name": "Canran Xiao"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": "https://arxiv.org/abs/2612.11788", "description": "The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG", "datePublished": "2026-11-22", "image": "https://zjureal.com/images/blog/remedy-rag-banner.jpg", "url": "https://zjureal.com/blog/remedy-rag/", "author": [{"@type": "Person", "name": "Hua Ye"}, {"@type": "Person", "name": "Yuqin Dai"}, {"@type": "Person", "name": "Canran Xiao"}, {"@type": "Person", "name": "Jun Xiao"}, {"@type": "Person", "name": "Yongliang Shen"}], "publisher": {"@type": "ResearchOrganization", "name": "REAL Lab, Zhejiang University", "url": "https://zjureal.com/"}, "isBasedOn": "https://arxiv.org/abs/2612.11788", "description": "The same repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs when a workflow beats doing nothing, and deploys it only there."}</script>
 </head>
 <body id="top">
 
@@ -52,7 +52,7 @@
 <main class="post">
 
 <header class="post-head">
-  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>December 10, 2026</span><span class="dot"></span><span>Agentic RAG · Self-evolving agents</span><span class="dot"></span><span>12 min read</span></p>
+  <p class="post-kicker"><a href="../../blog.html">Blog</a><span class="dot"></span><span>November 22, 2026</span><span class="dot"></span><span>Agentic RAG · Self-evolving agents</span><span class="dot"></span><span>12 min read</span></p>
   <h1>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h1>
   <p class="post-dek">An agentic RAG system leaves behind thousands of runs, and with them a lot of advice on how to repair bad evidence. Reusing that advice everywhere makes some answers worse: the repair that completes a missing hop in one question derails another whose evidence was already enough. Remedy-RAG learns from past runs which workflows exist, tests each against doing nothing under the evidence conditions where it would be used, and deploys it only where the gain is certified.</p>
   <div class="post-byline">
@@ -65,7 +65,7 @@
       <a class="pill-btn" href="https://github.com/ZJU-REAL/Remedy-RAG" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Code</a>
     </div>
   </div>
-  <figure class="post-cover"><img src="../../images/blog/covers/remedy-rag-animated.svg" alt="Animated drawing: a thick ink line crosses a torn paper card into a dot and branches three ways; two dashed branches stop short at open rings, and one carries on to the far edge" width="600" height="400"></figure>
+  <figure class="post-banner"><img src="../../images/blog/remedy-rag-banner.jpg" style="aspect-ratio:1800/465" alt="Watercolour library: a robot checks three retrieved cards against small gauges before pulling one glowing card from a recipe box, while another robot with an already complete card walks past without opening the box" width="1800" height="465"></figure>
 </header>
 
 <div class="post-body">

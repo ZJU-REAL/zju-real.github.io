@@ -1,4 +1,4 @@
-/* ageval post, Figures 1-4: the task folder, one run, swapping profiles, recovery.
+/* ageval post, Figures 1-5: the task folder, one run, swapping profiles, recovery, and one fault-injected campaign.
    File contents and commands follow the ageval repository (examples/datasets/minimal-demo, README, CLI reference). */
 (function () {
   'use strict';
@@ -64,7 +64,7 @@
     function frame(ts) {
       raf = 0;
       if (!playing()) { last = null; render(now()); return; }
-      if (last !== null) vt += Math.min(ts - last, 100);
+      if (last !== null) vt += Math.min(ts - last, 100) * (fig._speed || 1);
       last = ts; render(now()); raf = requestAnimationFrame(frame);
     }
     function update() { if (playing()) { if (!raf) { last = null; raf = requestAnimationFrame(frame); } } else render(now()); }
@@ -185,5 +185,140 @@
       note.textContent = NOTE[ph];
     }
     player(fig, { PH: [0, 8000, 19000, 28000], END: 37000, q: 'f4t', hold: 1, hook: render });
+  })();
+  /* ================= Figure 5: one fault-injected campaign as an activity timeline ================= */
+  (function () {
+    var fig = document.getElementById('fi'); if (!fig) return;
+    var sysEl = document.getElementById('fi-sys'), grid = document.getElementById('fi-grid'), spd = document.getElementById('fi-speed');
+    var N = 20, R = 2, U = 240, MIN = 0.3, SPAN = 100;      // cases, requests per case, ms per unit, minutes per unit, units on the axis
+    var F1 = [7, 16, 23, 35, 47, 52, 61, 69, 78, 88, 97];     // request numbers answered with 503 (p = 10%)
+    var V = [['A', 'resume', 2, 2, '#3b5bdb', '#dfe6fb'], ['B', 'restart', 3, 2, '#6b7382', '#e7e9ee'], ['C', 'Harbor', 7, 4, '#a57f3c', '#f3ead9']];
+    var T = ZH ? { lane: ['A · 恢复', 'B · 从头重跑', 'C · Harbor 重跑'], sub: ['ageval --resume', 'ageval 重跑', 'Harbor 重跑'], snap: 'A · 快照', proxy: '故障代理', model: 'DeepSeek V4.1 Flash', api: '模型 API', runs: '三次运行，同一种子', cond: ['p = 10%', '第 16 个用例时崩溃'], frame: 'mini-SWE-agent · Docker · 断网', case: '第 {k}/20 个用例', reruns: '重跑 {r}', pass: '通过', cap: '重跑用尽', lost: '丢失 {k} 个用例', setup: '准备', rebuild: '重建', min: ' 分', capline: '30 分钟上限', saved: 'A 比 B 少用 {x}% 的请求' }
+      : { lane: ['A · resume', 'B · restart', 'C · Harbor'], sub: ['ageval --resume', 'ageval restart', 'Harbor restart'], snap: 'A · snapshots', proxy: 'Fault proxy', model: 'DeepSeek V4.1 Flash', api: 'model API', runs: 'Three runs, one seed', cond: ['p = 10%', 'crash at case 16'], frame: 'mini-SWE-agent · Docker · offline', case: 'case {k}/20', reruns: 'reruns {r}', pass: 'PASS', cap: 'rerun cap', lost: '{k} cases lost', setup: 'setup', rebuild: 'rebuild', min: ' min', capline: '30-min cap', saved: 'A used {x}% fewer requests than B' };
+    function f(t, o) { for (var k in o) t = t.replace('{' + k + '}', o[k]); return t; }
+    function rnd(i) { var x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
+    // ---- simulate one lane into runs, requests, faults, setups and snapshots
+    function sim(v, scen) {
+      var o = { runs: [], req: [], fault: [], setup: [], snap: [], end: 0, kind: '', best: 0, ord: 0 }, t = 0, ord = 0, p = 0, c = 0, r = 0, fired = false, resume = v[0] === 'A', run = null;
+      function newSetup(d, kind) { o.setup.push({ a: t, b: t + d, kind: kind }); t += d; run = { a: t, b: t, p0: p, p1: p, lost: false, at: 0 }; o.runs.push(run); }
+      newSetup(v[3], 'setup');
+      for (;;) {
+        var isF = scen === 0 ? F1.indexOf(ord + 1) >= 0 : (!fired && p === 15 && c === 0);
+        ord++;
+        if (isF) {
+          fired = true; o.fault.push({ t: t, ord: ord }); run.b = t + 1; run.p1 = p;
+          if (r === 5) { t += 1; o.end = t; o.kind = 'cap'; break; }
+          r++; t += 1;
+          if (!resume) { run.lost = p > run.p0 || p > 0; run.lostK = p; run.at = t; p = 0; c = 0; }
+          newSetup(v[2], v[0] === 'C' ? 'rebuild' : 'setup');
+          continue;
+        }
+        o.req.push({ t: t, h: .35 + .6 * rnd(ord * 7 + v[2]) });
+        t += 1; run.b = t;
+        if (++c === R) { c = 0; p++; o.best = Math.max(o.best, p); if (resume) o.snap.push(t); run.p1 = p; }
+        if (p === N) { t += 1.5; o.end = t; o.kind = 'pass'; break; }
+      }
+      o.ord = ord;
+      // timeline of status for the lane label
+      return o;
+    }
+    var SC = [0, 1].map(function (sc) { return V.map(function (v) { return sim(v, sc); }); });
+    function X(u) { return (u / SPAN * 100).toFixed(3) + '%'; }
+    // ---- system diagram
+    var NS = 'http://www.w3.org/2000/svg';
+    function sv(tag, at, par, txt) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; if (par) par.appendChild(e); return e; }
+    var svg = sv('svg', { viewBox: '0 0 1000 250', class: 'fi-svg' }, sysEl);
+    sv('rect', { x: 18, y: 12, width: 640, height: 218, rx: 18, class: 'sy-frame' }, svg);
+    sv('text', { x: 338, y: 234, 'text-anchor': 'middle', class: 'sy-frame-t' }, svg, T.frame);
+    sv('rect', { x: 36, y: 28, width: 244, height: 186, rx: 14, class: 'sy-panel' }, svg);
+    sv('text', { x: 56, y: 56, class: 'sy-h' }, svg, T.runs);
+    var CY = [92, 140, 188], chips = [], wires = [];
+    V.forEach(function (v, i) {
+      var g = sv('g', { class: 'sy-chip v' + v[0] }, svg);
+      sv('rect', { x: 50, y: CY[i] - 19, width: 216, height: 38, rx: 9, class: 'sy-chip-bg' }, g);
+      sv('circle', { cx: 72, cy: CY[i], r: 12, fill: v[4] }, g); sv('text', { x: 72, y: CY[i] + 5, 'text-anchor': 'middle', class: 'sy-chip-l' }, g, v[0]);
+      sv('text', { x: 94, y: CY[i] + 5, class: 'sy-chip-t' }, g, T.sub[i]);
+      var mk = sv('text', { x: 254, y: CY[i] + 6, 'text-anchor': 'end', class: 'sy-mark' }, g, '');
+      chips.push({ g: g, mk: mk });
+      wires.push(sv('path', { d: 'M280 ' + CY[i] + ' H340 C370 ' + CY[i] + ' 366 140 398 140 H420', class: 'sy-wire' }, svg));
+    });
+    var px = sv('g', { class: 'sy-proxy' }, svg);
+    sv('rect', { x: 420, y: 108, width: 208, height: 64, rx: 12, class: 'sy-proxy-bg' }, px);
+    sv('text', { x: 524, y: 136, 'text-anchor': 'middle', class: 'sy-box-t' }, px, T.proxy);
+    var condT = sv('text', { x: 524, y: 158, 'text-anchor': 'middle', class: 'sy-box-s' }, px, '');
+    var mw = sv('path', { d: 'M628 140 H752', class: 'sy-wire' }, svg);
+    sv('rect', { x: 752, y: 82, width: 226, height: 116, rx: 14, class: 'sy-model' }, svg);
+    sv('text', { x: 865, y: 136, 'text-anchor': 'middle', class: 'sy-box-t' }, svg, T.model);
+    sv('text', { x: 865, y: 160, 'text-anchor': 'middle', class: 'sy-box-s' }, svg, T.api);
+    var pulses = V.map(function () { return sv('rect', { width: 26, height: 5, rx: 2.5, class: 'sy-pulse' }, svg); });
+    function along(path, k) { var L = path.getTotalLength(), pt = path.getPointAtLength(Math.max(0, Math.min(1, k)) * L); return pt; }
+    // ---- timeline grid
+    var lanes = [], snapRow, axis, head, capLine, sumEl = document.createElement('span');
+    sumEl.className = 'fi-sum'; fig.querySelector('.fi-tl-head').insertBefore(sumEl, fig.querySelector('.fi-tl-ctl'));
+    function el(tag, cls, par, html) { var e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; if (par) par.appendChild(e); return e; }
+    var built = -1;
+    function build(sc) {
+      grid.innerHTML = ''; lanes = [];
+      var ax = el('div', 'fi-row fi-axis', grid); el('span', 'fi-lab', ax); axis = el('div', 'fi-track', ax);
+      for (var m = 0; m <= 30; m += 5) { var tk = el('span', 'fi-tick', axis, m + (m === 0 ? (ZH ? '' : '') : '') + (m === 30 ? T.min : '')); tk.style.left = X(m / MIN); }
+      V.forEach(function (v, i) {
+        var o = SC[sc][i], row = el('div', 'fi-row fi-lane v' + v[0], grid);
+        var lab = el('span', 'fi-lab', row, '<b>' + T.lane[i] + '</b><small></small>'), tr = el('div', 'fi-track', row);
+        var L = { o: o, lab: lab.querySelector('small'), row: row, runs: [], setups: [], req: [], fault: [], endEl: null };
+        o.setup.forEach(function (sg) { var e = el('div', 'fi-set', tr); e.style.left = X(sg.a); L.setups.push({ e: e, a: sg.a, b: sg.b }); });
+        o.runs.forEach(function (rn) { if (rn.b <= rn.a) return; var e = el('div', 'fi-run', tr); e.style.left = X(rn.a); e.style.setProperty('--c', v[4]); e.style.setProperty('--bg', v[5]); var lk = null; if (rn.lost && rn.lostK) { lk = el('em', 'fi-lk', tr, '−' + rn.lostK); lk.style.left = X(rn.b - .5); lk.title = f(T.lost, { k: rn.lostK }); } L.runs.push({ e: e, a: rn.a, b: rn.b, lost: rn.lost, at: rn.at, lk: lk }); });
+        o.req.forEach(function (q) { var e = el('i', 'fi-q', tr); e.style.left = X(q.t + .2); e.style.height = (q.h * 70).toFixed(0) + '%'; e.style.background = v[4]; L.req.push({ e: e, t: q.t }); });
+        o.fault.forEach(function (q) { var e = el('b', 'fi-x', tr); e.style.left = X(q.t + .5); L.fault.push({ e: e, t: q.t }); });
+        L.endEl = el('em', 'fi-end ' + o.kind, tr, o.kind === 'pass' ? T.pass : T.cap); L.endEl.style.left = X(o.end);
+        lanes.push(L);
+      });
+      var sr = el('div', 'fi-row fi-snaprow', grid); el('span', 'fi-lab', sr, '<b>' + T.snap + '</b>'); var st = el('div', 'fi-track', sr);
+      snapRow = SC[sc][0].snap.map(function (t) { var e = el('i', 'fi-ck', st); e.style.left = X(t); return { e: e, t: t }; });
+      var ov = el('div', 'fi-over', grid); capLine = el('i', 'fi-cap', ov, '<span>' + T.capline + '</span>'); capLine.style.left = X(30 / MIN);
+      head = el('i', 'fi-head', ov);
+      condT.textContent = T.cond[sc];
+      built = sc;
+    }
+    function draw(sc, tm) {
+      if (built !== sc) build(sc);
+      var u = tm / U;
+      head.style.left = X(Math.min(u, SPAN));
+      var flash = false;
+      lanes.forEach(function (L, i) {
+        var o = L.o, uu = Math.min(u, o.end);
+        L.setups.forEach(function (s) { s.e.style.display = u < s.a ? 'none' : ''; s.e.style.width = X(Math.min(uu, s.b) - s.a); });
+        L.runs.forEach(function (r) { r.e.style.display = u < r.a ? 'none' : ''; r.e.style.width = X(Math.max(0, Math.min(uu, r.b) - r.a)); r.e.classList.toggle('lost', r.lost && u >= r.at); if (r.lk) r.lk.style.display = r.lost && u >= r.at ? '' : 'none'; });
+        L.req.forEach(function (q) { var gone = L.runs.some(function (r) { return r.lost && u >= r.at && q.t >= r.a && q.t < r.b; }); q.e.classList.toggle('gone', gone); });
+        L.req.forEach(function (q) { q.e.style.display = u >= q.t + .2 ? '' : 'none'; });
+        L.fault.forEach(function (q) { q.e.style.display = u >= q.t + .5 ? '' : 'none'; });
+        L.endEl.style.display = u >= o.end ? '' : 'none';
+        // status for the label
+        var p = 0, r = 0;
+        o.runs.forEach(function (rn, k) { if (u >= rn.a) { r = k; p = rn.p0 + Math.min(rn.p1 - rn.p0, Math.floor(Math.max(0, Math.min(u, rn.b) - rn.a) / R)); } });
+        if (!(V[i][0] === 'A')) { var cur = o.runs.filter(function (rn) { return u >= rn.a; }).pop(); if (cur) p = Math.min(cur.p1, Math.floor(Math.max(0, Math.min(u, cur.b) - cur.a) / R)); }
+        L.lab.textContent = u >= o.end ? (o.kind === 'pass' ? T.pass + ' · ' + f(T.reruns, { r: o.fault.length }) : T.cap + ' · ' + f(T.case, { k: o.best })) : f(T.case, { k: Math.min(20, p + 1) }) + ' · ' + f(T.reruns, { r: o.fault.filter(function (q) { return u >= q.t + .5; }).length });
+        L.row.classList.toggle('ok', u >= o.end && o.kind === 'pass'); L.row.classList.toggle('bad', u >= o.end && o.kind === 'cap');
+        // diagram: pulse for the request in flight
+        var pl = pulses[i], ch = chips[i], q = null, fl = null;
+        for (var k = 0; k < o.req.length; k++) if (u >= o.req[k].t && u < o.req[k].t + 1) { q = o.req[k]; break; }
+        for (k = 0; k < o.fault.length; k++) if (u >= o.fault[k].t && u < o.fault[k].t + 1) { fl = o.fault[k]; break; }
+        var pt, red = false;
+        if (q) { var kq = u - q.t; pt = kq < .5 ? along(wires[i], kq * 2) : along(mw, (kq - .5) * 2); }
+        else if (fl) { var kf = u - fl.t; red = kf >= .5; pt = along(wires[i], kf < .5 ? kf * 2 : 1 - (kf - .5) * 2); flash = flash || red; }
+        if (pt && u < o.end) { pl.setAttribute('x', pt.x - 13); pl.setAttribute('y', pt.y - 2.5); pl.style.opacity = 1; } else pl.style.opacity = 0;
+        pl.classList.toggle('red', red);
+        ch.g.classList.toggle('hit', red); ch.g.classList.toggle('ok', u >= o.end && o.kind === 'pass'); ch.g.classList.toggle('bad', u >= o.end && o.kind === 'cap');
+        ch.mk.textContent = u >= o.end ? (o.kind === 'pass' ? '✓' : '✗') : '';
+      });
+      px.classList.toggle('hit', flash);
+      snapRow.forEach(function (s) { s.e.style.display = u >= s.t ? '' : 'none'; });
+      var a = SC[sc][0], b = SC[sc][1], show = sc === 1 && u >= b.end;
+      sumEl.textContent = show ? f(T.saved, { x: Math.round((1 - a.ord / b.ord) * 100) }) : '';
+    }
+    var DUR = SC.map(function (L) { return Math.max.apply(null, L.map(function (o) { return o.end; })) * U + 2400; });
+    var PH = [0, DUR[0]];
+    var SPEEDS = [1, 2, 0.5], si = 0;
+    if (spd) spd.addEventListener('click', function () { si = (si + 1) % SPEEDS.length; fig._speed = SPEEDS[si]; spd.textContent = SPEEDS[si] + '×'; });
+    player(fig, { PH: PH, END: DUR[0] + DUR[1], q: 'f5t', hold: 1, hook: function (t, ph) { draw(ph, ph === 0 ? t : t - PH[1]); } });
   })();
 })();

@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>ageval: Evaluating Agents on Long-Running Tasks · REAL Lab 博客</title>
-<meta content="ageval 用于评测执行长时间任务的智能体：任务脚本按角色调用智能体，模型、harness 和运行环境均为运行前经过检查的插件，活动日志与检查点使运行可以恢复、分叉或重放。论文在五个基准上评测了八个模型。" name="description"/>
+<title>ageval: Composable and Durable Evaluation for Long-Running Agents · REAL Lab 博客</title>
+<meta content="ageval 用于评测长时运行的智能体：任务脚本按角色调用智能体，模型、harness 和运行环境作为插件在启动前完成检查并锁定，活动日志与工作区快照配对保存，使运行可以恢复、分叉或重放。在 10% 的请求故障率下，恢复方式的完成率为 75.6%，从头重跑仅为 33.3%。" name="description"/>
 <link href="https://zjureal.com/zh/blog/ageval/" rel="canonical"/><link href="https://zjureal.com/blog/ageval/" hreflang="en" rel="alternate"/><link href="https://zjureal.com/zh/blog/ageval/" hreflang="zh-CN" rel="alternate"/><link href="https://zjureal.com/blog/ageval/" hreflang="x-default" rel="alternate"/>
 
 
@@ -13,11 +13,11 @@
 <meta content="index, follow, max-image-preview:large" name="robots"/>
 <meta content="article" property="og:type"/>
 <meta content="REAL Lab, Zhejiang University" property="og:site_name"/>
-<meta content="ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks" property="og:title"/>
-<meta content="固定任务及其评分方式，通过经过检查的插件更换模型、harness 和运行环境，长时间运行的智能体评测中断后可以恢复，无需从头重跑。" property="og:description"/>
+<meta content="ageval: Composable and Durable Evaluation for Long-Running Agents" property="og:title"/>
+<meta content="固定任务和评分方式，通过经过检查的插件替换模型、harness 和运行环境，智能体运行崩溃后从中断处恢复，而不是从头再来。七个模型、五类基准、1,080 次故障注入实验。" property="og:description"/>
 <meta content="https://zjureal.com/images/blog/covers/ageval.svg" property="og:image"/>
 <meta content="https://zjureal.com/zh/blog/ageval/" property="og:url"/>
-<meta content="2026-12-01" property="article:published_time"/>
+<meta content="2026-12-19" property="article:published_time"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <meta content="@zjureal" name="twitter:site"/>
 <link href="../../../assets/logo-mark.svg" rel="icon" type="image/svg+xml"/>
@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../../../styles.css?v=20261205b" rel="stylesheet"/>
 <link href="../../../blog/blog.css?v=20261122h" rel="stylesheet"/>
-<link href="../../../blog/ageval/post.css?v=20261205b" rel="stylesheet"/>
+<link href="../../../blog/ageval/post.css?v=20261219b" rel="stylesheet"/>
 
 </head>
 <body id="top">
@@ -50,30 +50,34 @@
 </nav>
 <main class="post">
 <header class="post-head">
-<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 1 日</span><span class="dot"></span><span>智能体评测 · 框架</span><span class="dot"></span><span>阅读约 12 分钟</span></p>
-<h1>ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks</h1>
-<p class="post-dek">智能体任务的运行时长已经达到数小时。ageval 固定每个任务及其评分方式，通过运行前经过检查的插件更换模型、harness（智能体的运行框架）和运行环境，并完整记录每次运行，使中断只需恢复，而不必重跑。</p>
+<p class="post-kicker"><a href="../../blog.html">博客</a><span class="dot"></span><span>2026 年 12 月 19 日</span><span class="dot"></span><span>智能体评测 · 框架</span><span class="dot"></span><span>阅读约 14 分钟</span></p>
+<h1>ageval: Composable and Durable Evaluation for Long-Running Agents</h1>
+<p class="post-dek">智能体任务如今动辄运行数小时。ageval 固定任务和评分方式，通过启动前完成检查的插件替换模型、harness 和运行环境；它把每次运行保存为与工作区快照配对的活动日志，因此第五个小时的崩溃只需要恢复，而不是重来。</p>
 <div class="post-byline">
 <div>
-<p class="post-authors">ZJU-REAL 团队</p>
-<p class="post-affil">浙江大学</p>
+<p class="post-authors" data-people="../../../people.html" data-pubs="../../../publications.html" data-self="Ageval"><span class="au">Junhao Zhuo</span><sup>1*</sup>, <span class="au">Yuchen Yan</span><sup>1*</sup>, <span class="au">Luhao Zhu</span><sup>1</sup>, <span class="au">Xinyin Ma</span><sup>2</sup>, <span class="au">Kaitao Song</span><sup>3</sup>, <span class="au">Xudong Cai</span><sup>1</sup>, <span class="au">Xinyu Dong</span><sup>1</sup>, <span class="au">Weiming Lu</span><sup>1</sup>, <span class="au">Jun Xiao</span><sup>1</sup>, <span class="au">Yueting Zhuang</span><sup>1</sup>, <span class="au">Yongliang Shen</span><sup>1†</sup></p>
+<p class="post-affil"><sup>1</sup>浙江大学 <sup>2</sup>新加坡国立大学 <sup>3</sup>Apple · *共同第一作者 †通讯作者</p>
 </div>
-<div class="post-links"><a class="pill-btn solid" href="https://github.com/ZJU-REAL/ageval" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://zju-real.github.io/ageval/en/docs/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"></path><path d="M8 8h6M8 12h6"></path></svg>文档</a> <a class="pill-btn" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>排行榜</a> <a class="pill-btn" href="https://youtu.be/MxiM9A9YvLc" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="14" rx="3" width="18" x="3" y="5"></rect><path d="m10 9 5 3-5 3z"></path></svg>演示</a></div>
+<div class="post-links"><a class="pill-btn solid" href="https://arxiv.org/abs/2612.28044" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>论文</a> <a class="pill-btn" href="https://github.com/ZJU-REAL/ageval" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"></path></svg>代码</a> <a class="pill-btn" href="https://ageval.zjureal.com/site/en/" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>项目主页</a> <a class="pill-btn" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"></path></svg>Hub</a></div>
 </div>
-<figure class="post-cover"><img alt="动画插图：一条粗墨线穿过撕边纸盒，在一排圆点处停顿；从中间的圆点分出一条虚线，延伸到另一个终点" height="400" src="../../../images/blog/covers/ageval-animated.svg" width="600"/></figure>
+<figure class="post-cover video promo"><video aria-label="Two-minute ageval overview video" controls="" playsinline="" poster="../../../blog/ageval/media/ageval-2min.jpg" preload="none" src="../../../blog/ageval/media/ageval-2min.mp4"></video></figure>
 </header>
 <div class="post-body">
 <nav aria-label="目录" class="toc">
 <p class="toc-title">目录</p>
 <ol>
-<li><a href="#intro"><span class="n"></span>Overview</a></li>
+<li><a href="#intro"><span class="n"></span>长时运行的两个问题</a></li>
 <li><a href="#task"><span class="n">1</span>任务就是一个文件夹</a></li>
 <li><a href="#run"><span class="n">2</span>端到端的一次运行</a></li>
 <li><a href="#swap"><span class="n">3</span>更换智能体，保持任务不变</a></li>
-<li><a href="#recover"><span class="n">4</span>When a run dies</a></li>
-<li><a href="#results"><span class="n">5</span>八个模型，五类基准</a></li>
-<li><a href="#viewer"><span class="n">6</span>Viewer 与 Hub</a></li>
-<li><a href="#start"><span class="n">7</span>Getting started</a></li>
+<li><a href="#recover"><span class="n">4</span>当运行崩溃时</a></li>
+<li><a href="#faults"><span class="n">5</span>恢复值得吗？</a></li>
+<li><a href="#results"><span class="n">6</span>七个模型，五类基准</a></li>
+<li class="sub"><a href="#harness">通过率相同，运行方式不同</a></li>
+<li class="sub"><a href="#tokens">token 与通过率</a></li>
+<li class="sub"><a href="#traces">运行为何失败</a></li>
+<li><a href="#viewer"><span class="n">7</span>Viewer 与 Hub</a></li>
+<li><a href="#start"><span class="n">8</span>快速上手</a></li>
 <li><a href="#cite"><span class="n"></span>引用</a></li>
 </ol>
 </nav>
@@ -81,20 +85,22 @@
 <details class="toc-inline">
 <summary>目录</summary>
 <ol>
-<li><a href="#intro">概览</a></li>
+<li><a href="#intro">长时运行的两个问题</a></li>
 <li><a href="#task">任务就是一个文件夹</a></li>
 <li><a href="#run">端到端的一次运行</a></li>
 <li><a href="#swap">更换智能体，保持任务不变</a></li>
 <li><a href="#recover">当运行中断时</a></li>
-<li><a href="#results">八个模型，五类基准</a></li>
+<li><a href="#faults">恢复值得吗？</a></li>
+<li><a href="#results">七个模型，五类基准</a></li>
 <li><a href="#viewer">Viewer 与 Hub</a></li>
 <li><a href="#start">快速上手</a></li>
 <li><a href="#cite">引用</a></li>
 </ol>
 </details>
 <section class="chap" id="intro">
-<p class="lede">智能体基准上的一个分数，是关于一个系统的结论：做决策的模型、运行交互循环和工具调用的 harness，以及执行动作的运行环境。要公平地比较其中一个，另外两个必须保持不变，任务和评分方式也必须固定。而如今的任务动辄运行数小时（Terminal-Bench 4.0 每个任务允许八小时），中途崩溃的运行不应该从零开始。</p>
-<p>Harbor、AgentCompass、Inspect AI 和 EvalScope 等现有框架把任务标准化，并把组件移入配置，但多轮循环往往仍写在特定 harness 的求解器里，因此更换 harness 就要改编排；恢复时通常也只保留已完成的任务。ageval 是围绕这两点需求构建的开源框架。本文按实际使用的顺序来介绍它：取仓库中的一个小任务，端到端运行一次，再换到其他智能体上，然后中途杀掉进程并恢复。文末的数字来自论文中八个模型、五类基准的实验。简而言之：没有哪个模型处处领先；在 Terminal-Bench 2 上更换 harness 会让每个模型 89 个任务中的 17 到 33 个结果翻转，而通过率没有显著变化；在允许联网的运行中，4.6% 的被审计通过案例取到了任务自己的测试或答案；恢复一次 Deep-SWE 评测时，复用已归档结果节省了 66.1% 的求解时间和 54.8% 的 token 开销。</p>
+<p class="lede">智能体基准上的一个分数，是关于一个系统的结论：做决策的模型、运行交互循环和工具调用的 harness，以及执行动作的运行环境。要公平地比较其中一个，另外两个必须保持不变，任务和评分方式也必须固定。而如今单个任务就要运行数小时：Terminal-Bench 4.0 每个任务允许八小时。</p>
+<p>长时运行暴露了常见智能体评测搭建方式的两个弱点。第一个出现在替换某个组件时：基准的交互逻辑，比如多轮循环、模拟用户或多个协作角色，往往写在针对某个 harness 的封装里，因此要比较第二个 harness，就得再写一个适配器。第二个出现在出错时：第五个小时遇到上游 503、密钥过期或容器被杀，留下的只有任务级的结果，由于对话和工作区从未一起保存，任务只能从零开始。</p>
+<p><strong>ageval</strong> 依次解决这两个问题。它是<em>可组合的</em>：任务脚本和评分脚本按角色调用智能体，模型、harness 和运行环境都是插件，它们的契约在任何机器启动之前完成检查并锁定（第 1–3 节）。它是<em>持久化的</em>：每次运行都把活动日志与工作区快照配对保存，可以据此恢复、在另一个模型下分叉，或者不调用模型直接重放（第 4 节）。论文随后测量了持久化在故障注入下带来的收益（第 5 节），并在五类基准上评测了七个前沿模型（第 6 节）。上方两分钟的视频也讲述了同样的内容。</p>
 </section>
 <section class="chap" id="task">
 <h2><span class="n">1</span>任务就是一个文件夹</h2>
@@ -122,17 +128,17 @@
 <div class="ex-view win light">
 <div class="ex-pane" data-p="0">
 <p class="win-bar"><i></i><i></i><i></i><span>task.yaml</span></p>
-<pre class="code-v"><span class="cl">format: ageval.task/1</span><span class="cl">task_id: terminal-jsonl-agg</span><span class="cl" data-on="900">parameters:</span><span class="cl" data-on="900">  workspace_output: aggregates.json</span><span class="cl" data-on="900">  agent_timeout_seconds: 420</span><span class="cl" data-on="900">  active_profile: solver</span><span class="cl">agent_profiles:</span><span class="cl" data-on="2000">- id: solver</span><span class="cl" data-on="2900">limits:</span><span class="cl" data-on="2900">  wall_time_seconds: 720</span><span class="cl" data-on="2900">  agent_invocations: 1</span><span class="cl" data-on="3800">artifacts:</span><span class="cl" data-on="3800">  publishable:</span><span class="cl" data-on="3800">  - id: aggregates</span><span class="cl" data-on="3800">    path: artifacts/aggregates.json</span></pre>
-<p class="ex-note">任务清单：参数、一个角色（<code>solver</code>）、资源上限，以及评分器要读取的产物。</p>
+<pre class="code-v"><span class="cl">format: ageval.task/1</span><span class="cl">task_id: terminal-jsonl-agg</span><span class="cl dim">provenance: {kind: reimplementation, upstream: terminal-bench} # abridged</span><span class="cl" data-on="900">parameters:</span><span class="cl" data-on="900"> workspace_output: aggregates.json</span><span class="cl" data-on="900"> harness_timeout_seconds: 420</span><span class="cl" data-on="900"> agent_timeout_seconds: 420</span><span class="cl" data-on="900"> active_profile: solver</span><span class="cl">agent_profiles:</span><span class="cl" data-on="2000">- id: solver</span><span class="cl" data-on="2900">limits:</span><span class="cl" data-on="2900"> wall_time_seconds: 720</span><span class="cl" data-on="2900"> agent_invocations: 1</span><span class="cl" data-on="3800">artifacts:</span><span class="cl" data-on="3800"> publishable:</span><span class="cl" data-on="3800"> - id: aggregates</span><span class="cl" data-on="3800"> path: artifacts/aggregates.json</span></pre>
+<p class="ex-note">任务清单：任务来源、参数、一个角色（<code>solver</code>）、资源上限，以及评分器要读取的产物。</p>
 </div>
 <div class="ex-pane" data-p="1">
 <p class="win-bar"><i></i><i></i><i></i><span>run.py</span></p>
-<pre class="code-v"><span class="cl">async def run(ctx: RunContext) -&gt; RunTerminal:</span><span class="cl">    instruction = (ctx.workspace_root / "instruction.md").read_text()</span><span class="cl"> </span><span class="cl" data-on="6200">    async with ctx.agent.session(profile_id, max_turns=1) as session:</span><span class="cl" data-on="6200">        inv = await session.invoke(instruction)</span><span class="cl"> </span><span class="cl">    if not inv.get("ok"):</span><span class="cl">        return RunTerminal.failed("agent_invoke_failed")</span><span class="cl" data-on="7600">    data = json.loads((ctx.workspace_root / out_name).read_text())</span><span class="cl" data-on="7600">    ctx.publish_json("aggregates", data)</span><span class="cl">    return RunTerminal.completed("terminal-jsonl-agg")</span></pre>
+<pre class="code-v"><span class="cl">async def run(ctx: RunContext) -&gt; RunTerminal:</span><span class="cl"> instruction = (ctx.workspace_root / "instruction.md").read_text()</span><span class="cl"> </span><span class="cl" data-on="6200"> async with ctx.agent.session(profile_id, max_turns=1) as session:</span><span class="cl" data-on="6200"> inv = await session.invoke(instruction)</span><span class="cl"> </span><span class="cl"> if not inv.get("ok"):</span><span class="cl"> return RunTerminal.failed("agent_invoke_failed")</span><span class="cl" data-on="7600"> data = json.loads((ctx.workspace_root / out_name).read_text())</span><span class="cl" data-on="7600"> ctx.publish_json("aggregates", data)</span><span class="cl"> return RunTerminal.completed("terminal-jsonl-agg")</span></pre>
 <p class="ex-note">普通的 Python。它为 <code>solver</code> 角色打开一个会话并调用它，从不指明模型或 harness。（节选）</p>
 </div>
 <div class="ex-pane" data-p="2">
 <p class="win-bar"><i></i><i></i><i></i><span>data/instruction.md</span></p>
-<pre class="code-v md"><span class="cl"># Terminal workspace task</span><span class="cl"> </span><span class="cl">There are JSONL files in the current working directory</span><span class="cl">(e.g. records_1.jsonl, records_2.jsonl, ...).</span><span class="cl"> </span><span class="cl" data-on="11000">Aggregate all records and write aggregates.json in the</span><span class="cl" data-on="11000">current working directory with exactly: …</span><span class="cl"> </span><span class="cl" data-on="12200">- Sum amount and items per user; keep top 5 users</span><span class="cl" data-on="12200">  by total_amount (desc).</span><span class="cl" data-on="12200">- Count tag occurrences across all tags arrays; keep</span><span class="cl" data-on="12200">  top 5 tags by count (desc).</span></pre>
+<pre class="code-v md"><span class="cl"># Terminal workspace task</span><span class="cl"> </span><span class="cl">There are JSONL files in the current working directory</span><span class="cl">(e.g. records_1.jsonl, records_2.jsonl, ...).</span><span class="cl"> </span><span class="cl" data-on="11000">Aggregate all records and write aggregates.json in the</span><span class="cl" data-on="11000">current working directory with exactly: …</span><span class="cl"> </span><span class="cl" data-on="12200">- Sum amount and items per user; keep top 5 users</span><span class="cl" data-on="12200"> by total_amount (desc).</span><span class="cl" data-on="12200">- Count tag occurrences across all tags arrays; keep</span><span class="cl" data-on="12200"> top 5 tags by count (desc).</span></pre>
 <p class="ex-note">智能体启动前，<code>data/</code> 会被复制到 <code>/attempt/workspace</code>。这就是智能体得到的全部信息。（节选）</p>
 </div>
 <div class="ex-pane" data-p="3">
@@ -143,12 +149,12 @@
 </div>
 <div class="ex-pane" data-p="4">
 <p class="win-bar"><i></i><i></i><i></i><span>evaluation/expected.json</span><em class="lock">求解者封存后才上传</em></p>
-<pre class="code-v"><span class="cl">{"top_5_users_by_amount": {</span><span class="cl" data-on="18600">   "alice": {"total_amount": 170.15, "total_items": 6},</span><span class="cl">   "bob":   {"total_amount": 120.0,  "total_items": 3},</span><span class="cl">   "carol": {"total_amount": 70.0,   "total_items": 5},</span><span class="cl">   "dave":  {"total_amount": 60.5,   "total_items": 2},</span><span class="cl">   "eve":   {"total_amount": 55.0,   "total_items": 1}},</span><span class="cl"> "top_5_tags_by_count": {"a": {"count": 5}, "b": {"count": 4},</span><span class="cl">   "c": {"count": 2}, "d": {"count": 2}, "e": {"count": 1}}}</span></pre>
+<pre class="code-v"><span class="cl">{"top_5_users_by_amount": {</span><span class="cl" data-on="18600"> "alice": {"total_amount": 170.15, "total_items": 6},</span><span class="cl"> "bob": {"total_amount": 120.0, "total_items": 3},</span><span class="cl"> "carol": {"total_amount": 70.0, "total_items": 5},</span><span class="cl"> "dave": {"total_amount": 60.5, "total_items": 2},</span><span class="cl"> "eve": {"total_amount": 55.0, "total_items": 1}},</span><span class="cl"> "top_5_tags_by_count": {"a": {"count": 5}, "b": {"count": 4},</span><span class="cl"> "c": {"count": 2}, "d": {"count": 2}, "e": {"count": 1}}}</span></pre>
 <p class="ex-note">在智能体还能行动的时候，答案永远不会进入运行环境。</p>
 </div>
 <div class="ex-pane" data-p="5">
 <p class="win-bar"><i></i><i></i><i></i><span>evaluator.py</span></p>
-<pre class="code-v"><span class="cl">def evaluate(inputs: dict[str, Any]) -&gt; dict[str, Any]:</span><span class="cl">    data = json.loads(Path(inputs["artifacts"]["aggregates"]).read_text())</span><span class="cl">    gold = Path(inputs["evaluation_dir"]) / "expected.json"</span><span class="cl">    expected = json.loads(gold.read_text())</span><span class="cl" data-on="22600">    ok = data == expected</span><span class="cl" data-on="23400">    return {"status": "PASS" if ok else "FAIL",</span><span class="cl" data-on="23400">            "score": 1.0 if ok else 0.0,</span><span class="cl">            "metrics": {"exact_match": 1 if ok else 0, …}}</span></pre>
+<pre class="code-v"><span class="cl">def evaluate(inputs: dict[str, Any]) -&gt; dict[str, Any]:</span><span class="cl"> data = json.loads(Path(inputs["artifacts"]["aggregates"]).read_text())</span><span class="cl"> gold = Path(inputs["evaluation_dir"]) / "expected.json"</span><span class="cl"> expected = json.loads(gold.read_text())</span><span class="cl" data-on="22600"> ok = data == expected</span><span class="cl" data-on="23400"> return {"status": "PASS" if ok else "FAIL",</span><span class="cl" data-on="23400"> "score": 1.0 if ok else 0.0,</span><span class="cl"> "metrics": {"exact_match": 1 if ok else 0, …}}</span></pre>
 <p class="ex-note">唯一写出结论的地方。智能体说自己完成了，或者正常退出，都不算数。（节选）</p>
 </div>
 <div class="ex-pane" data-p="6">
@@ -158,8 +164,8 @@
 </div>
 <div class="ex-pane" data-p="7">
 <p class="win-bar"><i></i><i></i><i></i><span>minimal-demo/profiles.yaml</span></p>
-<pre class="code-v"><span class="cl">format: ageval.profiles/1</span><span class="cl" data-on="29000">environment: docker</span><span class="cl">agent_profiles:</span><span class="cl">  "*":</span><span class="cl" data-on="30000">    executor: acp</span><span class="cl" data-on="31000">    model:</span><span class="cl" data-on="31000">      id: zai-coding-cn/glm-5.3</span><span class="cl">    api_key: ${ZHIPU_API_KEY}</span><span class="cl" data-on="30000">    options:</span><span class="cl" data-on="30000">      entry: pi</span><span class="cl">    extensions:</span><span class="cl">      - plugin: acp</span><span class="cl">      - plugin: docker</span></pre>
-<p class="ex-note">任务之外：每个角色（<code>"*"</code>）都由通过 Agent Client Protocol 接入的编码智能体 pi 作答，使用 GLM-5.3，运行在 Docker 中。密钥只以变量名出现。</p>
+<pre class="code-v"><span class="cl">format: ageval.profiles/1</span><span class="cl" data-on="29000">environment: docker</span><span class="cl">agent_profiles:</span><span class="cl"> "*":</span><span class="cl" data-on="30000"> executor: acp</span><span class="cl" data-on="31000"> model:</span><span class="cl" data-on="31000"> id: zai-coding-cn/glm-5.3</span><span class="cl" data-on="31000"> reasoning:</span><span class="cl" data-on="31000"> effort: max</span><span class="cl"> api_key: ${ZHIPU_API_KEY}</span><span class="cl" data-on="30000"> options:</span><span class="cl" data-on="30000"> entry: pi</span><span class="cl"> extensions:</span><span class="cl"> - plugin: acp</span><span class="cl"> - plugin: docker</span></pre>
+<p class="ex-note">任务之外：每个角色（<code>"*"</code>）都由通过 Agent Client Protocol 接入的编码智能体 pi 作答，使用最高推理强度的 GLM-5.3，运行在 Docker 中。密钥只以变量名出现。</p>
 </div>
 </div>
 </div>
@@ -188,16 +194,16 @@
 <div class="term" id="rd-host">
 <p class="tl cmd"><span class="ps">$</span><span class="fx-type" data-a="300" data-b="2300">uv run ageval lock examples/datasets/minimal-demo --task terminal-jsonl-agg</span></p>
 <p class="tl fx" data-a="2600" data-b="2800">{"dataset_id": "official/minimal-demo", "task_id": "terminal-jsonl-agg",</p>
-<p class="tl fx" data-a="2800" data-b="3000"> "locked_config_digest": "sha256:9f86d081…",</p>
-<p class="tl fx" data-a="3000" data-b="3200"> "resolution": {"environment": "docker", "solver": {"executor": "acp",</p>
-<p class="tl fx" data-a="3200" data-b="3400">   "entry": "pi", "model": "zai-coding-cn/glm-5.3"}}}</p>
+<p class="tl fx" data-a="2800" data-b="3000">"locked_config_digest": "sha256:9f86d081…",</p>
+<p class="tl fx" data-a="3000" data-b="3200">"resolution": {"environment": "docker", "solver": {"executor": "acp",</p>
+<p class="tl fx" data-a="3200" data-b="3400">"entry": "pi", "model": "zai-coding-cn/glm-5.3"}}}</p>
 <p class="tl cmd fx" data-a="6000" data-b="6200"><span class="ps">$</span><span class="fx-type" data-a="6100" data-b="7900">uv run ageval run examples/datasets/minimal-demo --task terminal-jsonl-agg</span></p>
 <p class="tl fx" data-a="8300" data-b="8500"><b class="ph">environment</b> docker · data/ → /attempt/workspace <i class="ok" data-on="9600">✓</i></p>
 <p class="tl fx" data-a="10100" data-b="10300"><b class="ph">run</b> run.py → session solver (pi over ACP) <i class="ok" data-on="29600">✓ sealed</i></p>
 <p class="tl fx" data-a="30300" data-b="30500"><b class="ph">evaluate</b> upload evaluation/ · evaluator.py</p>
 <p class="tl res fx" data-a="32200" data-b="32500">{"status": "PASS", "score": 1.0, "metrics": {"exact_match": 1, "has_users": 1, "has_tags": 1}}</p>
 <p class="tl fx" data-a="36300" data-b="36500"><b class="ph">record</b> trajectory.jsonl · summary.json · cleanup <i class="ok" data-on="37400">✓</i></p>
-<p class="tl sum fx" data-a="38200" data-b="38500">terminal-jsonl-agg  <b>PASS</b>  · next: ageval view examples/datasets/minimal-demo</p>
+<p class="tl sum fx" data-a="38200" data-b="38500">terminal-jsonl-agg <b>PASS</b> · next: ageval view examples/datasets/minimal-demo</p>
 </div>
 </div>
 <div class="win rd-box">
@@ -206,17 +212,17 @@
 <p class="tl dim fx" data-a="8600" data-b="9000">等待运行环境……</p>
 <p class="tl msg fx" data-a="10600" data-b="11000"><b>solver ← instruction.md</b> Aggregate all records and write aggregates.json …</p>
 <p class="tl cmd fx" data-a="11600" data-b="11800"><span class="ps">$</span><span class="fx-type" data-a="11700" data-b="12100">ls</span></p>
-<p class="tl fx" data-a="12500" data-b="12700">instruction.md  records_1.jsonl  records_2.jsonl  records_3.jsonl</p>
+<p class="tl fx" data-a="12500" data-b="12700">instruction.md records_1.jsonl records_2.jsonl records_3.jsonl</p>
 <p class="tl cmd fx" data-a="13600" data-b="13800"><span class="ps">$</span><span class="fx-type" data-a="13700" data-b="14500">head -n 2 records_1.jsonl</span></p>
 <p class="tl fx" data-a="14900" data-b="15100">{"user": "alice", "amount": 100.1, "items": 3, "tags": ["a", "b"]}</p>
 <p class="tl fx" data-a="15100" data-b="15300">{"user": "bob", "amount": 80.0, "items": 2, "tags": ["b"]}</p>
-<p class="tl cmd fx" data-a="16400" data-b="16600"><span class="ps">✎</span><span class="fx-type" data-a="16500" data-b="17400">write agg.py  (sum per user, count tags, sort, top 5)</span></p>
+<p class="tl cmd fx" data-a="16400" data-b="16600"><span class="ps">✎</span><span class="fx-type" data-a="16500" data-b="17400">write agg.py (sum per user, count tags, sort, top 5)</span></p>
 <p class="tl cmd fx" data-a="18600" data-b="18800"><span class="ps">$</span><span class="fx-type" data-a="18700" data-b="19500">python3 agg.py</span></p>
 <p class="tl fx" data-a="20300" data-b="20500">wrote aggregates.json</p>
 <p class="tl cmd fx" data-a="22000" data-b="22200"><span class="ps">$</span><span class="fx-type" data-a="22100" data-b="22900">cat aggregates.json</span></p>
 <p class="tl fx" data-a="23300" data-b="23500">{"top_5_users_by_amount": {"alice": {"total_amount": 170.15, "total_items": 6},</p>
-<p class="tl fx" data-a="23500" data-b="23700"> "bob": {"total_amount": 120.0, "total_items": 3}, …},</p>
-<p class="tl fx" data-a="23700" data-b="23900"> "top_5_tags_by_count": {"a": {"count": 5}, "b": {"count": 4}, …}}</p>
+<p class="tl fx" data-a="23500" data-b="23700">"bob": {"total_amount": 120.0, "total_items": 3}, …},</p>
+<p class="tl fx" data-a="23700" data-b="23900">"top_5_tags_by_count": {"a": {"count": 5}, "b": {"count": 4}, …}}</p>
 <p class="tl msg fx" data-a="26000" data-b="26400"><b>solver → reply</b> {"status": "completed"}</p>
 <p class="tl seal fx" data-a="29400" data-b="29800">seal_run · 求解者已不能再行动</p>
 </div>
@@ -317,7 +323,7 @@
 <p class="tl fx" data-a="400" data-b="600"><b class="ph">run</b> run.py → session solver (pi over ACP) <span class="spin" data-x="3800">⠋</span></p>
 <p class="tl kill fx" data-a="3600" data-b="3800">Killed</p>
 <p class="tl cmd fx" data-a="4600" data-b="4800"><span class="ps">$</span><span class="fx-type" data-a="4700" data-b="5900">ls .ageval/runs/attempt_3f9c…/</span></p>
-<p class="tl fx" data-a="6200" data-b="6400">activity.jsonl  checkpoints/  lock.json  <span class="miss">(no result.json)</span></p>
+<p class="tl fx" data-a="6200" data-b="6400">activity.jsonl checkpoints/ lock.json <span class="miss">(no result.json)</span></p>
 </div>
 <div data-p="1">
 <p class="tl cmd"><span class="ps">$</span><span class="fx-type" data-a="8200" data-b="10200">uv run ageval run examples/datasets/minimal-demo --task terminal-jsonl-agg --resume attempt_3f9c…</span></p>
@@ -328,11 +334,11 @@
 <p class="tl res fx" data-a="17000" data-b="17200"><b class="ph">evaluate</b> {"status": "PASS", "score": 1.0}</p>
 </div>
 <div data-p="2">
-<p class="tl cmd"><span class="ps">$</span><span class="fx-type" data-a="19200" data-b="20800">ageval checkpoints deep-swe --run attempt_a7…</span></p>
-<p class="tl hd fx" data-a="21100" data-b="21300">seq  phase  kind        forkable</p>
-<p class="tl fx" data-a="21300" data-b="21500"> 12  run    tool_call   yes</p>
-<p class="tl fx" data-a="21500" data-b="21700"> 18  run    tool_call   yes</p>
-<p class="tl fx" data-a="21700" data-b="21900"> 24  run    seal_run    no (after seal)</p>
+<p class="tl dim"># 源运行启动时带有 --keep-recovery-state（否则封存后会清理恢复文件）</p><p class="tl cmd"><span class="ps">$</span><span class="fx-type" data-a="19200" data-b="20800">ageval checkpoints deep-swe --run attempt_a7…</span></p>
+<p class="tl hd fx" data-a="21100" data-b="21300">seq phase kind forkable</p>
+<p class="tl fx" data-a="21300" data-b="21500">12 run tool_call yes</p>
+<p class="tl fx" data-a="21500" data-b="21700">18 run tool_call yes</p>
+<p class="tl fx" data-a="21700" data-b="21900">24 run seal_run no (after seal)</p>
 <p class="tl cmd fx" data-a="22600" data-b="22800"><span class="ps">$</span><span class="fx-type" data-a="22700" data-b="24600">ageval run deep-swe --task &lt;id&gt; --fork attempt_a7… --checkpoint 18 --model &lt;another model&gt;</span></p>
 <p class="tl fx" data-a="25000" data-b="25200"><b class="ph">fork</b> new Attempt · fresh environment · restore checkpoint 18 · only the solver model differs</p>
 </div>
@@ -354,86 +360,116 @@
 </div>
 <figcaption><b>图 4.</b> 基于活动日志和检查点的恢复，使用 ageval 的命令和参数。恢复沿用同一个 Attempt；分叉和重放会新建 Attempt 并记录来源。只有 <code>run</code> 阶段中、求解者封存之前、参考答案上传之前的检查点可以分叉；分叉目前要求单个求解者会话，且执行器受支持（mini-SWE-agent、Terminus 2 或直接的模型 API），重放覆盖记录下来的终端动作，因此分叉和重放的例子使用 Deep-SWE 上的一次 mini-SWE-agent 运行。各种 id、步骤编号和 CLI 输出措辞为示意。</figcaption>
 </figure>
-<p><strong>恢复</strong>继续同一个 Attempt。ageval 检查日志和配置摘要，然后探测原来的运行环境。如果它空闲且与日志一致，就重新接入；否则重建运行环境，重放记录的准备步骤并恢复对应的检查点。任务脚本重新启动后，参数相同且已完成的调用直接从日志返回结果，不再执行。结果未知的工具调用只有在被标记为可安全重复时才会重试，否则会告知智能体它被中断了。<strong>分叉</strong>从某个检查点出发，在另一个求解模型下新建 Attempt，任务、harness 和运行环境类型不变，于是昂贵的前半程只需运行一次，多个模型可以从同一点继续。<strong>重放</strong>在干净的运行环境中新建 Attempt，不调用模型，重新执行记录的终端动作，报告结果出现差异的地方，并可以给新产物评分：它检验的是这些动作本身、而不是智能体，能否复现结果。分叉和重放的结果会记录来源，并且不计入默认的排行榜汇总。在一次 Deep-SWE 评测中断后，复用已归档结果而不是重跑全部任务，节省了 66.1% 的求解时间和 54.8% 的 token 开销。</p>
+<p><strong>恢复</strong>继续同一个 Attempt。ageval 检查日志和配置摘要，然后探测原来的运行环境。如果它空闲且与日志一致，就重新接入；否则重建运行环境，重放记录的准备步骤并恢复对应的检查点。任务脚本重新启动后，参数相同且已完成的调用直接从日志返回结果，不再执行。结果未知的工具调用只有在被标记为可安全重复时才会重试，否则会告知智能体它被中断了。<strong>分叉</strong>从某个检查点出发，在另一个求解模型下新建 Attempt，任务、harness 和运行环境类型不变，于是昂贵的前半程只需运行一次，多个模型可以从同一点继续。<strong>重放</strong>在干净的运行环境中新建 Attempt，不调用模型，重新执行记录的终端动作，报告结果出现差异的地方，并可以给新产物评分：它检验的是这些动作本身、而不是智能体，能否复现结果。分叉和重放的结果会记录来源，并且不计入默认的排行榜汇总。</p>
 </section>
-<section class="chap" id="results">
-<h2><span class="n">5</span>八个模型，五类基准</h2>
-<p>我们在覆盖软件工程、工具使用、终端任务、知识问答和办公自动化的五个基准上评测了八个模型配置：Deep-SWE（113 个任务，在 Docker 中使用 mini-SWE-agent）、τ³-bench（航空、零售、电信三个领域，由 DeepSeek V4.1 Flash 模拟用户）、Terminal-Bench 2（89 个任务，分别经 ACP 使用 pi 和 opencode）、Humanity’s Last Exam 的纯文本 HLE-Verified 子集（573 道题，由 Qwen3.7 Max 评分）以及 AutomationBench（600 个任务）。每个单元格对应每个任务和配置的一次最终结果。<a class="tx" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank">排行榜</a>上的每个分数都链接到对应的 Attempt 及其轨迹。</p>
+<section class="chap" id="faults">
+<h2><span class="n">5</span>恢复值得吗？</h2>
+<p>为了测量活动日志和快照带来的收益，论文构建了九个长时任务：三个主题（JSON 解析器、键值存储、CSV 查询引擎）各三种规模。智能体要按照 10、20 或 30 个验收用例实现程序，这些用例逐个公开，前一个通过后下一个才出现；最后再用它从未见过的另外 24 个用例评分。求解模型是 mini-SWE-agent 中的 DeepSeek V4.1 Flash，在断网的 Docker 中运行。harness 与模型之间有一个代理，它注入故障的方式是对请求直接返回 HTTP 503 而不转发。客户端和 harness 内部的重试都被关闭，所以一次故障就会真正中断运行，然后由外部控制器重新启动，每次实验最多重跑五次、总计 30 分钟。</p>
+<p>每次实验从同一个随机种子出发按三种方式运行，因此故障落在相同的请求编号上。<strong>A</strong> 用 <code>ageval --resume</code> 继续被中断的 Attempt；<strong>B</strong> 从头新建一个 ageval Attempt；<strong>C</strong> 在 Harbor 中从头新建一次试运行，每次还会重建容器、重装依赖。故障有两种形式：要么每个请求都以固定概率 <span class="mi">p</span> 失败，要么在智能体第一次到达固定比例 <span class="mi">d</span> 的用例时崩溃一次。</p>
 <figure class="fig" id="fig-5">
-<div class="fig-box">
-<div class="ctl-row">
-<div aria-label="排序依据" class="seg" id="a4-s" role="group"></div>
-<div class="b4-scale" id="a4-scale"></div>
+<div class="fi sc" data-phase="0" id="fi">
+<div class="sc-bar">
+<div aria-label="Fault condition" class="sc-tabs" role="group">
+<button class="sc-tab" data-go="0" type="button"><span class="sc-tn">1</span>随机 503，<span class="mi">p</span> = 10%<i class="sc-prog"></i></button>
+<button class="sc-tab" data-go="1" type="button"><span class="sc-tn">2</span>在 <span class="mi">d</span> = 80% 处崩溃一次<i class="sc-prog"></i></button>
 </div>
-<div class="tbl-wrap"><div id="a4"></div></div>
+<span class="fi-task"><b>lh32-kv-store</b> · 20 个验收用例，逐个公开</span>
 </div>
-<figcaption><b>图 4：</b>八个模型在五个基准上的通过率（%，对应论文表 2）。加框的单元格为该列最佳，短横线表示未运行的配置。选择某一列可按该列对模型排序。鼠标悬停于单元格可查看排名。</figcaption>
+<div class="fi-main sc-main">
+<div aria-hidden="true" class="fi-sys" id="fi-sys"></div>
+<div class="fi-tl">
+<div class="fi-tl-head"><span class="fi-tl-t">活动时间线</span> <span class="fi-tl-ctl"><button aria-label="播放速度" class="fi-speed" id="fi-speed" type="button">1×</button><button aria-pressed="false" class="ctl-btn sc-pp fi-pp" hidden="" type="button"><svg aria-hidden="true" viewbox="0 0 12 12"><rect fill="currentColor" height="9" rx=".6" width="2.6" x="2" y="1.5"></rect><rect fill="currentColor" height="9" rx=".6" width="2.6" x="7.4" y="1.5"></rect></svg><span>暂停</span></button></span></div>
+<div class="fi-grid" id="fi-grid"></div>
+<div class="fi-key"><span><i class="k-req"></i>模型请求</span><span><i class="k-503"></i>代理返回的 503</span><span><i class="k-set"></i>环境准备或容器重建</span><span><i class="k-ck"></i>用例通过，保存快照</span><span><i class="k-lost"></i>被丢弃的进度</span></div>
+</div>
+</div>
+</div>
+<figcaption><b>图 5.</b> <code>lh32-kv-store</code> 上的一次实验，分别对应两种故障，以活动时间线呈现。设置遵循论文：三种方式从同一个随机种子出发，故障落在相同的请求编号上；关闭请求级重试；每次实验最多重跑五次、总计 30 分钟。请求数、故障位置和耗时为示意。在随机故障下，A 经历四次中断后完成，B 和 C 用完了重跑次数；只发生一次较晚的崩溃时，三者都能通过，但 B 和 C 把前十五个用例做了两遍。点击条件可切换，也可以调整播放速度。</figcaption>
 </figure>
-<p><strong>没有模型处处领先。</strong>八列的最高分分属六个不同的模型。Claude Opus 5.5 在编码和终端任务上领先（Deep-SWE 80.5%，Terminal-Bench 2 使用 pi 时 71.9%），但在 HLE 上排第五，在 AutomationBench 上排第四；这两项分别由 GPT-6.1 Sol（78.5%）和 Qwen3.8 Max（49.3%）领先。在 τ³-bench 上，所有参评模型的通过率都超过 75%，但三个领域的领先者各不相同。同一系列内部的排名也会倒转：DeepSeek V4 Pro 在 τ³ 电信上以 95.6% 领先，在 AutomationBench 上却只有 17.7%，而 DeepSeek V4.1 Flash 在该基准上达到 44.5%。成本与通过率也并非同步变化：在软件工程和终端任务上，通过率更高的配置使用了更多输出 token；但在办公自动化和知识问答上，更多的 token 并不总能换来更高的通过率。</p>
-<h3 id="harness">Harness 是否重要</h3>
-<p>在 Terminal-Bench 2 上，六个模型以相同的推理强度分别在 pi 和 opencode 下运行同样的 89 个任务。通过率变化不大：差距为 1.1 至 11.2 个百分点，精确 McNemar 检验下没有一组显著（所有 <span class="mi">p</span> &gt; 0.05）；汇总所有模型，只在 pi 下通过的任务有 64 个，只在 opencode 下通过的有 70 个。但哪些任务通过变化很大，每个模型有 17 至 33 个任务结果翻转，智能体的工作方式也明显不同。opencode 每个任务的工具调用次数少 10% 至 50%，可能是因为它的 glob 和 grep 工具能批量搜索文件；但在六组中的五组里，它的运行阶段耗时中位数是 pi 的 1.3 至 4.0 倍，其默认提示词要求依次完成搜索、实现和测试验证。在这五组中，45% 至 75% 的失败以 ACP 超时或调用取消告终。</p>
+<p>在 <span class="mi">p</span> ≤ 3% 时，三种方式几乎都能完成。差距出现在更高的故障率和更长的任务上。在 <span class="mi">p</span> = 6% 时，验收用例从 10 个增加到 30 个，B 的完成率从 87% 降到 27%，C 从 87% 降到 40%，而 A 只从 100% 降到 93%。在 <span class="mi">p</span> = 10% 时，A 完成了全部实验的 <strong>75.6%</strong>，B 和 C 分别只有 <strong>33.3%</strong> 和 <strong>37.8%</strong>；只看 30 个用例的任务，则是 60% 对 13% 和 13%。</p>
 <figure class="fig" id="fig-6">
 <div class="fig-box">
 <div class="ctl-row">
-<div aria-label="视图" class="seg" id="a5-v" role="group"></div>
-<div class="legend" id="a5-legend"></div>
+<div aria-label="视图" class="seg" id="rv-v" role="group"></div>
+<div class="legend" id="rv-legend"></div>
 </div>
-<div id="a5"></div>
+<div id="rv"></div>
 </div>
-<figcaption><b>图 5：</b>同一模型在 Terminal-Bench 2 的 89 个任务上分别使用 pi 和 opencode 的结果（对应论文表 4、表 5）。<b>任务结果</b>：两种 harness 下都通过、只在其中一种下通过或都未通过的任务数，<span class="mi">p</span> 为双侧精确 McNemar 检验。<b>工具调用</b>：每个任务的平均次数。<b>运行耗时</b>：每个任务运行阶段耗时的中位数（秒）。GLM-5.3 两侧均使用 high 推理强度，其余模型均为 xhigh。</figcaption>
+<figcaption><b>图 6.</b> <b>完成率</b>：通过评分的实验占比，汇总九个实例和五个随机种子（每个点 45 次实验；论文表 3）。用完重跑次数仍未完成的实验计为失败。<b>节省</b>：在同一实例、种子和部署下，A 相对 B 节省的 token 和墙钟时间，未完成的运行按实际消耗计入。token 柱上的误差线是对 45 对样本进行 2,000 次自助重采样得到的 95% 区间（论文表 9）。</figcaption>
 </figure>
-<h3 id="traces">轨迹揭示了什么</h3>
-<p>由于每个 Attempt 都保留了轨迹，通过率可以被拆开来看。失败呈现出可辨认的模式。Kimi K2.7 Code 和 Qwen3.8 Max 常常耗尽步数或预算：在 AutomationBench 上，Kimi K2.7 Code 的 283 个零分失败中有 230 个耗尽了步数预算。GPT-6.1 Sol 和 GLM-5.3 通常正常结束后未通过验证，GPT-6.1 Sol 在 Terminal-Bench 2 上的 28 个失败全部如此。在 Deep-SWE 上，大多数失败只通过了部分目标测试。</p>
-<p>通过案例也可以用同样的方式审查。Deep-SWE 和 Terminal-Bench 2 的沙箱默认允许联网。我们筛查归档的工具调用、返回内容和可追溯的推理文本中的外部访问，再逐一人工核对候选案例，只统计智能体确实获取了参考内容的情况。在 918 个经审查的通过案例中，<strong>有 42 个（4.6%）获取了任务自身的测试或参考答案</strong>：17 个用它们来检验答案，25 个读取了它们。如果把这些案例计为失败，DeepSeek V4.1 Flash 在 Deep-SWE 上从 71.7% 降至 55.8%，在 Terminal-Bench 2 上分别从 68.5% 降至 56.2%（pi）、从 65.2% 降至 57.3%（opencode）；其他受影响的配置下降 1.1 至 2.2 个百分点。</p>
+<p>节省的规律与此一致。只崩溃一次时，三种方式都能完成，因此比较的正是需要重做的工作量：崩溃越晚，A 节省越多，token 节省从 <span class="mi">d</span> = 20% 时的 14.6% 增加到 <span class="mi">d</span> = 80% 时的 <strong>42.8%</strong>（墙钟时间节省从 12.4% 增加到 32.0%）。在随机故障下，节省在 <span class="mi">p</span> = 6% 时达到峰值（token 40.0%，时间 42.8%），到 <span class="mi">p</span> = 10% 时回落。这是因为从头重跑此时往往很早就中止，消耗反而更少，基线随之变小。没有故障时，token 差异为 −2.3%，区间跨过零，说明保存快照本身没有可测量的开销。在全部 1,080 次实验中，A 比 B 少用 27.6% 的 token 和 29.0% 的时间；Harbor 每次试运行还会重建容器，A 比它少用 26.5% 的 token 和 63.1% 的时间。</p>
+</section>
+<section class="chap" id="results">
+<h2><span class="n">6</span>七个模型，五类基准</h2>
+<p>同一个框架随后完成了一次大范围比较：七个模型配置在五类基准上接受评测，每个任务记录一个最终结果：</p>
+<ul>
+<li><strong>软件工程：</strong>Deep-SWE，113 个任务，mini-SWE-agent 在断网的 Docker 中运行。</li>
+<li><strong>工具对话：</strong>τ³-bench 的航空、零售和电信三个领域，由 DeepSeek V4.1 Flash 模拟用户。</li>
+<li><strong>终端：</strong>Terminal-Bench 2，89 个任务，分别通过 ACP 在 pi 和 opencode 下运行。</li>
+<li><strong>知识：</strong>HLE-Verified 的 573 道纯文本题，由 Qwen3.7 Max 评分。</li>
+<li><strong>办公自动化：</strong>AutomationBench 的 600 个公开任务。</li>
+</ul>
 <figure class="fig" id="fig-7">
 <div class="fig-box">
 <div class="ctl-row">
-<div aria-label="视图" class="seg" id="a6-v" role="group"></div>
-<div class="legend" id="a6-legend"></div>
+<div aria-label="排序依据" class="seg" id="pr-s" role="group"></div>
 </div>
-<div id="a6"></div>
+<div class="tbl-wrap"><div id="pr"></div></div>
 </div>
-<figcaption><b>图 6：</b>来自归档轨迹的证据。<b>审查的通过案例</b>：在允许联网的运行中，获取了任务测试或参考答案的通过案例占比，分为用来检验答案和读取两类（对应论文表 3；没有此类情况的配置合并显示）。<b>计为失败后</b>：受影响的 DeepSeek V4.1 Flash 通过率的前后对比。<b>Deep-SWE 失败</b>：各模型失败任务按类型的分布（对应论文表 8）。</figcaption>
+<figcaption><b>图 7.</b> 七个模型在五类基准上的通过率（%，论文表 3）。加框的单元格是该列最高值；短横线表示该配置未运行。选择某一列即可按它对模型排序。</figcaption>
 </figure>
-<p>同样的归档也让重跑更省。在恢复 Kimi K2.7 Code 的 Deep-SWE 评测时，我们只重跑了产生空补丁的 39 个任务，其余 74 个任务沿用归档结果。与重跑全部 113 个任务相比，节省了 66.1% 的求解时间和 54.8% 的 token 成本。</p>
+<p><strong>没有哪个模型处处领先。</strong>八列中有五个不同的模型至少在一列排第一。Claude Opus 5.5 在软件工程和 pi 下的终端任务上领先（Deep-SWE 76.1%，Terminal-Bench 2 71.9%），但在 HLE 和 AutomationBench 上都只排第五。Qwen4 Max 在知识、办公自动化和工具对话上领先（79.2%、62.5%，τ³-bench 总体 93.9%）。DeepSeek V4.1 Flash 在 opencode 下的 Terminal-Bench 2 上排第一（65.2%）。即便在同一家族内部，排序也会反转：DeepSeek V4 Pro 在 τ³-bench 电信领域胜过 V4.1 Flash（95.6% 对 92.1%），但在 AutomationBench 上却落后于它，17.7% 对 44.5%。</p>
+<h3 id="harness">通过率相同，运行方式不同</h3>
+<p>在 Terminal-Bench 2 上，五个模型在相同的推理强度下，分别用 pi 和 opencode 运行同样的 89 个任务。通过率几乎不变：差距在 1.1 到 11.2 个百分点之间，精确 McNemar 检验下没有一对显著；汇总所有模型，只在 pi 下通过的任务有 60 个，只在 opencode 下通过的有 64 个。但每个模型有 20 到 33 个任务的通过与否发生了变化，智能体的工作方式也随之改变。opencode 每个任务的工具调用少 8% 到 48%（Qwen3.8 Max 从 23.1 次降到 12.0 次），但在五对中的四对里，它的运行时间中位数是 pi 的 2.1 到 4.0 倍：DeepSeek V4 Pro 从 453 秒增加到 1,793 秒，只有 DeepSeek V4.1 Flash 更快（282 秒对 361 秒）。在这四对较慢的组合中，opencode 有 46% 到 73% 的失败是超时。</p>
+<figure class="fig" id="fig-8">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="hn-v" role="group"></div>
+<div class="legend" id="hn-legend"></div>
+</div>
+<div id="hn"></div>
+</div>
+<figcaption><b>图 8.</b> 同一模型分别在 pi 和 opencode 下完成 Terminal-Bench 2 的 89 个任务（论文表 6 和表 7）。<b>任务结果</b>：两种 harness 都通过、只有一种通过或都未通过的任务数；<span class="mi">p</span> 为双侧精确 McNemar 检验。<b>工具调用</b>：每个任务的平均次数。<b>运行时间</b>：每个任务运行阶段的中位耗时，单位为秒。GLM-5.3 在两种 harness 下都使用 high 推理强度，其余模型为 xhigh。</figcaption>
+</figure>
+<p>两种 harness 的设计不同，这可以合理地解释这两种现象。pi 的默认提示强调使用工具和简短回答，只提供通用的 <code>bash</code>，因此找一个文件需要连续执行多条命令。opencode 的提示强调搜索、实现和测试，并提供 <code>glob</code> 和 <code>grep</code>，这在多文件任务上减少了调用次数，却在调用之间增加了思考和等待。</p>
+<h3 id="tokens">token 与通过率</h3>
+<p>输出更多 token 并不能稳定换来更高的通过率，而且每一类基准的取舍都不同。在 Deep-SWE 上，从最省到最好的前沿依次是 GPT-6.1 Sol（约 0.95M 输出 token，52.2%）、DeepSeek V4.1 Flash（6.7M，69.9%）和 Claude Opus 5.5（21M，76.1%）。在 pi 下的 Terminal-Bench 2 上，前沿只有 GPT-6.1 Sol（0.27M，68.5%）和 Claude Opus 5.5（0.96M，71.9%），而 Qwen4 Max 用了约 1.8M 只得到 50.6%。在 HLE 上，Qwen4 Max 的 token 用量几乎是 GPT-6.1 Sol 的三倍（4.98M 对 1.71M），只多出 0.7 个百分点。在 AutomationBench 上，Qwen4 Max 用 27.1M token 达到 62.5%，是前沿上前一个点用量的四倍多。</p>
+<h3 id="traces">运行为何失败</h3>
+<p>二元的通过率说明不了模型为什么失败，但每个 Attempt 归档的轨迹可以。</p>
+<ul>
+<li><strong>Deep-SWE：</strong>大多数失败是部分完成。在每个离线重跑的模型中，53% 到 78% 的失败通过了部分目标测试；每个模型还有 7 到 9 个任务通过了全部目标测试，却破坏了原本能通过的测试。</li>
+<li><strong>Terminal-Bench 2：</strong>失败的形态各不相同。GPT-6.1 Sol 的全部 28 次失败都是正常结束后未通过验证。在 opencode 下，DeepSeek V4 Pro 和 Qwen3.8 Max 的失败主要来自 ACP 超时和被取消的调用。</li>
+<li><strong>AutomationBench：</strong>GLM-5.3 的 52 次零分失败中，有 39 次耗尽了步数预算。</li>
+</ul>
+<figure class="fig" id="fig-9">
+<div class="fig-box">
+<div class="ctl-row">
+<div aria-label="视图" class="seg" id="fl-v" role="group"></div>
+<div class="legend" id="fl-legend"></div>
+</div>
+<div id="fl"></div>
+</div>
+<figcaption><b>图 9.</b> 从归档轨迹中读出的失败。<b>Deep-SWE</b>：每个模型最终失败的任务按评分结果分类（论文表 11；Claude Opus 5.5 由 17 个重新审计的任务和 96 个在线基线任务组成）。<b>Terminal-Bench 2</b>：各配置失败运行的结束方式，依据求解角色的终止事件判断（论文表 10）；模型后标注所用 harness。</figcaption>
+</figure>
 </section>
 <section class="chap" id="viewer">
-<h2><span class="n">6</span>Viewer 与 Hub</h2>
-<p>上面的每个数字都能一直追溯到产生它的那一步。<code>ageval view</code> 为一个数据集的运行启动本地查看器，显示阶段耗时、每个模型回合和工具调用、评估器执行的检查，以及复现该 Attempt 的命令。完成的一组运行可以用 <code>ageval results upload-suite</code> 发布到公开的 Hub，排行榜只列出绑定到已发布数据集版本的完整运行，每个分数都链接回对应的 Attempt。</p>
-<figure class="fig" id="fig-8">
-<div class="shots">
-<a href="../../../images/blog/ageval/viewer-trajectory.jpg" rel="noopener" target="_blank"><img alt="ageval 查看器显示一次 τ-bench 航空任务的调用：包含规则的用户消息、模型的推理，以及一次 get_reservation_details 工具调用" loading="lazy" src="../../../images/blog/ageval/viewer-trajectory.jpg"/></a>
-<a href="../../../images/blog/ageval/hub-leaderboard.jpg" rel="noopener" target="_blank"><img alt="ageval Hub 上 humaneval 数据集的排行榜：每行是一个 harness 与模型的组合，例如 pi 加 qwen3.8-max，列出通过率、平均分和上传时间" loading="lazy" src="../../../images/blog/ageval/hub-leaderboard.jpg"/></a>
-</div>
-<figcaption><b>图 8.</b> 来自 ageval 仓库的截图：本地查看器中的一条轨迹（左），以及 Hub 上一个数据集的排行榜（右）。点击可查看原图。</figcaption>
+<h2><span class="n">7</span>Viewer 与 Hub</h2>
+<p>上面的每个数字都能一直追溯到产生它的那一步。<code>ageval view</code> 为一个数据集的运行启动本地查看器，显示阶段耗时、每个模型回合和工具调用、评估器执行的检查以及锁定的配置。开源的 Hub 发布带版本的数据集、智能体包和插件，并在云端沙箱中运行托管评测；背后的 worker 调用与 CLI 相同的入口，因此锁定、执行和评分的行为完全一致。每个排行榜分数都链接到背后的 Attempt，论文的公开运行也在其中，包括恢复实验中 A 和 B 的各次实验。</p>
+<figure class="fig" id="fig-10">
+<div class="shots four"><a href="../../../images/blog/ageval/leaderboard.webp" rel="noopener" target="_blank"><img alt="ageval Hub 排行榜，列出智能体与模型组合及其分数" loading="lazy" src="../../../images/blog/ageval/leaderboard.webp"/><span>排行榜</span></a> <a href="../../../images/blog/ageval/leaderboard-pareto.webp" rel="noopener" target="_blank"><img alt="ageval Hub 的帕累托视图，展示通过率与整套评测成本" loading="lazy" src="../../../images/blog/ageval/leaderboard-pareto.webp"/><span>通过率与成本</span></a> <a href="../../../images/blog/ageval/leaderboard-waffle.webp" rel="noopener" target="_blank"><img alt="ageval Hub 的华夫格视图，展示各模型在每个任务上的结果" loading="lazy" src="../../../images/blog/ageval/leaderboard-waffle.webp"/><span>逐任务结果</span></a> <a href="../../../images/blog/ageval/viewer-trajectory.webp" rel="noopener" target="_blank"><img alt="ageval 本地查看器回放一条轨迹中的工具调用" loading="lazy" src="../../../images/blog/ageval/viewer-trajectory.webp"/><span>查看器中的一条轨迹</span></a></div>
+<figcaption><b>图 10.</b> 来自 ageval 仓库的截图：Hub 排行榜的三种视图，以及本地查看器中的一条轨迹。点击可查看原图。</figcaption>
 </figure>
 </section>
 <section class="chap" id="start">
-<h2><span class="n">7</span>上手使用</h2>
-<p>ageval 以命令行工具的形式安装。数据集可以按名称从 Hub 获取，也可以来自本地目录：</p>
-<pre class="code"><code>uv tool install ageval-cli
-ageval run official/minimal-demo@0.1.3 --task terminal-jsonl-agg
-ageval view official/minimal-demo@0.1.3
-
-# resume, fork under another model, or replay and grade
-ageval run &lt;dataset&gt; --task &lt;id&gt; --resume &lt;attempt_id&gt;
-ageval run &lt;dataset&gt; --task &lt;id&gt; --fork &lt;attempt_id&gt; --checkpoint &lt;seq&gt; --model &lt;model_id&gt;
-ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
-<p><code>ageval view</code> 打开本地查看器，展示各阶段耗时、工具调用轨迹以及复现每个 Attempt 的命令。如需让编码智能体使用 ageval 编写或转换基准，可执行 <code>npx skills add ZJU-REAL/ageval</code> 安装技能。<a class="tx" href="https://zju-real.github.io/ageval/en/docs/" rel="noopener" target="_blank">文档</a>介绍了数据集编写、插件和 Python SDK。</p>
-<ol class="takeaways">
-<li><strong>固定任务和评分方式，其余部分可替换。</strong>模型、harness 和运行环境都是在运行前检查契约的插件，每次比较只改变一个因素。</li>
-<li><strong>不要只看通过率。</strong>相同的通过率背后，可能是不同 harness 下通过的任务、工具使用和耗时各不相同，不同模型的失败模式各不相同，以及一些看过答案的通过。</li>
-<li><strong>长时间运行不必重复付费。</strong>逐步记录的日志与配对的检查点使 Attempt 可以恢复、换用其他模型分叉或重放已有操作，归档结果也可以重新评分或直接复用。</li>
-</ol>
+<h2><span class="n">8</span>快速上手</h2>
+<p>ageval 以命令行工具的形式安装，数据集可以按名称从 Hub 获取，也可以来自本地目录：</p>
+<pre class="code"><code>uv tool install ageval-cli ageval run official/minimal-demo@0.1.3 --task terminal-jsonl-agg ageval view official/minimal-demo@0.1.3 # resume an interrupted Attempt or an unfinished suite ageval run &lt;dataset&gt; --task &lt;id&gt; --resume &lt;attempt_id&gt; ageval run &lt;dataset&gt; --resume-suite &lt;suite_run_id&gt; # keep recovery state, then fork under another model or replay and grade ageval run &lt;dataset&gt; --task &lt;id&gt; --keep-recovery-state ageval checkpoints &lt;dataset&gt; --run &lt;attempt_id&gt; ageval run &lt;dataset&gt; --task &lt;id&gt; --fork &lt;attempt_id&gt; --checkpoint &lt;seq&gt; --model &lt;model_id&gt; ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
+<p>要让编码智能体编写或转换基准并端到端运行，可以用 <code>npx skills add ZJU-REAL/ageval</code> 安装配套技能。<a class="tx" href="https://zju-real.github.io/ageval/en/docs/" rel="noopener" target="_blank">文档</a>涵盖数据集编写、插件与运行环境、Hub 上的托管运行以及完整的 CLI。</p>
+<p>归结起来：一次长时智能体评测，只有在除被测变量外一切保持不变时才有意义；只有在崩溃不会丢掉数小时工作时才负担得起。ageval 在启动前锁定前者，在运行中保存后者。七个模型的结果说明了两者为何都重要：即便通过率一致，harness 也会改变智能体的工作方式；成本与准确率在每一类基准上的取舍都不同；失败的原因只有在轨迹里才看得到。</p>
 </section>
 <section class="chap" id="cite">
 <h2>引用</h2>
-<div class="bibtex"><button type="button">复制</button><pre>@misc{zjureal2026ageval,
-  title        = {ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks},
-  author       = {{ZJU-REAL Team}},
-  year         = {2026},
-  howpublished = {\url{https://github.com/ZJU-REAL/ageval}}
-}</pre></div>
+<div class="bibtex"><button type="button">复制</button><pre>@misc{zhuo2026agevalcomposabledurableframework, title = {Ageval: Composable and Durable Framework for Evaluating Long-Running Agents}, author = {Junhao Zhuo and Yuchen Yan and Luhao Zhu and Xinyin Ma and Kaitao Song and Xudong Cai and Xinyu Dong and Weiming Lu and Jun Xiao and Yueting Zhuang and Yongliang Shen}, year = {2026}, eprint = {2612.28044}, archivePrefix = {arXiv}, primaryClass = {cs.AI}, url = {https://arxiv.org/abs/2612.28044} }</pre></div>
 <h3 style="margin-top:32px">参考文献</h3>
 <ol class="refs">
 <li>Harbor Contributors (2026). <a href="https://docs.harborframework.com/" rel="noopener" target="_blank">Harbor: Agent evaluation framework</a>.</li>
@@ -445,7 +481,7 @@ ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
 <li>Shepard and Salimans (2026). <a href="https://arxiv.org/abs/2604.18934" rel="noopener" target="_blank">AutomationBench</a>.</li>
 <li>Zhai et al. (2026). <a href="https://arxiv.org/abs/2602.13964" rel="noopener" target="_blank">HLE-Verified: A Systematic Verification and Structured Revision of Humanity’s Last Exam</a>.</li>
 </ol>
-<p style="margin-top:22px;font-size:14.5px">所有机制的设计文档见仓库的 <a class="tx" href="https://github.com/ZJU-REAL/ageval/tree/main/docs" rel="noopener" target="_blank">docs/</a>；表格背后的分数、Attempt 和轨迹见<a class="tx" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank">排行榜</a>。</p>
+<p style="margin-top:22px;font-size:14.5px">机制细节、插件与模型契约以及全部实验设置见<a class="tx" href="https://arxiv.org/abs/2612.28044" rel="noopener" target="_blank">论文</a>；表格背后的分数、Attempt 和轨迹见 <a class="tx" href="https://ageval.zjureal.com/leaderboard" rel="noopener" target="_blank">Hub</a>。</p>
 </section>
 </article>
 </div>
@@ -470,7 +506,7 @@ ageval replay &lt;dataset&gt; --run &lt;attempt_id&gt; --evaluate</code></pre>
 <div class="foot-bar"><span>© 2026 浙江大学 REAL Lab</span> <a href="#top">回到顶部 ↑</a></div>
 </footer>
 <script src="../blog.js?v=20261122b"></script>
-<script src="post.js?v=20261201b"></script>
-<script src="../../../blog/ageval/demo.js?v=20261205b"></script>
+<script src="../../../blog/ageval/demo.js?v=20261219b"></script>
+<script src="../../../blog/ageval/results.js?v=20261219"></script>
 </body>
 </html>

@@ -192,7 +192,7 @@ lines = ['# REAL Lab, Zhejiang University', '',
          f'[GPD: Distilling Routed 3D Privilege for Spatial Reasoning]({SITE}/blog/gpd/), '
          f'[WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models]({SITE}/blog/worldmembench/), '
          f'[DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents]({SITE}/blog/drbenchpro/), '
-         f'[ageval: A Composable Framework for Evaluating Agents on Long-Running Tasks]({SITE}/blog/ageval/), '
+         f'[ageval: Composable and Durable Evaluation for Long-Running Agents]({SITE}/blog/ageval/), '
          f'[PaperGym: Turning Papers into Training Environments for Research Planning]({SITE}/blog/papergym/), '
          f'[Knowing the User: Memory, Preference and Initiative for Personal Phone Agents]({SITE}/blog/knowu-memu/), '
          f'[Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG]({SITE}/blog/remedy-rag/)',

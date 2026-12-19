@@ -20,7 +20,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet"/><link href="../styles.css?v=20261220c" rel="stylesheet"/>
-<link href="../blog/blog.css?v=20261220c" rel="stylesheet"/>
+<link href="../blog/blog.css?v=20261220d" rel="stylesheet"/>
 </head>
 <body>
 <nav class="topbar">
@@ -69,17 +69,17 @@
 </div>
 </div>
 <div class="blog-list">
-<a class="bcard titlecard" href="blog/ageval/">
-<img alt="标题卡：戴帽子的 ageval 猫头鹰手握铅笔在地图上标注，旁边是问题“如何评估长时运行的智能体？”" loading="lazy" src="../images/blog/covers/ageval-card.jpg"/>
+<a class="bcard titlecard full-poster" href="blog/ageval/">
+<picture><source media="(max-width: 720px)" srcset="../blog/ageval/media/ageval-2min.jpg"/><img alt="标题卡：戴帽子的 ageval 猫头鹰手握铅笔在地图上标注，旁边是问题“如何评估长时运行的智能体？”" loading="lazy" src="../images/blog/covers/ageval-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">智能体评测</span><span>2026 年 12 月 17 日</span><span>阅读约 14 分钟</span></p>
 <h3>ageval: Composable and Durable Evaluation for Long-Running Agents</h3>
-<p>Keep the task and its grading fixed, swap models, harnesses and environments through plugins locked before launch, and resume a crashed run from paired logs and snapshots. At a 10% request fault rate, resuming completes 75.6% of runs against 33.3% for restarting; seven models diverge by task type.</p>
+<p>固定任务及其评分方式，通过启动前经过检查并锁定的插件更换模型、harness 和运行环境，并借助成对的日志与快照恢复崩溃的运行。在 10% 的请求故障率下，恢复能完成 75.6% 的运行，而从头重跑只有 33.3%；七个模型的表现随任务类型分化。</p>
 <span class="bcard-more">阅读全文 →</span>
 </div>
 </a>
 <a class="bcard titlecard" href="blog/drbenchpro/">
-<img alt="水彩标题卡：两个机器人在知识树旁举起报告，一份覆盖得广、一份挖得深，旁边是问题“研究报告覆盖得多广、多深？”" loading="lazy" src="../images/blog/covers/drbenchpro-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/drbenchpro-banner.jpg"/><img alt="水彩标题卡：两个机器人在知识树旁举起报告，一份覆盖得广、一份挖得深，旁边是问题“研究报告覆盖得多广、多深？”" loading="lazy" src="../images/blog/covers/drbenchpro-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">深度研究</span><span>2026 年 11 月 25 日</span><span>阅读约 13 分钟</span></p>
 <h3>DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents</h3>
@@ -88,7 +88,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/remedy-rag/">
-<img alt="水彩标题卡：图书管理员机器人先检查检索结果，再从配方盒里抽出一张卡片，旁边是问题“工作流什么时候真正有用？”" loading="lazy" src="../images/blog/covers/remedy-rag-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/remedy-rag-banner.jpg"/><img alt="水彩标题卡：图书管理员机器人先检查检索结果，再从配方盒里抽出一张卡片，旁边是问题“工作流什么时候真正有用？”" loading="lazy" src="../images/blog/covers/remedy-rag-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">智能体 RAG</span><span>2026 年 11 月 22 日</span><span>阅读约 12 分钟</span></p>
 <h3>Not Every Workflow Helps: Discover, Verify, and Assemble Workflows for Agentic RAG</h3>
@@ -97,7 +97,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/agent-jev/">
-<img alt="琥珀色的执行者机器人、手持放大镜的蓝色裁判机器人，以及站在黑板前的绿色教师机器人" loading="lazy" src="../images/blog/covers/agent-jev-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/agent-jev-banner.jpg"/><img alt="琥珀色的执行者机器人、手持放大镜的蓝色裁判机器人，以及站在黑板前的绿色教师机器人" loading="lazy" src="../images/blog/covers/agent-jev-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">智能体</span><span>2026 年 11 月 12 日</span><span>阅读约 14 分钟</span></p>
 <h3>Actor, Judge, or Teacher? Understanding Decision Models in Long-Horizon Agents</h3>
@@ -106,7 +106,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/knowu-memu/">
-<img alt="水彩标题卡：咖啡桌旁的机器人举着咖啡和茶两张卡片向用户提问，旁边是问题“你的手机智能体了解你吗？”" loading="lazy" src="../images/blog/covers/knowu-memu-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/knowu-memu-banner.jpg"/><img alt="水彩标题卡：咖啡桌旁的机器人举着咖啡和茶两张卡片向用户提问，旁边是问题“你的手机智能体了解你吗？”" loading="lazy" src="../images/blog/covers/knowu-memu-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">移动智能体</span><span>2026 年 10 月 30 日</span><span>阅读约 14 分钟</span></p>
 <h3>Knowing the User: Memory, Preference and Initiative for Personal Phone Agents</h3>
@@ -115,7 +115,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/swe-ladder/">
-<img alt="学生机器人沿标有 LOC、REP、PATCH 的梯子向上攀爬，冻结的教师举着一张证据卡片" loading="lazy" src="../images/blog/covers/swe-ladder-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/swe-ladder-banner.jpg"/><img alt="学生机器人沿标有 LOC、REP、PATCH 的梯子向上攀爬，冻结的教师举着一张证据卡片" loading="lazy" src="../images/blog/covers/swe-ladder-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">代码智能体</span><span>2026 年 10 月 24 日</span><span>阅读约 12 分钟</span></p>
 <h3>SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation</h3>
@@ -124,7 +124,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/worldmembench/">
-<img alt="水彩标题卡：摄像机移回后的同一个房间，一个多出来的淡色魔方标出记忆错误，裁判机器人拿着清单核对，旁边是问题“世界模型记得它展示过的内容吗？”" loading="lazy" src="../images/blog/covers/worldmembench-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../blog/worldmembench/media/cover-cube.jpg"/><img alt="水彩标题卡：摄像机移回后的同一个房间，一个多出来的淡色魔方标出记忆错误，裁判机器人拿着清单核对，旁边是问题“世界模型记得它展示过的内容吗？”" loading="lazy" src="../images/blog/covers/worldmembench-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">世界模型</span><span>2026 年 10 月 13 日</span><span>阅读约 12 分钟</span></p>
 <h3>WorldMemBench: A Comprehensive Benchmark for Memory of Video World Models</h3>
@@ -133,7 +133,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/gpd/">
-<img alt="水彩标题卡：戴三镜片眼镜的老师机器人为学生挑选客厅的一种三维视图，旁边是问题“老师该看哪种三维视图？”" loading="lazy" src="../images/blog/covers/gpd-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/gpd-banner.jpg"/><img alt="水彩标题卡：戴三镜片眼镜的老师机器人为学生挑选客厅的一种三维视图，旁边是问题“老师该看哪种三维视图？”" loading="lazy" src="../images/blog/covers/gpd-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">空间智能</span><span>2026 年 10 月 8 日</span><span>阅读约 10 分钟</span></p>
 <h3>GPD: Distilling Routed 3D Privilege for Spatial Reasoning in Vision-Language Models</h3>
@@ -142,7 +142,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/agent-skills/">
-<img alt="水彩标题卡：工作台旁的机器人以不同方式持有技能——融入身体的便签、正在书写的便签和图片卡，旁边是问题“智能体的技能该放在哪里？”" loading="lazy" src="../images/blog/covers/agent-skills-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/agent-skills-banner.jpg"/><img alt="水彩标题卡：工作台旁的机器人以不同方式持有技能——融入身体的便签、正在书写的便签和图片卡，旁边是问题“智能体的技能该放在哪里？”" loading="lazy" src="../images/blog/covers/agent-skills-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">自进化智能体</span><span>2026 年 10 月 8 日</span><span>阅读约 16 分钟</span></p>
 <h3>重新思考智能体技能：它在哪里、由谁来写、长什么样、何时改变</h3>
@@ -151,7 +151,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/sdar-retireopd/">
-<img alt="水彩标题卡：老师机器人坐在长椅上挥手，学生机器人独自走向一碗生菜，旁边是问题“智能体何时该不再听老师的？”" loading="lazy" src="../images/blog/covers/sdar-retireopd-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/sdar-retireopd-banner.jpg"/><img alt="水彩标题卡：老师机器人坐在长椅上挥手，学生机器人独自走向一碗生菜，旁边是问题“智能体何时该不再听老师的？”" loading="lazy" src="../images/blog/covers/sdar-retireopd-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 9 月 17 日</span><span>阅读约 13 分钟</span></p>
 <h3>Which Tokens, Which Teacher, How Long: Self-Distillation for Agentic RL</h3>
@@ -160,7 +160,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/step-in-step-out/">
-<img alt="水彩标题卡：老师机器人陪学生机器人跑完一小段接力，旁边是问题“老师该站在哪里？”" loading="lazy" src="../images/blog/covers/step-in-step-out-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/step-in-step-out-banner.jpg"/><img alt="水彩标题卡：老师机器人陪学生机器人跑完一小段接力，旁边是问题“老师该站在哪里？”" loading="lazy" src="../images/blog/covers/step-in-step-out-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 9 月 17 日</span><span>阅读约 16 分钟</span></p>
 <h3>Step In, Step Out, Stand In：教师在在线策略学习中的位置</h3>
@@ -169,7 +169,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/papergym/">
-<img alt="一篇论文被拆成问题和评分细则，学生机器人在户外训练场写研究计划，另一个机器人对照评分细则检查" loading="lazy" src="../images/blog/covers/papergym-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/papergym-banner.jpg"/><img alt="一篇论文被拆成问题和评分细则，学生机器人在户外训练场写研究计划，另一个机器人对照评分细则检查" loading="lazy" src="../images/blog/covers/papergym-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">AI 科学家</span><span>2026 年 8 月 31 日</span><span>阅读约 12 分钟</span></p>
 <h3>PaperGym: Turning Papers into Training Environments for Research Planning</h3>
@@ -178,7 +178,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/agentic-rl-guidance/">
-<img alt="水彩标题卡：机器人穿过屋子，经过点亮的里程碑小旗，教练机器人在旁喊话，旁边是问题“学习中的智能体该接受多少帮助？”" loading="lazy" src="../images/blog/covers/agentic-rl-guidance-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/agentic-rl-guidance-banner.jpg"/><img alt="水彩标题卡：机器人穿过屋子，经过点亮的里程碑小旗，教练机器人在旁喊话，旁边是问题“学习中的智能体该接受多少帮助？”" loading="lazy" src="../images/blog/covers/agentic-rl-guidance-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">强化学习</span><span>2026 年 8 月 24 日</span><span>阅读约 17 分钟</span></p>
 <h3>How Much Help? Milestones, Expert Prefixes and Teachers for Long-Horizon Agent RL</h3>
@@ -187,7 +187,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/inftythink/">
-<img alt="水彩标题卡：机器人写完一页，把简短的摘要卡片挂到桌子上方的绳上，旁边是问题“如何越过上下文窗口继续思考？”" loading="lazy" src="../images/blog/covers/inftythink-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/inftythink-banner.jpg"/><img alt="水彩标题卡：机器人写完一页，把简短的摘要卡片挂到桌子上方的绳上，旁边是问题“如何越过上下文窗口继续思考？”" loading="lazy" src="../images/blog/covers/inftythink-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">推理</span><span>2026 年 2 月 6 日</span><span>阅读约 14 分钟</span></p>
 <h3>Think, Summarize, Continue: Reasoning Past the Context Window</h3>
@@ -196,7 +196,7 @@
 </div>
 </a>
 <a class="bcard titlecard" href="blog/easysteer/">
-<img alt="水彩标题卡：机器人锻造转向箭头，带着小箭头的包裹在高速传送带上前进，旁边是问题“操控大模型能有多快？”" loading="lazy" src="../images/blog/covers/easysteer-card.jpg"/>
+<picture><source media="(max-width: 720px)" srcset="../images/blog/easysteer-banner.jpg"/><img alt="水彩标题卡：机器人锻造转向箭头，带着小箭头的包裹在高速传送带上前进，旁边是问题“操控大模型能有多快？”" loading="lazy" src="../images/blog/covers/easysteer-card.jpg"/></picture>
 <div class="bcard-in">
 <p class="bcard-meta"><span class="tag">激活干预</span><span>2025 年 9 月 29 日</span><span>阅读约 12 分钟</span></p>
 <h3>EasySteer: A Unified Framework for High-Performance and Extensible LLM Steering</h3>

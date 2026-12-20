@@ -1193,12 +1193,14 @@ body.home .hero .social { width: max-content; max-width: min(640px, calc(100vw -
 }
 .pub-with-thumb .thumb {
   flex: 0 0 auto;
-  width: 180px;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 4px;
-  background: #f2f2f2;
-  border: 1px solid var(--line);
+  width: 260px;
+  height: 150px;
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #F7FAFE, #EEF3FB);
+  border: 1px solid #E4EBF5;
 }
 .pub-with-thumb .thumb { cursor: zoom-in; }
 .pub-with-thumb .pub-body {
